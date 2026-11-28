@@ -1,7 +1,6 @@
 import { Fragment, useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 import { CleanupWarning } from "./CleanupWarning"
-import { SessionTrash } from "./SessionTrash"
 import { NavContentSearch } from "./NavContentSearch"
 import {
   LayoutDashboard,
@@ -14,7 +13,6 @@ import {
   Puzzle,
   SlidersHorizontal,
   Shredder,
-  Trash2,
   Heart,
   History,
   FileText,
@@ -510,7 +508,6 @@ export function Sidebar({ searchRef, ...props }: SidebarProps) {
   const link = (to: Route) => ({ to, onClick: () => props.go(to) })
   const wide = useSyncExternalStore(onWide, () => matchMedia(MD).matches)
   const [isMoreOpen, setIsMoreOpen] = useState(false)
-  const [isTrashOpen, setIsTrashOpen] = useState(false)
   const [isCreditsOpen, setIsCreditsOpen] = useState(false)
   const isSecondaryHidden = !wide && !normalizedNavQuery && !isMoreOpen
   const body = (
@@ -605,11 +602,6 @@ export function Sidebar({ searchRef, ...props }: SidebarProps) {
             open={isCreditsOpen}
             onOpenChange={setIsCreditsOpen}
           />
-          <SessionTrash
-            open={isTrashOpen}
-            onClose={() => setIsTrashOpen(false)}
-            reload={props.reload}
-          />
           <nav className="px-2 pb-3" aria-label={t("shell.sidebar.navigation")}>
             {show(t("shell.sidebar.newSession")) && (
               <NavItem
@@ -643,14 +635,6 @@ export function Sidebar({ searchRef, ...props }: SidebarProps) {
                 n={props.counts.all}
                 active={currentRoute.kind === "all"}
                 {...link({ kind: "all" })}
-              />
-            )}
-            {show(t("shell.sidebar.trash")) && (
-              <NavItem
-                icon={Trash2}
-                label={t("shell.sidebar.trash")}
-                active={false}
-                onClick={() => setIsTrashOpen(true)}
               />
             )}
             {!wide && !normalizedNavQuery && (

@@ -8,6 +8,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Échec d'une poussée : le rapport (remote, code de retour, sortie de git et du hook) est écrit automatiquement dans la session qui l'a lancée, ouverte, fermée ou déjà à la corbeille (restaurée puis reprise). Le bouton « Envoyer à Claude » du toast reste disponible pour une autre session.
 - Pièces jointes sans session : gld retrouve en tâche de fond la session qui les cite, les efface avec elle, met les autres à la corbeille (30 jours) et les liste dans un écran dédié (Configuration, onglet Export) avec restauration et vidage.
 
+### Modifié
+- La corbeille des sessions se trouve dans l'en-tête de chaque dossier (et de chaque projet) et ne liste que les sessions supprimées de ce dossier ; l'entrée globale de la barre latérale disparaît.
+
 ### Corrigé
 - Pièces jointes envoyées depuis le champ de message d'une session : elles sont rattachées à cette session et effacées avec elle, au lieu de rester sur disque jusqu'à la purge de 14 jours.
 - Session tmux remontée dans l'historique (mode copie) : gld la ramène en bas avant de lire l'écran ou d'envoyer des touches, donc une question en attente est détectée et la réponse arrive dans la session.

@@ -198,7 +198,12 @@ export function SessionsPane({
         )}
 
         {!loading && route.kind === "dir" && project && (
-          <ProjectHead key={project} project={project} missing={dirMissing} />
+          <ProjectHead
+            key={project}
+            project={project}
+            missing={dirMissing}
+            reload={retry}
+          />
         )}
         {!loading && route.kind === "dir" && project && (
           <Notes
@@ -214,6 +219,7 @@ export function SessionsPane({
             key={"head-p:" + route.name}
             dirs={displayedProject?.dirs ?? []}
             projectName={route.name}
+            reload={retry}
           />
         )}
         {!loading && route.kind === "project" && (

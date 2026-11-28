@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { FolderPlus, MessageSquarePlus, ShieldCheck } from "lucide-react"
+import { FolderPlus, MessageSquarePlus, ShieldCheck, Trash2 } from "lucide-react"
 import { tilde } from "@/lib/format"
 import { useGit } from "@/hooks/useGit"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import { WorkspaceButton } from "./ide/WorkspaceButton"
 import { GitRepo } from "./GitRepo"
 import { Choose } from "./Choose"
 import { DropZone } from "./DropZone"
+import { SessionTrash } from "./SessionTrash"
 
 // En tête d'un dossier : l'état git (branche, changements en attente, avance et retard) du dossier et de ses dépôts, puis ses raccourcis.
 // projectName : nom du projet affiché, active l'ajout d'un dossier.
@@ -18,15 +19,18 @@ export function ProjectHead({
   missing: fixedMissing,
   dirs,
   projectName,
+  reload,
 }: {
   project?: string
   missing?: boolean
   dirs?: string[]
   projectName?: string
+  reload: () => void | Promise<void>
 }) {
   const { t } = useTranslation()
   const actions = useActions()
   const [dir, setDir] = useState("")
+  const [isTrashOpen, setIsTrashOpen] = useState(false)
   const isMissingFolder = (directory: string) =>
     actions.folder(directory)?.missing
   const chooseProject = () => {
@@ -123,6 +127,19 @@ export function ProjectHead({
             <MessageSquarePlus /> {t("shell.header.newSession")}
           </Button>
         )}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setIsTrashOpen(true)}
+        >
+          <Trash2 /> {t("shell.sidebar.trash")}
+        </Button>
+        <SessionTrash
+          open={isTrashOpen}
+          onClose={() => setIsTrashOpen(false)}
+          reload={reload}
+          scope={dirs ?? [project]}
+        />
         {!missing && (
           <Button
             size="sm"

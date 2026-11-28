@@ -29,15 +29,17 @@ type Trashed = {
   kb: number
 }
 
-// Corbeille des sessions : restaurer, supprimer pour de bon, ou tout vider. Les sessions y restent 30 jours.
+// Corbeille des sessions d'un dossier (scope : ses chemins de travail) : restaurer, supprimer pour de bon, ou tout vider. Les sessions y restent 30 jours.
 export function SessionTrash({
   open,
   onClose,
   reload,
+  scope,
 }: {
   open: boolean
   onClose: () => void
-  reload: () => Promise<void>
+  reload: () => void | Promise<void>
+  scope: string[]
 }) {
   const { t } = useTranslation()
   const actions = useActions()
@@ -45,16 +47,21 @@ export function SessionTrash({
   const [days, setDays] = useState(DEFAULT_RETENTION_DAYS)
   const [query, setQuery] = useState("")
   const [confirm, setConfirm] = useState<string[] | null>(null) // ids à supprimer pour de bon, après confirmation
+  const scopeKey = scope.join("\n")
   const load = useCallback(
     () =>
       api.sessionTrash().then(
         (trashResponse) => {
-          setRows(trashResponse.sessions as Trashed[])
+          setRows(
+            (trashResponse.sessions as Trashed[]).filter((row) =>
+              scopeKey.split("\n").includes(row.cwd)
+            )
+          )
           setDays(trashResponse.days)
         },
         (error) => toast.error(errMsg(error))
       ),
-    []
+    [scopeKey]
   )
   useEffect(() => {
     if (open) void load()
