@@ -63,7 +63,8 @@ describe("GitPushTerminal", () => {
       expect.any(Function),
       expect.any(Function),
       [],
-      false
+      false,
+      undefined
     )
   })
 
