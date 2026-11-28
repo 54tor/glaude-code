@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Download, TriangleAlert, Upload } from "lucide-react"
+import { Download, Paperclip, TriangleAlert, Upload } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { api, type BackupPlan, type BackupResult } from "@/lib/api"
 import { ApiError, errMsg } from "@/lib/apiError"
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Choose } from "./Choose"
+import { OrphanFiles } from "./OrphanFiles"
 import { ScratchCleanup } from "./ScratchCleanup"
 import { SyncItems, type Picks } from "./SyncItems"
 
@@ -37,6 +38,7 @@ export function Backup({ home }: { home: string }) {
   const [results, setResults] = useState<BackupResult[] | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [isOrphansOpen, setIsOrphansOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const stage = async (archive: File | undefined) => {
@@ -248,6 +250,16 @@ export function Backup({ home }: { home: string }) {
             </Button>
           </div>
         )}
+      </section>
+
+      <section className="space-y-3">
+        <Button variant="outline" onClick={() => setIsOrphansOpen(true)}>
+          <Paperclip /> {t("shell.sidebar.orphans")}
+        </Button>
+        <OrphanFiles
+          open={isOrphansOpen}
+          onClose={() => setIsOrphansOpen(false)}
+        />
       </section>
 
       <ScratchCleanup />
