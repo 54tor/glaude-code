@@ -571,6 +571,25 @@ describe("parsePrompt", () => {
       keys: ["Down", "Down", "Down", "Enter"],
     })
   })
+  it("aperçu : la touche chiffre ne valide pas, on se déplace puis Entrée", () => {
+    const screen = [
+      " ☐ Plan",
+      "",
+      "Quel plan ?",
+      "",
+      "❯ 1. De haut en bas               ┌──────────────┐",
+      "  2. À plat                       │ profil       │",
+      "  3. Diagonale                    └──────────────┘",
+      "",
+      "Enter to select · ↑/↓ to navigate · n to add notes · Esc to cancel",
+    ].join("\n")
+    const prompt = parsePrompt(screen)!
+    expect(prompt.options.map((option) => option.keys)).toEqual([
+      ["Enter"],
+      ["Down", "Enter"],
+      ["Down", "Down", "Enter"],
+    ])
+  })
   it("liste à sélection : flèches puis Entrée", () => {
     const prompt = parsePrompt(screens.select)!
     expect(prompt.options.map((opt) => opt.keys)).toEqual([

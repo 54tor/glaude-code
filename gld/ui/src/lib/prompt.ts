@@ -102,8 +102,23 @@ function splitPreview(rows: string[]): { rows: string[]; preview?: string } {
 export function parsePrompt(screen: string): Prompt | null {
   const { rows, preview } = splitPreview(screen.split("\n"))
   const prompt = parseLines(rows)
-  if (prompt && preview) return { ...prompt, preview }
-  return prompt
+  if (!prompt || !preview) return prompt
+  // Avec un aperçu, la touche chiffre ne fait que déplacer le curseur : il faut Entrée pour valider.
+  const cursorNumber = rows
+    .map((row) => /^\s*[❯>›]\s*([1-9])[.)]\s/.exec(row)?.[1])
+    .find(Boolean)
+  const cursorIndex = prompt.options.findIndex(
+    (option) => option.keys[0] === cursorNumber
+  )
+  const options = prompt.options.map((option, optionIndex) =>
+    option.text || option.chat || cursorIndex < 0
+      ? option
+      : {
+          ...option,
+          keys: [...arrowKeysToward(optionIndex, cursorIndex), "Enter"],
+        }
+  )
+  return { ...prompt, options, preview }
 }
 function parseLines(src: string[]): Prompt | null {
   // Un vrai dialogue du terminal porte une ligne d'aide en bas (« Esc to cancel », « Enter to confirm »…) ; le texte de Claude, lui, peut
