@@ -101,26 +101,11 @@ function splitPreview(rows: string[]): { rows: string[]; preview?: string } {
 }
 export function parsePrompt(screen: string): Prompt | null {
   const { rows, preview } = splitPreview(screen.split("\n"))
-  const prompt = parseLines(rows)
-  if (!prompt || !preview) return prompt
-  // Avec un aperçu, la touche chiffre ne fait que déplacer le curseur : il faut Entrée pour valider.
-  const cursorNumber = rows
-    .map((row) => /^\s*[❯>›]\s*([1-9])[.)]\s/.exec(row)?.[1])
-    .find(Boolean)
-  const cursorIndex = prompt.options.findIndex(
-    (option) => option.keys[0] === cursorNumber
-  )
-  const options = prompt.options.map((option, optionIndex) =>
-    option.text || option.chat || cursorIndex < 0
-      ? option
-      : {
-          ...option,
-          keys: [...arrowKeysToward(optionIndex, cursorIndex), "Enter"],
-        }
-  )
-  return { ...prompt, options, preview }
+  const prompt = parseLines(rows, preview !== undefined)
+  if (prompt && preview) return { ...prompt, preview }
+  return prompt
 }
-function parseLines(src: string[]): Prompt | null {
+function parseLines(src: string[], hasPreview: boolean): Prompt | null {
   // Un vrai dialogue du terminal porte une ligne d'aide en bas (« Esc to cancel », « Enter to confirm »…) ; le texte de Claude, lui, peut
   // contenir des listes numérotées ou un « ❯ » sans que rien n'attende de réponse. On ne regarde que le bas de l'écran.
   // Les dialogues d'autorisation peuvent être encadrés (« │ ❯ 1. Yes │ ») : on retire le cadre avant d'analyser.
@@ -316,6 +301,9 @@ function parseLines(src: string[]): Prompt | null {
         chat: isChat,
       }
       if (isChat) result.keys = [option.n, "Enter"]
+      // Avec un aperçu, la touche chiffre ne fait que déplacer le curseur : il faut Entrée pour valider.
+      if (hasPreview && cursorOption >= 0 && !isChat && !result.text)
+        result.keys = [...arrowKeysToward(optionIndex, cursorOption), "Enter"]
       if (mustLeaveFreeSlot)
         result.keys = [...arrowKeysToward(optionIndex, cursorOption), "Enter"]
       if (isAnswered) {
