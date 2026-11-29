@@ -195,7 +195,7 @@ describe("Composer, file serveur", () => {
 })
 
 const chatOk = () => new Response('{"done":true,"ok":true}\n', { status: 200 })
-function mountPlain(items: QItem[]) {
+function mountPlain(items: QItem[], onDone: () => void = () => {}) {
   vi.spyOn(api, "queue").mockResolvedValue({ items })
   return render(
     <Composer
@@ -208,7 +208,7 @@ function mountPlain(items: QItem[]) {
       onSent={() => {}}
       turn={null}
       setTurn={() => {}}
-      onDone={() => {}}
+      onDone={onDone}
     />
   )
 }
@@ -232,6 +232,25 @@ describe("Composer claude -p, file serveur", () => {
       expect(open).toHaveBeenCalledWith({ dir: "/d", id: "s1", args: "" })
     )
     await waitFor(() => expect(touchMock).toHaveBeenCalledWith("s1"))
+  })
+  it("relit le transcript quand la connexion est coupée en cours de réponse", async () => {
+    const coupee = new ReadableStream({
+      start(controller) {
+        controller.error(new Error("réseau coupé"))
+      },
+    })
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(coupee, { status: 200 }))
+    )
+    const onDone = vi.fn()
+    mountPlain([], onDone)
+    const field = await screen.findByPlaceholderText(
+      /Écrire à Claude|Write to Claude/i
+    )
+    fireEvent.change(field, { target: { value: "salut" } })
+    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true })
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
   })
   it("ne part pas tout seul après un tour : la file reste suspendue", async () => {
     const localMock = vi.fn(async () => chatOk())
