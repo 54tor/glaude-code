@@ -1040,6 +1040,7 @@ export function Conversation({
               const sent = turn?.msgs
                 .find((turnMessage) => turnMessage.r === "user")
                 ?.t.trim()
+              let sentIsInTranscript = false
               for (let attempt = 0; attempt < TURN_RELOAD_ATTEMPTS; attempt++) {
                 const reloadedMessages = await reload()
                 if (reloadedMessages === null || !sent) break
@@ -1051,13 +1052,17 @@ export function Conversation({
                       reloadedMessage.r === "user" &&
                       reloadedMessage.t.includes(sentPrefix)
                   )
-                if (transcriptHasSent) break
+                if (transcriptHasSent) {
+                  sentIsInTranscript = true
+                  break
+                }
                 await new Promise((resolve) =>
                   setTimeout(resolve, TURN_RELOAD_DELAY_MS)
                 )
               }
               setChat((currentChat) =>
-                currentChat?.id === id && !currentChat.error
+                currentChat?.id === id &&
+                (!currentChat.error || sentIsInTranscript)
                   ? { ...currentChat, msgs: [] }
                   : currentChat
               )

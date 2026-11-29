@@ -406,6 +406,7 @@ export function Composer({
         )
       }
     } catch (error) {
+      void onDone() // le transcript contient peut-être déjà la réponse : on la relit pour ne pas la laisser en double
       return fail(error instanceof Error ? error.message : String(error)) // connexion coupée en cours de réponse
     }
     const delivered = !failed || stopped.current // échec de claude (pas un arrêt demandé) : on ne sait pas si le message est parti
