@@ -9,6 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Pièces jointes sans session : gld retrouve en tâche de fond la session qui les cite, les efface avec elle, met les autres à la corbeille (30 jours) et les liste dans un écran dédié (Configuration, onglet Export) avec restauration et vidage.
 
 ### Modifié
+- Rapport d'échec de poussée : la sortie de git et du hook est jointe à la session sous forme de fichier texte (référencé par « @ ») au lieu d'un bloc dans le message.
 - La corbeille des sessions se trouve dans l'en-tête de chaque dossier (et de chaque projet) et ne liste que les sessions supprimées de ce dossier ; l'entrée globale de la barre latérale disparaît.
 
 ### Corrigé

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -25,14 +26,26 @@ func TestPushReportTextNamesFailedRemoteAndKeepsOutputTail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	texteObtenu := pushReportText(status)
-
-	for _, attendu := range []string{"miroir", "hook refuse"} {
-		if !strings.Contains(texteObtenu, attendu) {
-			t.Errorf("%q absent de %q", attendu, texteObtenu)
-		}
+	texteObtenu, err := pushReportText(status)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(texteObtenu, "origin") || strings.Contains(texteObtenu, "\x1b") {
-		t.Errorf("remote réussi ou séquence ANSI présents : %q", texteObtenu)
+
+	_, cheminFichier, trouve := strings.Cut(strings.SplitN(texteObtenu, "\n\n", 3)[1], "\n@")
+	if !trouve {
+		t.Fatalf("référence @fichier absente de %q", texteObtenu)
+	}
+	contenuFichier, err := os.ReadFile(cheminFichier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(texteObtenu, "hook refuse") || !strings.HasSuffix(cheminFichier, ".txt") {
+		t.Errorf("la sortie de git doit être dans un .txt joint, pas inline : %q", texteObtenu)
+	}
+	if !strings.Contains(texteObtenu, "miroir") || !strings.Contains(string(contenuFichier), "hook refuse") {
+		t.Errorf("remote en échec ou sortie absents : message %q, fichier %q", texteObtenu, contenuFichier)
+	}
+	if strings.Contains(texteObtenu, "origin") || strings.Contains(string(contenuFichier), "\x1b") {
+		t.Errorf("remote réussi ou séquence ANSI présents : %q / %q", texteObtenu, contenuFichier)
 	}
 }

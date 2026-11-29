@@ -33,7 +33,7 @@ func pushOutputTail(id string) string {
 	return strings.TrimSpace(text)
 }
 
-func pushReportText(status PushRunStatus) string {
+func pushReportText(status PushRunStatus) (string, error) {
 	var names []string
 	exitCode := exitCodeUnknown
 	for _, remote := range failedRemotes(status) {
@@ -42,13 +42,20 @@ func pushReportText(status PushRunStatus) string {
 			exitCode = *remote.Exit
 		}
 	}
+	outputPath, err := saveBlob([]byte(pushOutputTail(status.ID)+"\n"), ".txt", status.Session)
+	if err != nil {
+		return "", err
+	}
 	return L("srv.pushreport.intro", "A1", status.Branch, "A2", strings.Join(names, ", "), "A3", status.Dir, "A4", exitCode) +
-		"\n\n" + L("srv.pushreport.dataNotice") + "\n```text\n" + strings.ReplaceAll(pushOutputTail(status.ID), "```", "'''") + "\n```\n\n" +
-		L("srv.pushreport.outro", "A1", status.Branch, "A2", strings.Join(names, ", "))
+		"\n\n" + L("srv.pushreport.dataNotice") + "\n@" + outputPath + "\n\n" +
+		L("srv.pushreport.outro", "A1", status.Branch, "A2", strings.Join(names, ", ")), nil
 }
 
 func deliverPushReport(status PushRunStatus) error {
-	text := pushReportText(status)
+	text, err := pushReportText(status)
+	if err != nil {
+		return err
+	}
 	if liveSessions()[status.Session] {
 		if waitingIDs, _ := waitingKnown(); slices.Contains(waitingIDs, status.Session) || queueSt == nil {
 			return sendToSession(status.Session, text)
