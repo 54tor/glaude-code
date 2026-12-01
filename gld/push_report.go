@@ -24,6 +24,12 @@ func failedRemotes(status PushRunStatus) []PushRemoteState {
 func readWholePushOutput(id string) []byte {
 	var whole []byte
 	var offset int64
+	if logFile, err := openTrusted(pushRunFile(id, pushRunLogFile)); err == nil {
+		if logInfo, err := logFile.Stat(); err == nil {
+			offset = max(0, logInfo.Size()-2*pushReportOutputMax)
+		}
+		logFile.Close()
+	}
 	for {
 		chunk, next := readPushOutput(id, offset)
 		if len(chunk) == 0 {
