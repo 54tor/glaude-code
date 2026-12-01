@@ -83,7 +83,7 @@ function useGitPushToast(
   requestSend: (runId: number) => void
 ) {
   const { t } = useTranslation()
-  const { id: runId, status, exitCode, errorMessage, branch, remote } = run
+  const { id: runId, status, exitCode, errorMessage, branch, remote, dir } = run
   const toastId = toastIdOf(run)
   useEffect(() => () => void toast.dismiss(toastId), [toastId])
   useEffect(() => {
@@ -112,16 +112,20 @@ function useGitPushToast(
       />
     )
     if (status === "succeeded")
-      toast.success(t("conversation.gitPush.toastDone", { branch, remote }), {
-        ...shared,
-        description,
-        duration: TOAST_SUCCESS_MS,
-        onAutoClose: dismissRun,
-      })
+      toast.success(
+        t("conversation.gitPush.toastDone", { branch, remote, dir }),
+        {
+          ...shared,
+          description,
+          duration: TOAST_SUCCESS_MS,
+          onAutoClose: dismissRun,
+        }
+      )
     else
       toast.error(
         t("conversation.gitPush.toastFailed", {
           remote,
+          dir,
           code: exitCode ?? "?",
         }),
         { ...shared, description, action: sendToClaude, closeButton: true }
@@ -134,6 +138,7 @@ function useGitPushToast(
     errorMessage,
     branch,
     remote,
+    dir,
     requestSend,
     t,
   ])
