@@ -13,7 +13,7 @@ import (
 
 const (
 	pushReportEvery     = 5 * time.Second
-	pushReportOutputMax = 16 << 10
+	pushReportOutputMax = 1 << 20
 	pushReportLaunchMax = 60 * time.Second
 )
 
@@ -21,9 +21,21 @@ func failedRemotes(status PushRunStatus) []PushRemoteState {
 	return slices.DeleteFunc(slices.Clone(status.Remotes), func(remote PushRemoteState) bool { return remote.State != pushStateFailed })
 }
 
+func readWholePushOutput(id string) []byte {
+	var whole []byte
+	var offset int64
+	for {
+		chunk, next := readPushOutput(id, offset)
+		if len(chunk) == 0 {
+			return whole
+		}
+		whole = append(whole, chunk...)
+		offset = next
+	}
+}
+
 func pushOutputTail(id string) string {
-	chunk, _ := readPushOutput(id, 0)
-	text := strings.ReplaceAll(stripANSI(string(chunk)), "\r", "")
+	text := strings.ReplaceAll(stripANSI(string(readWholePushOutput(id))), "\r", "")
 	if len(text) > pushReportOutputMax {
 		text = text[len(text)-pushReportOutputMax:]
 		if newline := strings.IndexByte(text, '\n'); newline >= 0 {

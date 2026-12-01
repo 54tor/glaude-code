@@ -49,3 +49,23 @@ func TestPushReportTextNamesFailedRemoteAndKeepsOutputTail(t *testing.T) {
 		t.Errorf("remote réussi ou séquence ANSI présents : %q / %q", texteObtenu, contenuFichier)
 	}
 }
+
+func TestPushOutputTailKeepsJournalBeyondOneReadChunk(t *testing.T) {
+	oldRoot := root
+	t.Cleanup(func() { root = oldRoot })
+	root = t.TempDir() + "/projects"
+	runID := "reportrun02"
+	if err := mkdirTrusted(pushRunDir(runID), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	journal := "debut-hook\n" + strings.Repeat("x", 3*pushRunOutputChunk/2) + "\nfin-erreur\n"
+	if err := rWriteAtomic(cfgDir(), pushRunFile(runID, pushRunLogFile), []byte(journal), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	valeurObtenue := pushOutputTail(runID)
+
+	if !strings.HasPrefix(valeurObtenue, "debut-hook") || !strings.HasSuffix(valeurObtenue, "fin-erreur") {
+		t.Errorf("début ou fin du journal perdus (longueur %d sur %d)", len(valeurObtenue), len(journal))
+	}
+}

@@ -13,6 +13,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - La corbeille des sessions se trouve dans l'en-tête de chaque dossier (et de chaque projet) et ne liste que les sessions supprimées de ce dossier ; l'entrée globale de la barre latérale disparaît.
 
 ### Corrigé
+- Rapport d'échec de poussée : le fichier joint contient le journal complet (hooks compris, jusqu'à 1 Mio) au lieu des 16 derniers Kio, et n'est plus coupé après 256 Kio.
 - Réponse d'un agent qui restait collée en bas de la conversation après un arrêt ou une coupure de connexion : elle disparaît dès que le transcript la contient.
 - Pièces jointes envoyées depuis le champ de message d'une session : elles sont rattachées à cette session et effacées avec elle, au lieu de rester sur disque jusqu'à la purge de 14 jours.
 - Session tmux remontée dans l'historique (mode copie) : gld la ramène en bas avant de lire l'écran ou d'envoyer des touches, donc une question en attente est détectée et la réponse arrive dans la session.
