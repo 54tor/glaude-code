@@ -118,6 +118,7 @@ var routeRights = map[string]Right{
 	"PUT /v1/agents/{agent}": RightConfigWrite, "DELETE /v1/agents/{agent}": RightConfigWrite,
 	"PUT /v1/teams/{team}": RightConfigWrite, "DELETE /v1/teams/{team}": RightConfigWrite,
 	"POST /v1/trash/sessions": RightExec, "PATCH /v1/trash/sessions": RightExec, "DELETE /v1/trash/sessions": RightExec,
+	"GET /v1/uploads/orphans": RightConfigWrite, "POST /v1/uploads/orphans": RightConfigWrite, "PATCH /v1/uploads/orphans": RightConfigWrite, "DELETE /v1/uploads/orphans": RightConfigWrite,
 }
 
 // Routes de sondage : ne prolongent pas la session, sans quoi un onglet ouvert ne l'expirerait jamais.
