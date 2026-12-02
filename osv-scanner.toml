@@ -1,4 +1,0 @@
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-31
-reason = "minimatch 10.2.6 est une dépendance de dev (eslint, typescript-eslint, shadcn), absente du binaire ; la correction 11.0.1 est à reprendre avec la mise à jour de ces outils"
