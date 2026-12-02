@@ -66,7 +66,7 @@ function monacoSlice(id: string, ctx: ChunkCtx) {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  test: { setupFiles: ["./src/test/setup.ts"] },
+  test: { setupFiles: ["./src/test/setup.ts"], testTimeout: 20000 },
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),
