@@ -82,7 +82,7 @@ func restoreOrphan(name string) error {
 		return err
 	}
 	destination := filepath.Join(imagesDir(), name)
-	if _, statErr := os.Lstat(destination); statErr == nil {
+	if _, statErr := os.Lstat(destination); statErr == nil { // #nosec G703 -- chemin géré par gld par conception, confiné par rootfs.go sous GLD_RUN_AS
 		return terr("srv.attachtrash.existeDeja")
 	}
 	if err := rRename(cfgDir(), filepath.Join(orphanTrashDir(), name), destination); err != nil {

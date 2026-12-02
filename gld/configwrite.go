@@ -269,7 +269,7 @@ func saveBackup(id string, content []byte) error {
 // ou suivrait le lien vers un fichier qu'on n'a pas voulu toucher.
 func notSymlink(path string) error {
 	for _, candidate := range []string{filepath.Dir(path), path} {
-		if fileInfo, err := os.Lstat(candidate); err == nil && fileInfo.Mode()&os.ModeSymlink != 0 {
+		if fileInfo, err := os.Lstat(candidate); err == nil && fileInfo.Mode()&os.ModeSymlink != 0 { // #nosec G703 -- chemin géré par gld par conception, confiné par rootfs.go sous GLD_RUN_AS
 			return terr("srv.configwrite.estUnLienSymbolique", "A1", candidate)
 		}
 	}

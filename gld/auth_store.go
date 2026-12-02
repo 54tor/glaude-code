@@ -96,7 +96,7 @@ func openAuthDB(dir string) (*authDB, error) {
 
 func walPerms(dir string) error {
 	for _, suffix := range []string{"-wal", "-shm"} {
-		if err := os.Chmod(filepath.Join(dir, "auth.db")+suffix, 0o600); err != nil && !os.IsNotExist(err) {
+		if err := os.Chmod(filepath.Join(dir, "auth.db")+suffix, 0o600); err != nil && !os.IsNotExist(err) { // #nosec G703 -- chemin géré par gld par conception, confiné par rootfs.go sous GLD_RUN_AS
 			return err
 		}
 	}

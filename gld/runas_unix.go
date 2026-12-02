@@ -321,7 +321,7 @@ func chainErr(key, name, path string, err error) error {
 // il est créé en 0700 puis relu : un dossier réel, de root, sans droit pour le groupe ni les autres.
 func ensureAuthDir(dir string) error {
 	if _, _, _, lstatErr := lstatOwner(dir); errors.Is(lstatErr, os.ErrNotExist) {
-		if mkdirErr := os.MkdirAll(dir, 0o700); mkdirErr != nil {
+		if mkdirErr := os.MkdirAll(dir, 0o700); mkdirErr != nil { // #nosec G703 -- chemin géré par gld par conception, confiné par rootfs.go sous GLD_RUN_AS
 			return pathless(mkdirErr)
 		}
 	}
