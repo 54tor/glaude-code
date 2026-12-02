@@ -5656,6 +5656,106 @@ paths:
           $ref: '#/components/responses/Error'
         '500':
           $ref: '#/components/responses/Error'
+  /v1/uploads/orphans:
+    get:
+      tags:
+      - uploads
+      operationId: getUploadsOrphans
+      x-gld-right: config_write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - uploads
+      operationId: postUploadsOrphans
+      parameters:
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      x-gld-right: config_write
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+      - uploads
+      operationId: patchUploadsOrphans
+      parameters:
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      x-gld-right: config_write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - uploads
+      operationId: deleteUploadsOrphans
+      parameters:
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: all
+        in: query
+        required: false
+        schema:
+          type: string
+      x-gld-right: config_write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
   /v1/vgroups:
     put:
       tags:
