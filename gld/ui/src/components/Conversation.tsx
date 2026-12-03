@@ -683,7 +683,7 @@ export function Conversation({
           focusRow(lastId.current) && focusEvent.preventDefault()
         }
       >
-        <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 md:px-6 md:pr-12 md:pb-4">
+        <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 max-md:pr-[3.75rem] md:px-6 md:pr-12 md:pb-4">
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1 space-y-1">
               <DialogTitle className="truncate text-lg tracking-tight">
