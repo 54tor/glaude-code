@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { NotificationDialog } from "./NotificationDialog"
+import { NotificationBubble } from "./NotificationBubble"
 import { StatusBar } from "./StatusBar"
 
 export function NotificationHost() {
@@ -7,6 +8,7 @@ export function NotificationHost() {
   return (
     <>
       <StatusBar onOpen={setTarget} />
+      <NotificationBubble onOpen={setTarget} />
       <NotificationDialog target={target} onTarget={setTarget} />
     </>
   )
