@@ -240,9 +240,9 @@
 
 /* Barre d'état fixe en bas : --app-h et --vvh (main.tsx) en retranchent la hauteur ; masquée clavier ouvert. */
 :root { --bar-h: calc(1.75rem + env(safe-area-inset-bottom)); }
-/* Mobile : plus de barre, les notifications sont dans la bulle ; on ne réserve que la zone de l'indicateur d'accueil. */
+/* Mobile : plus de barre, les notifications sont dans la bulle ; les surfaces vont jusqu'au bord et se garnissent de .safe-b. */
 @media (max-width: 767.98px) {
-  :root { --bar-h: env(safe-area-inset-bottom); }
+  :root { --bar-h: 0px; }
   .status-bar { display: none; }
 }
 [data-kb] { --bar-h: 0px; }
