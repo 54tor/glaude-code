@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { KindIcon } from "./StatusBar"
+import { PushButton } from "./PushSettings"
 
 type Target = string | null | undefined
 
@@ -109,9 +110,14 @@ function HistoryList({
           </li>
         ))}
       </ul>
-      <Button variant="outline" size="sm" onClick={clearHistory}>
-        {t("shell.statusBar.clear")}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="sm" onClick={clearHistory}>
+          {t("shell.statusBar.clear")}
+        </Button>
+        <span className="ml-auto md:hidden">
+          <PushButton />
+        </span>
+      </div>
     </div>
   )
 }

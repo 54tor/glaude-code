@@ -5,7 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Modifié
-- Mobile : les notifications deviennent une bulle flottante avec compteur de non lues, déplaçable et aimantée au bord de l'écran (position mémorisée) ; un toucher ouvre l'historique. La carte de question garde ses onglets sur une ligne, le compositeur ne déborde plus sous la barre d'état et les boutons de l'en-tête ne chevauchent plus le bouton de fermeture.
+- Mobile : les notifications deviennent une bulle flottante avec compteur de non lues, déplaçable et aimantée au bord de l'écran (position mémorisée) ; un toucher ouvre l'historique. La barre d'état du bas disparaît sur mobile (le contenu gagne ~28 px) ; le bouton des notifications push passe dans l'historique et la version reste sur l'accueil. La carte de question garde ses onglets sur une ligne, le compositeur ne déborde plus sous la barre d'état et les boutons de l'en-tête ne chevauchent plus le bouton de fermeture.
 
 ## [0.19.0] - 2026-12-03
 

@@ -240,6 +240,11 @@
 
 /* Barre d'état fixe en bas : --app-h et --vvh (main.tsx) en retranchent la hauteur ; masquée clavier ouvert. */
 :root { --bar-h: calc(1.75rem + env(safe-area-inset-bottom)); }
+/* Mobile : plus de barre, les notifications sont dans la bulle ; on ne réserve que la zone de l'indicateur d'accueil. */
+@media (max-width: 767.98px) {
+  :root { --bar-h: env(safe-area-inset-bottom); }
+  .status-bar { display: none; }
+}
 [data-kb] { --bar-h: 0px; }
 [data-kb] .status-bar { display: none; }
 /* iPhone : l'application installée s'étend sous la barre d'état, la Dynamic Island et l'indicateur d'accueil (viewport-fit=cover,

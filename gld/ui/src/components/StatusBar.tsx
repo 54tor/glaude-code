@@ -126,11 +126,11 @@ export function StatusBar({
       aria-label={t("shell.statusBar.label")}
       onPointerDown={keepDialogsOpen}
       onFocus={keepDialogsOpen}
-      className="status-bar pointer-events-auto fixed inset-x-0 bottom-0 z-40 flex h-[var(--bar-h)] items-center gap-2 max-md:justify-end border-t bg-background px-2 pb-[env(safe-area-inset-bottom)]"
+      className="status-bar pointer-events-auto fixed inset-x-0 bottom-0 z-40 flex h-[var(--bar-h)] items-center gap-2 border-t bg-background px-2 pb-[env(safe-area-inset-bottom)]"
     >
       <div
         aria-live="polite"
-        className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden max-md:hidden"
+        className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden"
       >
         {runningPushes.map((run) => (
           <Chip
@@ -171,7 +171,7 @@ export function StatusBar({
         aria-label={historyLabel}
         title={historyLabel}
         onClick={() => onOpen(null)}
-        className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground max-md:hidden"
+        className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <History className="size-3.5" />
         {unreadCount > 0 && <span aria-hidden>{unreadCount}</span>}
