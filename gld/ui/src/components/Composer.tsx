@@ -1274,10 +1274,10 @@ function TerminalPanel({
         </button>
       )}
       {prompt && !debug && !questionCollapsed && (
-        <div className="max-h-[min(65dvh,36rem)] overflow-y-auto overscroll-contain rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
+        <div className="max-h-[min(65dvh,36rem)] overflow-y-auto overscroll-contain rounded-lg border border-warning/50 max-md:max-h-[52dvh] bg-warning/10 px-3 py-2 text-sm">
           {prompt.tabs && prompt.tabs.length > 1 && (
             <p
-              className="mb-1.5 flex flex-wrap items-center gap-1 text-xs"
+              className="mb-1.5 flex flex-wrap items-center gap-1 text-xs max-md:flex-nowrap max-md:overflow-x-auto max-md:[&>*]:shrink-0 max-md:[&>span]:whitespace-nowrap"
               aria-label={t("conversation.composer.tabsAria")}
             >
               <Button
