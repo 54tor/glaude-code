@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.19.0] - 2026-12-03
+
 ### Ajouté
 - Échec d'une poussée : le rapport (remote, code de retour, sortie de git et du hook) est écrit automatiquement dans la session qui l'a lancée, ouverte, fermée ou déjà à la corbeille (restaurée puis reprise). Le bouton « Envoyer à Claude » du toast reste disponible pour une autre session.
 - Pièces jointes sans session : gld retrouve en tâche de fond la session qui les cite, les efface avec elle, met les autres à la corbeille (30 jours) et les liste dans un écran dédié (Configuration, onglet Export) avec restauration et vidage.
@@ -862,7 +864,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.18.1...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/54tor/glaude-code/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/54tor/glaude-code/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/54tor/glaude-code/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/54tor/glaude-code/compare/v0.16.0...v0.17.0
