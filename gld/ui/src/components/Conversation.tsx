@@ -137,7 +137,7 @@ function Meta({
   const actions = useActions()
   const bits = [tilde(session.cwd, actions.home), brief(session.mtime)]
   return (
-    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain max-md:[&>*]:shrink-0">
+    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain max-md:[&>*]:shrink-0 max-md:pointer-coarse:[&_button]:h-9">
       {bits.map((bit, bitIndex) => (
         <span
           key={bitIndex}
