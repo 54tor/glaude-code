@@ -137,7 +137,7 @@ function Meta({
   const actions = useActions()
   const bits = [tilde(session.cwd, actions.home), brief(session.mtime)]
   return (
-    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain max-md:[&>*]:shrink-0 max-md:pointer-coarse:[&_button]:h-9">
+    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pointer-coarse:[&_button]:h-9 max-md:[&>*]:shrink-0">
       {bits.map((bit, bitIndex) => (
         <span
           key={bitIndex}
@@ -683,7 +683,7 @@ export function Conversation({
           focusRow(lastId.current) && focusEvent.preventDefault()
         }
       >
-        <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 max-md:pr-[3.75rem] md:px-6 md:pr-12 md:pb-4">
+        <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 md:px-6 md:pr-12 md:pb-4 max-md:pr-[3.75rem]">
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1 space-y-1">
               <DialogTitle className="truncate text-lg tracking-tight">
