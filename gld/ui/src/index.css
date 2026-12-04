@@ -19,7 +19,7 @@
 @custom-variant max-md (@media (not ((min-width: 48rem) and (not ((pointer: coarse) and (max-height: 31.25rem))))));
 
 @theme inline {
-    --container-page: 120rem;
+    --container-page: none;
     /* Deux crans de plus que l'échelle Tailwind : 11 px (méta, puces) et 15 px (titres de ligne). */
     --text-2xs: 0.6875rem;
     --text-2xs--line-height: 1rem;

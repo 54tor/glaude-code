@@ -120,7 +120,7 @@ export function ProjectList({
                 >
                   <button
                     className={cn(
-                      "relative z-10 grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-7",
+                      "relative z-10 grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground after:absolute after:-inset-x-0.5 after:-inset-y-1 hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-7",
                       !project.dirs.length && "invisible"
                     )}
                     onClick={() => toggle(project.name)}
