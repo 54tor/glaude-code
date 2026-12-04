@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Sécurité
+- Éditeur de code : DOMPurify passe en 3.5.1, ce qui corrige deux contournements de `SAFE_FOR_TEMPLATES` (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j).
+
 ### Modifié
 - « Insérer un snippet » (compositeur, éditeurs de mémoire et de skill) insère la commande `/nom` suivie d'un espace, comme on l'appelle dans Claude Code, au lieu du texte du snippet.
 - Interface : les pages occupent toute la largeur de l'écran au lieu d'être plafonnées à 1920 px ; les chevrons de dépliage des arbres de dossiers et de projets ont une zone de clic de 24×28 px à la souris.
