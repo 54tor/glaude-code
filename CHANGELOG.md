@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.20.0] - 2026-12-04
+
 ### Sécurité
 - Éditeur de code : DOMPurify passe en 3.5.1, ce qui corrige deux contournements de `SAFE_FOR_TEMPLATES` (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j).
 
@@ -872,7 +874,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.19.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/54tor/glaude-code/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/54tor/glaude-code/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/54tor/glaude-code/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/54tor/glaude-code/compare/v0.17.0...v0.18.0
