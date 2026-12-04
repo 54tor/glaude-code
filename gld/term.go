@@ -88,6 +88,24 @@ func shJoin(argv []string) string {
 	return strings.Join(quoted, " ")
 }
 
+// Taille d'un panneau sans client attaché : assez haut pour qu'un dialogue à choix tienne entier, sinon son en-tête sort de l'écran
+// capturé et la carte de l'interface perd « Submit ».
+const (
+	detachedPaneCols = "160"
+	detachedPaneRows = "100"
+)
+
+// restoreDetachedSize : sans client attaché, la fenêtre garde la taille du dernier terminal web (parfois celle d'un téléphone) ;
+// on la remet à la taille d'un panneau détaché. Avec un client attaché, tmux a déjà repris la taille de son terminal.
+func restoreDetachedSize(session, window string) {
+	attachedClients, listErr := tmuxRun("", "list-clients", "-t", session, "-F", "#{client_tty}")
+	if listErr != nil || strings.TrimSpace(attachedClients) != "" {
+		return
+	}
+	tmuxRun("", "resize-window", "-t", window, "-x", detachedPaneCols, "-y", detachedPaneRows)
+	tmuxRun("", "set-option", "-wu", "-t", window, "window-size") // resize-window fige la taille en « manual »
+}
+
 // tmuxCwd : « -c dossier » pour tmux, afin qu'un nouvel onglet ouvert à la main dans la session parte du dossier du projet
 // et non de celui de gld ; rien si le dossier est inconnu. tmux étend les formats de -c : « # » est doublé comme pour -n.
 func tmuxCwd(cwd string) []string {
@@ -112,7 +130,7 @@ func launcherCmd(name, title, cwd string, argv []string) (*exec.Cmd, error) {
 	switch name {
 	case "tmux":
 		if tmuxDetached() {
-			detachedArgs := append([]string{"new-session", "-d", "-x", "160", "-y", "48"}, tmuxCwd(cwd)...)
+			detachedArgs := append([]string{"new-session", "-d", "-x", detachedPaneCols, "-y", detachedPaneRows}, tmuxCwd(cwd)...)
 			return exec.Command("tmux", append(detachedArgs, "-n", strings.ReplaceAll(title, "#", "##"), shJoin(argv))...), nil
 		}
 		// -n passe par l'expansion de formats de tmux : « #(commande) » d'un titre s'exécuterait. « ## » est un « # » littéral.

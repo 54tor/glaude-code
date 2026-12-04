@@ -259,7 +259,7 @@ func TestRunAsLauncherIsDetachedTmux(t *testing.T) {
 		t.Error("un émulateur de bureau est proposé sous GLD_RUN_AS")
 	}
 	cmd, err := launcherCmd("tmux", "a#b", "", []string{"/usr/bin/gld", "_run", "/tmp/x.json"})
-	if err != nil || !slices.Equal(cmd.Args[:9], []string{"tmux", "new-session", "-d", "-x", "160", "-y", "48", "-n", "a##b"}) {
+	if err != nil || !slices.Equal(cmd.Args[:9], []string{"tmux", "new-session", "-d", "-x", detachedPaneCols, "-y", detachedPaneRows, "-n", "a##b"}) {
 		t.Errorf("lanceur : %v %v", cmd, err)
 	}
 	runAsAcct = nil

@@ -166,6 +166,7 @@ func termWS(responseWriter http.ResponseWriter, request *http.Request) {
 		cmd.Process.Kill()
 		cmd.Wait()
 		tmuxRun("", "kill-session", "-t", name)
+		restoreDetachedSize(ticket.sess, ticket.win)
 		journal("terminal fermé sur la session %s", ticket.id[:8])
 	}()
 

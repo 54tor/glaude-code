@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+- Sessions lancées sans terminal attaché : le panneau tmux passe à 100 lignes (48 avant) et retrouve cette taille à la fermeture du terminal web, au lieu de garder celle d'un téléphone. Une question à choix multiples ne perd plus son en-tête, donc la carte garde son bouton « Valider ».
+
 ## [0.20.0] - 2026-12-04
 
 ### Sécurité
