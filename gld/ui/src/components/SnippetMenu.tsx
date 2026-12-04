@@ -14,16 +14,23 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useActions } from "./actions"
 
-// Menu « Insérer un snippet » : lit la commande choisie et rend son corps (sans en-tête) à onInsert.
+// Menu « Insérer un snippet » : rend à onInsert le corps de la commande (sans en-tête), ou `/nom ` si asCommand.
 export function SnippetMenu({
   onInsert,
+  asCommand = false,
 }: {
   onInsert: (text: string) => void
+  asCommand?: boolean
 }) {
   const { t } = useTranslation()
   const actions = useActions()
   if (actions.snippets.length === 0) return null
   const insertSnippet = async (snippetKey: string) => {
+    if (asCommand) {
+      const chosen = actions.snippets.find((entry) => entry.key === snippetKey)
+      if (chosen) onInsert(`/${chosen.command.replace(/^\//, "")} `)
+      return
+    }
     const snippet = await api
       .snippet(snippetKey)
       .catch(

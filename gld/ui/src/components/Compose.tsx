@@ -354,7 +354,7 @@ function Form({ ask, onClose }: { ask: ComposeAsk; onClose: () => void }) {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <SnippetMenu onInsert={insert} />
+        <SnippetMenu onInsert={insert} asCommand />
         <AttachButton onPick={pictures.pick} />
       </div>
       <DialogFooter className="items-stretch sm:items-center">
