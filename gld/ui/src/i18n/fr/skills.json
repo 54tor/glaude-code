@@ -173,8 +173,7 @@
       "shortcut": "Ctrl+Entrée"
     },
     "snippetMenu": {
-      "insert": "Insérer un snippet",
-      "unreadable": "Snippet illisible"
+      "insert": "Insérer un snippet"
     },
     "npx": {
       "button": "Trouver et installer",

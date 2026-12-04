@@ -5,7 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Modifié
-- Compositeur : « Insérer un snippet » insère la commande `/nom` (suivie d'un espace) au lieu du texte du snippet ; les éditeurs de mémoire et de skill continuent d'insérer le corps.
+- « Insérer un snippet » (compositeur, éditeurs de mémoire et de skill) insère la commande `/nom` suivie d'un espace, comme on l'appelle dans Claude Code, au lieu du texte du snippet.
 - Interface : les pages occupent toute la largeur de l'écran au lieu d'être plafonnées à 1920 px ; les chevrons de dépliage des arbres de dossiers et de projets ont une zone de clic de 24×28 px à la souris.
 - Mobile : les notifications deviennent une bulle flottante avec compteur de non lues, déplaçable et aimantée au bord de l'écran (position mémorisée) ; un toucher ouvre l'historique. La barre d'état du bas disparaît sur mobile : l'application, les fenêtres de session et les feuilles descendent jusqu'au bord de l'écran, le contenu restant au-dessus de l'indicateur d'accueil iPhone ; le bouton des notifications push passe dans l'historique et la version reste sur l'accueil. La carte de question garde ses onglets sur une ligne, le compositeur ne déborde plus sous la barre d'état et les boutons de l'en-tête ne chevauchent plus le bouton de fermeture.
 
