@@ -77,6 +77,7 @@ import { LoadedDialog } from "./LoadedDialog"
 import { DocumentsDialog } from "./DocumentsDialog"
 import { CacheState, KeepWarmBanner, KeepWarmItem } from "./KeepWarm"
 import { useLocal } from "@/hooks/useLocal"
+import { revealPendingAnswer } from "@/lib/pendingAnswer"
 import { useGit } from "@/hooks/useGit"
 import { useDoubleTapContextMenu } from "@/hooks/useDoubleTapContextMenu"
 import { groupTools, ToolAnchor } from "./ToolAnchor"
@@ -213,6 +214,13 @@ export function Conversation({
   const [questionLead, setQuestionLead] = useState<string | null>(null)
   const [view, setView] = useLocal("gld.session-view", "visuel") // choix gardé dans ce navigateur
   const [termOn, setTermOn] = useState(false) // GLD_WEB_TERMINAL=1 côté serveur
+  const previousView = useRef(view)
+  useEffect(() => {
+    const leftTerminal =
+      previousView.current === "terminal" && view !== "terminal"
+    previousView.current = view
+    if (leftTerminal && id) void revealPendingAnswer(id) // indépendant de termOn : la vue enregistrée peut venir d'une autre session
+  }, [view, id])
   useEffect(() => {
     api.termInfo().then(
       (terminalInfo) => setTermOn(terminalInfo.enabled),

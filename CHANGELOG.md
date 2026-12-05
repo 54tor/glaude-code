@@ -13,6 +13,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Sessions lancées par gld : les sous-agents tournent dans la session (`--teammate-mode=in-process`) au lieu d'ouvrir un volet tmux chacun, pour tous les comptes, quel que soit leur `settings.json`. La page Équipes garde les volets tmux, et l'option est omise si la version de `claude` ne la connaît pas.
 
 ### Corrigé
+- Retour du terminal au mode visuel : si le terminal de la session est resté remonté et affiche « Waiting for your answer (ctrl+End) », gld envoie Ctrl+Fin pour le ramener en bas, afin qu'une question en attente ne reste plus cachée.
 - Sessions lancées sans terminal attaché : le panneau tmux passe à 100 lignes (48 avant) et retrouve cette taille à la fermeture du terminal web, au lieu de garder celle d'un téléphone. Une question à choix multiples ne perd plus son en-tête, donc la carte garde son bouton « Valider ».
 
 ## [0.20.0] - 2026-12-04
