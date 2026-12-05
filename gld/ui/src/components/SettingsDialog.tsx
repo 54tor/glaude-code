@@ -9,12 +9,20 @@ import { FONTS, SIZES } from "@/lib/fonts"
 import type { Choice } from "@/lib/models"
 import { Choose } from "./Choose"
 import { ModelPicker } from "./ModelPicker"
+import {
+  hasFlag,
+  readFlagValue,
+  setExclusiveFlag,
+  setFlagValue,
+} from "@/lib/claudeFlags"
 import { cn } from "@/lib/utils"
 import { useTheme } from "@/components/theme-provider"
 import { PALETTES } from "@/lib/palettes"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
+
+const CHROME_FLAGS = ["--chrome", "--no-chrome"]
 
 const LANGS: { v: Lang; label: string; claude: string }[] = [
   { v: "fr", label: "Français", claude: "French" },
@@ -131,6 +139,8 @@ export function ClaudeOptions({
   setChoice,
 }: Pick<UiSettings, "args" | "setArgs" | "choice" | "setChoice">) {
   const { t } = useTranslation()
+  const chromeChoice =
+    CHROME_FLAGS.find((flagName) => hasFlag(args, flagName)) ?? ""
   const [rules, setRules] = useState<boolean | null>(null)
   useEffect(() => {
     api.builtinRules().then(
@@ -175,6 +185,54 @@ export function ClaudeOptions({
           className="font-mono text-xs"
           spellCheck={false}
           aria-label={t("config.dialog.argsTitle")}
+        />
+      )}
+      {section(
+        t("config.dialog.agentTitle"),
+        t("config.dialog.agentHint"),
+        <Input
+          id="claude-agent"
+          value={readFlagValue(args, "--agent")}
+          onChange={(changeEvent) =>
+            setArgs(setFlagValue(args, "--agent", changeEvent.target.value))
+          }
+          placeholder={t("config.dialog.agentPlaceholder")}
+          className="font-mono text-xs"
+          spellCheck={false}
+          aria-label={t("config.dialog.agentTitle")}
+        />
+      )}
+      {section(
+        t("config.dialog.chromeTitle"),
+        t("config.dialog.chromeHint"),
+        <Choose
+          value={chromeChoice}
+          onChange={(picked) =>
+            setArgs(setExclusiveFlag(args, CHROME_FLAGS, picked || null))
+          }
+          options={[
+            ["", t("config.dialog.chromeDefault")],
+            ["--chrome", t("config.dialog.chromeOn")],
+            ["--no-chrome", t("config.dialog.chromeOff")],
+          ]}
+          label={t("config.dialog.chromeTitle")}
+        />
+      )}
+      {section(
+        t("config.dialog.pluginDirTitle"),
+        t("config.dialog.pluginDirHint"),
+        <Input
+          id="claude-plugin-dir"
+          value={readFlagValue(args, "--plugin-dir")}
+          onChange={(changeEvent) =>
+            setArgs(
+              setFlagValue(args, "--plugin-dir", changeEvent.target.value)
+            )
+          }
+          placeholder={t("config.dialog.pluginDirPlaceholder")}
+          className="font-mono text-xs"
+          spellCheck={false}
+          aria-label={t("config.dialog.pluginDirTitle")}
         />
       )}
       {section(

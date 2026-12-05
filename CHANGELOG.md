@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Ajouté
+- Réglages > Claude : trois champs guidés pour les options de lancement en terminal, « Agent de la session » (`--agent`), « Claude in Chrome » (`--chrome` / `--no-chrome`) et « Dossier de plugin » (`--plugin-dir`). Ils lisent et écrivent le champ d'options existant, sans le remplacer.
 - Images de la conversation : la vue agrandie propose « Copier l'image » (presse-papiers) et « Ouvrir dans un onglet ».
 
 ### Modifié
