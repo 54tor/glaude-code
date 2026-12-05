@@ -459,6 +459,7 @@ export function useAppActions(context: {
       initial,
       send: i18n.t("shell.head.start"),
       choice,
+      agent: true,
       targets: sessionTargets,
       run: (prompt, chosen, target = sessionTargets[0]) =>
         startSessionIn(target, prompt, chosen).then((succeeded) => {
@@ -519,6 +520,7 @@ export function useAppActions(context: {
         initial: refs(group) + "\n\n",
         send: i18n.t("shell.head.start"),
         choice,
+        agent: true,
         run: (prompt, chosen) =>
           act(
             () =>

@@ -269,6 +269,12 @@ describe("divers", () => {
       "--x --model=opus"
     )
     expect(withChoice("", { model: "", effort: "max" })).toBe("--effort=max")
+    expect(
+      withChoice("--x", { model: "", effort: "", agent: "reviewer" })
+    ).toBe("--x --agent=reviewer")
+    expect(withChoice("", { model: "", effort: "", agent: "a b;c" })).toBe(
+      "--agent=abc"
+    )
     expect(body("---\ndescription: d\n---\n\n Fais $ARGUMENTS \n")).toBe(
       "Fais $ARGUMENTS"
     )

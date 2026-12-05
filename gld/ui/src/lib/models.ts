@@ -1,4 +1,5 @@
 import { i18n } from "@/i18n"
+import { sanitizeFlagValue } from "@/lib/claudeFlags"
 
 // Modèle et effort des prompts : alias de claude --model (toujours la dernière version), versions précises
 // (identifiants complets acceptés par --model) et niveaux de --effort. "" : la valeur par défaut de Claude Code.
@@ -41,11 +42,15 @@ export const efforts = () =>
     ["max", i18n.t("conversation.efforts.max")],
   ] as const
 
-export type Choice = { model: string; effort: string }
+export type Choice = { model: string; effort: string; agent?: string }
 
 // Options de claude complétées du modèle et de l'effort choisis (validées côté serveur comme les autres).
 export const withChoice = (args: string, choice: Choice) => {
   const modelOption = choice.model && `--model=${choice.model}`
   const effortOption = choice.effort && `--effort=${choice.effort}`
-  return [args, modelOption, effortOption].filter(Boolean).join(" ")
+  const agent = sanitizeFlagValue(choice.agent ?? "")
+  const agentOption = agent && `--agent=${agent}`
+  return [args, modelOption, effortOption, agentOption]
+    .filter(Boolean)
+    .join(" ")
 }

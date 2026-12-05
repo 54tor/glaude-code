@@ -188,21 +188,6 @@ export function ClaudeOptions({
         />
       )}
       {section(
-        t("config.dialog.agentTitle"),
-        t("config.dialog.agentHint"),
-        <Input
-          id="claude-agent"
-          value={readFlagValue(args, "--agent")}
-          onChange={(changeEvent) =>
-            setArgs(setFlagValue(args, "--agent", changeEvent.target.value))
-          }
-          placeholder={t("config.dialog.agentPlaceholder")}
-          className="font-mono text-xs"
-          spellCheck={false}
-          aria-label={t("config.dialog.agentTitle")}
-        />
-      )}
-      {section(
         t("config.dialog.chromeTitle"),
         t("config.dialog.chromeHint"),
         <Choose
