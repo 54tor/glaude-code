@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -228,8 +229,32 @@ func TestLauncherCmd(t *testing.T) {
 	if _, err := launcherCmd("inconnu", "T", "", argv); err == nil {
 		t.Error("lanceur inconnu accepté")
 	}
+	oldHelp := claudeHelp
+	t.Cleanup(func() { claudeHelp = oldHelp; teammateFlagOnce = sync.Once{}; teammateFlagKnown = false })
+	claudeHelp = func() string { return "  --model <m>" }
 	if got := claudeTabArgs([]string{"-x"}, "", "p"); strings.Join(got, "|") != "-x|--|p" {
 		t.Error(got)
+	}
+}
+
+func TestTeammateModeArgs(t *testing.T) {
+	oldHelp := claudeHelp
+	t.Cleanup(func() { claudeHelp = oldHelp; teammateFlagOnce = sync.Once{}; teammateFlagKnown = false })
+	cases := []struct {
+		name, help string
+		extra      []string
+		expected   string
+	}{
+		{"option connue", "  --teammate-mode <mode>", nil, "--teammate-mode=in-process"},
+		{"option inconnue", "  --model <m>", nil, ""},
+		{"mode fixé par l'appelant", "  --teammate-mode <mode>", []string{"--teammate-mode=tmux"}, ""},
+	}
+	for _, c := range cases {
+		teammateFlagOnce, teammateFlagKnown = sync.Once{}, false
+		claudeHelp = func() string { return c.help }
+		if obtained := strings.Join(teammateModeArgs(c.extra), "|"); obtained != c.expected {
+			t.Errorf("%s : attendu %q, obtenu %q", c.name, c.expected, obtained)
+		}
 	}
 }
 

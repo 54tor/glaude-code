@@ -263,7 +263,8 @@ func runTab(file string) int {
 
 // claudeTabArgs : les arguments de claude pour reprendre une session (id) ou en ouvrir une nouvelle avec un prompt.
 func claudeTabArgs(extra []string, id, prompt string) []string {
-	args := append(builtinPromptArgs(), extra...)
+	args := append(builtinPromptArgs(), teammateModeArgs(extra)...)
+	args = append(args, extra...)
 	if id != "" {
 		args = append(args, "--resume", id)
 	}
