@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.21.0] - 2026-12-05
+
 ### Ajouté
 - Réglages > Claude : deux champs guidés pour les options de lancement en terminal, « Claude in Chrome » (`--chrome` / `--no-chrome`) et « Dossier de plugin » (`--plugin-dir`). Ils lisent et écrivent le champ d'options existant, sans le remplacer.
 - Nouvelle session : la fenêtre de saisie propose un agent optionnel (`--agent`), propre à cette session, à côté du choix du modèle.
@@ -886,7 +888,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.20.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/54tor/glaude-code/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/54tor/glaude-code/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/54tor/glaude-code/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/54tor/glaude-code/compare/v0.18.0...v0.18.1
