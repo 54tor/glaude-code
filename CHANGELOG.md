@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+- Question à choix multiples : le bouton « Valider » reste affiché quand l'en-tête de la question a défilé hors de l'écran du terminal (« ↑ N more lines »).
+
 ## [0.21.0] - 2026-12-05
 
 ### Ajouté
