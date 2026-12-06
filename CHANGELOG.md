@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Ajouté
+- 1000 nouvelles phrases de réflexion en français et en anglais (développement, infrastructure, vie de bureau, métaphores), soit 2624 par langue.
+
 ### Corrigé
 - Question à choix multiples : le bouton « Valider » reste affiché quand l'en-tête de la question a défilé hors de l'écran du terminal (« ↑ N more lines »).
 

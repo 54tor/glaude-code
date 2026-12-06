@@ -10,8 +10,8 @@ import (
 	"unicode/utf8"
 )
 
-// Effectif attendu par langue : 124 verbes d'origine, +500 (français), +500 (anglais), puis +1000 de situations cocasses par langue.
-var wantVerbs = map[string]int{"fr": 1624, "en": 1624}
+// Effectif attendu par langue : 124 verbes d'origine, +500 (français), +500 (anglais), puis +1000 de situations cocasses par langue, puis +1000 par langue (dev, infra, bureau, métaphores).
+var wantVerbs = map[string]int{"fr": 2624, "en": 2624}
 
 var forbiddenVerbWords = regexp.MustCompile(`(?i)\b(heures?|sommeil|fatigue|dormir|bonne nuit|sleep|tired|bedtime|o'clock)\b`)
 
