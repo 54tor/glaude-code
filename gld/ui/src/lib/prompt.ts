@@ -404,9 +404,14 @@ function multiSelect(
     )
   )
   if (hasPermissionRequest) return null
-  const headerLine = screenLines.findIndex((line) => TABS_HEADER.test(line))
-  if (headerLine < 0) return null
-  if (!/enter to select/i.test(screenLines.slice(-3).join("\n"))) return null
+  const tabsHeaderLine = screenLines.findIndex((line) => TABS_HEADER.test(line))
+  const hasTabsHeader = tabsHeaderLine >= 0
+  const footer = screenLines.slice(-3).join("\n")
+  // Sans en-tête, seul l'indicateur « ↑ N more lines » prouve qu'il est remonté hors de l'écran (et non qu'un texte imite la question).
+  const headerScrolledOff = /↑\s*\d+ more lines?/i.test(footer)
+  if (!hasTabsHeader && !headerScrolledOff) return null
+  const headerLine = Math.max(tabsHeaderLine, 0)
+  if (!/enter to select/i.test(footer)) return null
   const lines = screenLines.slice(headerLine) // `above` indexe les lignes d'origine : décaler de headerLine
   type Row = {
     at: number
@@ -489,9 +494,9 @@ function multiSelect(
   const options: Opt[] = rows.flatMap(toOptions)
   return {
     question: above(checkboxRows[0].at + headerLine),
-    context: recapAt(headerLine),
-    contextIsMessage: !!recapAt(headerLine),
-    tabs: tabsOf(lines[0]),
+    context: hasTabsHeader ? recapAt(headerLine) : undefined,
+    contextIsMessage: hasTabsHeader && !!recapAt(headerLine),
+    tabs: hasTabsHeader ? tabsOf(lines[0]) : undefined,
     options,
     submit: [...arrowKeysToward(submitRow, cursorRow), "Enter"],
   }

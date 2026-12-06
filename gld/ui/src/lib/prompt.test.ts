@@ -332,6 +332,15 @@ describe("parsePrompt : captures réelles", () => {
     expect(prompt.options[3].reach).toEqual(["Down", "Down"])
     expect(prompt.options[0].reach).toEqual(["Up"])
   })
+  it("choix multiples : l'en-tête à onglets remonté hors écran n'empêche pas le bouton Submit", () => {
+    const screenSansEntete = real.multiMid
+      .replace(/^←.*\n/m, "")
+      .replace(/^Enter to select/m, " ↑ 4 more lines\nEnter to select")
+    const prompt = parsePrompt(screenSansEntete)!
+    expect(prompt.submit).toEqual(["Down", "Down", "Down", "Enter"])
+    expect(prompt.options).toHaveLength(5)
+    expect(prompt.options[3].detail).toBeUndefined()
+  })
   it("choix multiples : la ligne « Next » d'un onglet intermédiaire valide comme « Submit »", () => {
     const prompt = parsePrompt(real.multiNext)!
     expect(
