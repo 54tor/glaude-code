@@ -7,7 +7,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ### Ajouté
 - 1000 nouvelles phrases de réflexion en français et en anglais (développement, infrastructure, vie de bureau, métaphores), soit 2624 par langue.
 
+### Modifié
+- Nouvelle session : le champ « Agent » (non fonctionnel) est retiré.
+
 ### Corrigé
+- Nouvelle session sur mobile : le sélecteur de dossier (et les autres listes) utilise la liste native du système, la liste personnalisée ne permettait pas de choisir.
 - Question à choix multiples : le bouton « Valider » reste affiché quand l'en-tête de la question a défilé hors de l'écran du terminal (« ↑ N more lines »).
 
 ## [0.21.0] - 2026-12-05

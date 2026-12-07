@@ -26,8 +26,6 @@ import {
 import { useActions } from "./actions"
 import type { Choice } from "@/lib/models"
 import { ModelPicker } from "./ModelPicker"
-import { Input } from "@/components/ui/input"
-import { sanitizeFlagValue } from "@/lib/claudeFlags"
 import { useMention } from "./Mention"
 import { Choose } from "./Choose"
 import { SnippetMenu } from "./SnippetMenu"
@@ -55,7 +53,6 @@ export type ComposeAsk = {
   send: string // libellé du bouton
   warning?: string // avertissement affiché au-dessus de la saisie (ex. coût en tokens)
   choice: Choice // modèle et effort proposés par défaut (Réglages)
-  agent?: boolean // nouvelle session : propose de la lancer avec un agent (--agent)
   outputs?: { key: string; label: string }[] // fusion : le document de sortie ; en changer régénère le texte par reprompt
   reprompt?: (output: string) => Promise<string | undefined>
   targets?: Target[] // plusieurs : un menu pour choisir le dossier (le premier par défaut)
@@ -360,21 +357,6 @@ function Form({ ask, onClose }: { ask: ComposeAsk; onClose: () => void }) {
         <SnippetMenu onInsert={insert} />
         <AttachButton onPick={pictures.pick} />
       </div>
-      {ask.agent && (
-        <Input
-          value={choice.agent ?? ""}
-          onChange={(changeEvent) =>
-            setChoice({
-              ...choice,
-              agent: sanitizeFlagValue(changeEvent.target.value),
-            })
-          }
-          placeholder={t("conversation.compose.agentPlaceholder")}
-          aria-label={t("conversation.compose.agentLabel")}
-          className="font-mono text-xs"
-          spellCheck={false}
-        />
-      )}
       <DialogFooter className="items-stretch sm:items-center">
         <ModelPicker
           value={choice}

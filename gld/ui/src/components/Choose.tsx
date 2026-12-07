@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils"
 import {
   Select,
   SelectContent,
@@ -11,6 +12,9 @@ const EMPTY = "__défaut__"
 
 // position="popper" : en "item-aligned" Radix recale le menu sur l'option choisie à chaque re-rendu parent (le scroll saute).
 // Liste déroulante shadcn à partir de paires [valeur, libellé] ; la valeur "" (« par défaut ») est permise.
+const TACTILE = "(pointer: coarse)"
+
+// Radix Select : la liste défilante cale les taps sur tactile ; le sélecteur natif du système y est fiable.
 export function Choose({
   value,
   onChange,
@@ -28,6 +32,25 @@ export function Choose({
   size?: "xs" | "sm" | "default"
   className?: string
 }) {
+  if (typeof window !== "undefined" && window.matchMedia?.(TACTILE).matches)
+    return (
+      <select
+        value={value}
+        onChange={(changeEvent) => onChange(changeEvent.target.value)}
+        disabled={disabled}
+        aria-label={label}
+        className={cn(
+          "h-11 w-fit rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/80 disabled:opacity-70 dark:bg-input/30",
+          className
+        )}
+      >
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={optionValue} value={optionValue}>
+            {optionLabel}
+          </option>
+        ))}
+      </select>
+    )
   return (
     <Select
       value={value || EMPTY}
