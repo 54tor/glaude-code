@@ -113,6 +113,7 @@
   "srv.chat.arretDemande": "Stop requested",
   "srv.chat.claudeRepondDejaDans": "Claude is already replying in this session",
   "srv.chat.dossierInvalideCheminAbsolu": "invalid folder (absolute path expected)",
+  "srv.sessioncost.commandeInconnue": "unknown command",
   "srv.sessioncost.indexIllisible": "session cost index unreadable: nothing was changed",
   "srv.sessioncost.sortieIllisible": "unreadable output from claude /cost",
   "srv.chat.apiRetry": "Retrying after API error {{.A1}} ({{.A2}}/{{.A3}}, in {{.A4}} s)",

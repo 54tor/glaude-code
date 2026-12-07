@@ -44,8 +44,8 @@ import {
 import { ModelPicker } from "./ModelPicker"
 import { useMention } from "./Mention"
 import { Choose } from "./Choose"
-import { CostDialog } from "./CostDialog"
-import { api, type Msg, type QItem } from "@/lib/api"
+import { SlashDialog } from "./SlashDialog"
+import { api, type Msg, type QItem, type SlashReportName } from "@/lib/api"
 import { errMsg, qs, readResponse, seg, v1 } from "@/lib/apiError"
 import { useActions } from "./actions"
 import { AttachButton, ImageChips, useImages } from "@/hooks/useImages"
@@ -278,11 +278,11 @@ export function Composer({
   const [sessionTotal, setSessionTotal] = useState(0)
   useEffect(() => {
     setSessionTotal(0)
-    api.sessionCost(id, false).then(
+    api.sessionSlash(dir, id, "cost", false).then(
       (loaded) => setSessionTotal(loaded?.cost ?? 0),
       () => {}
     )
-  }, [id])
+  }, [dir, id])
   useEffect(() => {
     if (turn?.cost) setSessionTotal(turn.cost)
   }, [turn?.cost])
@@ -668,7 +668,7 @@ function LiveSend({
     }
   }, [id])
   const canSendToTerminal = info?.ids.includes(id)
-  const [costOpen, setCostOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState<SlashReportName | null>(null)
   const isTypingCommand = /^\/\S*$/.test(text)
   let suggestions: (readonly [string, string])[] = []
   if (isTypingCommand) {
@@ -687,8 +687,9 @@ function LiveSend({
   // Un message part tout de suite, même pendant que Claude travaille (il le lit au prochain pas). Il est mis en file, et part dès que la
   // session attend, si une question attend (il répondrait à sa place) ou si « Attendre le repos » est coché.
   const post = async (full: string) => {
-    if (full.trim() === "/cost") {
-      setCostOpen(true)
+    const reportName = full.trim().slice(1)
+    if (full.trim().startsWith("/") && isSlashReport(reportName)) {
+      setReportOpen(reportName)
       return true
     }
     setBusy(true)
@@ -786,7 +787,13 @@ function LiveSend({
     )
   return (
     <div className="border-t bg-muted/20 px-4 py-3">
-      <CostDialog id={id} open={costOpen} onClose={() => setCostOpen(false)} />
+      <SlashDialog
+        dir={dir}
+        id={id}
+        name={reportOpen ?? "cost"}
+        open={reportOpen !== null}
+        onClose={() => setReportOpen(null)}
+      />
       <div className="mx-auto max-w-page space-y-2">
         <TerminalPanel
           id={id}
@@ -956,7 +963,7 @@ function LiveSend({
                 id={id}
                 text={text}
                 onSent={onSent}
-                onCost={() => setCostOpen(true)}
+                onReport={setReportOpen}
               />
             </div>
           </div>
@@ -987,7 +994,7 @@ function LiveSend({
                 id={id}
                 text={text}
                 onSent={onSent}
-                onCost={() => setCostOpen(true)}
+                onReport={setReportOpen}
               />
             </div>
             <span className="flex-1 md:hidden" />
@@ -1608,6 +1615,9 @@ const slash = () => {
   )
 }
 
+const isSlashReport = (name: string): name is SlashReportName =>
+  name === "cost" || name === "usage" || name === "context"
+
 async function sendSlash(
   id: string,
   cmd: string,
@@ -1630,16 +1640,18 @@ function SlashMenu({
   id,
   text,
   onSent,
-  onCost,
+  onReport,
 }: {
   id: string
   text: string
   onSent: () => void
-  onCost: () => void
+  onReport: (name: SlashReportName) => void
 }) {
   const { t } = useTranslation()
   const run = (cmd: string) =>
-    cmd === "/cost" ? onCost() : sendSlash(id, cmd, text, onSent)
+    isSlashReport(cmd.slice(1))
+      ? onReport(cmd.slice(1) as SlashReportName)
+      : sendSlash(id, cmd, text, onSent)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

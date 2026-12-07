@@ -618,6 +618,8 @@ export type FsFile = {
   mtime: number
 }
 
+export type SlashReportName = "cost" | "usage" | "context"
+
 export const api = {
   fsTree: (dir: string, path: string) =>
     http.get<{ entries: FsEntry[]; truncated: boolean }>(
@@ -958,9 +960,14 @@ export const api = {
     ),
   sessionSend: (id: string, text: string, timeoutMs?: number) =>
     http.post<Said>(`/sessions/${seg(id)}/messages`, { text }, timeoutMs),
-  sessionCost: (id: string, withReport = true) =>
+  sessionSlash: (
+    dir: string,
+    id: string,
+    name: SlashReportName,
+    withReport = true
+  ) =>
     http.get<{ cost: number; report?: string; error?: string }>(
-      `/sessions/${seg(id)}/cost${withReport ? "" : "?report=0"}`
+      `/sessions/${seg(id)}/slash/${name}${qs({ dir, report: withReport ? undefined : "0" })}`
     ),
   sessionKey: (id: string, key: string) =>
     http.post<Said>(`/sessions/${seg(id)}/keystrokes`, { key }),

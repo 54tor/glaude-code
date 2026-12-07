@@ -5,7 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Ajouté
-- `/cost` ouvre une fenêtre : coût cumulé de la session et sortie de `claude -p /cost`, chargée sans bloquer l'interface.
+- `/cost`, `/usage` et `/context` ouvrent une fenêtre avec la sortie de la commande (chargée sans bloquer l'interface) ; `/cost` y ajoute le coût cumulé de la session, `/context` décrit le contexte de la session.
 
 ### Corrigé
 - Onglet resté en arrière-plan : la conversation est relue dès le retour sur l'onglet, au lieu de rester sur « Claude travaille » jusqu'au prochain rafraîchissement.
