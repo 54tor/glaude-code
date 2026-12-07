@@ -291,7 +291,7 @@
       "openNow_one": "{{count}} session open right now",
       "openNow_other": "{{count}} sessions open right now",
       "noneOpen": "No open sessions",
-      "autoNote": "Automatic save every 2 minutes while gld is running, kept for an hour (the most recent one always). After a restart:",
+      "autoNote": "Automatic save every 2 minutes while gld is running, kept for an hour (the most recent one always).",
       "saveNow": "Save now…",
       "none": "No saves yet.",
       "auto": "Automatic save",

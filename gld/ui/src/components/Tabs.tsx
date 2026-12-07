@@ -133,10 +133,7 @@ export function Tabs({
                 : t("shell.tabs.noneOpen")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {t("shell.tabs.autoNote")}{" "}
-              <code className="rounded-sm bg-muted px-1">
-                gld-matin --resume
-              </code>
+              {t("shell.tabs.autoNote")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

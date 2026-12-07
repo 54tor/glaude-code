@@ -291,7 +291,7 @@
       "openNow_one": "{{count}} session ouverte en ce moment",
       "openNow_other": "{{count}} sessions ouvertes en ce moment",
       "noneOpen": "Aucune session ouverte",
-      "autoNote": "Sauvegarde automatique toutes les 2 minutes tant que gld tourne, gardée une heure (la plus récente toujours). Après un redémarrage :",
+      "autoNote": "Sauvegarde automatique toutes les 2 minutes tant que gld tourne, gardée une heure (la plus récente toujours).",
       "saveNow": "Sauvegarder maintenant…",
       "none": "Aucune sauvegarde pour l'instant.",
       "auto": "Sauvegarde automatique",

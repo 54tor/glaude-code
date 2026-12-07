@@ -161,12 +161,7 @@ envoie Ctrl+B à la session tmux pour passer la tâche en cours en arrière-plan
 ### Ne rien perdre au redémarrage
 
 Glaude Code note toutes les 2 minutes les sessions ouvertes. Après un redémarrage, **Tout rouvrir** les relance, chacune
-dans son onglet. En ligne de commande :
-
-```sh
-gld matin             # rouvre les sessions d'un projet
-gld matin --resume    # rouvre la dernière sauvegarde
-```
+dans son onglet.
 
 ### Ranger la mémoire et les règles
 

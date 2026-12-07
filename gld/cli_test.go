@@ -50,14 +50,9 @@ func contains(t *testing.T, got string, want ...string) {
 }
 
 func TestDispatch(t *testing.T) {
-	for _, argv := range [][]string{{"gld"}, {"gld-web"}, {"/usr/bin/gld-web.exe"}, {"gld", "inconnu"}, {"/bin/gld.exe", "--listen", "x"}} {
+	for _, argv := range [][]string{{"gld"}, {"gld-web"}, {"/usr/bin/gld-web.exe"}, {"gld", "inconnu"}, {"gld", "matin"}, {"gld-matin"}, {"/bin/gld.exe", "--listen", "x"}} {
 		if _, ok := dispatchCLI(argv); ok {
 			t.Errorf("%v ne doit pas être une commande", argv)
-		}
-	}
-	for argv, want := range map[string]int{"gld-matin --bogus": 1, "gld matin --bogus": 1, "gld-web matin --bogus": 1, "/usr/bin/gld-matin.exe -h": 0} {
-		if code, ok := dispatchCLI(strings.Fields(argv)); !ok || code != want {
-			t.Errorf("%q : code %d (ok=%v), attendu %d", argv, code, ok, want)
 		}
 	}
 }

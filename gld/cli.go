@@ -2,7 +2,7 @@ package main
 
 // Commandes en ligne de commande (anciens scripts bin/gld-*), dans le même binaire que le serveur :
 //
-//	gld matin …
+//	gld user …, gld auth …
 //
 // Sans bash, jq ni coreutils : elles tournent telles quelles sous Windows.
 
@@ -27,7 +27,7 @@ const (
 	shortIDLength = 8
 )
 
-var cliCommands = map[string]cliFunc{"matin": cliMatin, "user": cliUser, "auth": cliAuth}
+var cliCommands = map[string]cliFunc{"user": cliUser, "auth": cliAuth}
 
 // dispatchCLI exécute une commande si argv la désigne. handled=false : c'est le serveur qu'on lance.
 func dispatchCLI(argv []string) (exitCode int, handled bool) {
