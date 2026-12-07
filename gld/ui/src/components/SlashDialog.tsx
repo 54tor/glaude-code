@@ -48,7 +48,7 @@ export function SlashDialog({
   const error = failure || report?.error
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t(`conversation.slash.${name}.label`)}</DialogTitle>
           <DialogDescription>
@@ -64,9 +64,11 @@ export function SlashDialog({
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {report?.report ? (
           <ScrollArea className="max-h-[60vh]">
-            name === "context" ? (
-            <Markdown t={report.report} />) : (
-            <pre className="text-xs whitespace-pre-wrap">{report.report}</pre>)
+            {name === "context" ? (
+              <Markdown t={report.report} />
+            ) : (
+              <pre className="text-xs whitespace-pre-wrap">{report.report}</pre>
+            )}
           </ScrollArea>
         ) : null}
       </DialogContent>

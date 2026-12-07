@@ -21,6 +21,7 @@ describe("SlashDialog", () => {
     )
     const cellule = await screen.findByText("77.5k")
     expect(cellule.tagName).toBe("TD")
+    expect(screen.queryByText(/name ===/)).toBeNull()
   })
 
   it("affiche l'erreur renvoyée par le serveur", async () => {
