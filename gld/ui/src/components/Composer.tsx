@@ -20,7 +20,10 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
+  Boxes,
+  Coins,
   Copy,
+  Gauge,
   GitFork,
   Minimize2,
   Snowflake,
@@ -275,6 +278,7 @@ export function Composer({
   const [mode, setMode] = useLocal("ccChatMode", "")
   const [choice, setChoice] = useState(defaultChoice)
   const running = !!turn?.running
+  const [reportOpen, setReportOpen] = useState<SlashReportName | null>(null)
   const [sessionTotal, setSessionTotal] = useState(0)
   useEffect(() => {
     setSessionTotal(0)
@@ -550,6 +554,14 @@ export function Composer({
               })}
             </span>
           ) : null}
+          <ReportButtons onReport={setReportOpen} />
+          <SlashDialog
+            dir={dir}
+            id={id}
+            name={reportOpen ?? "cost"}
+            open={reportOpen !== null}
+            onClose={() => setReportOpen(null)}
+          />
           <span className="ml-auto max-md:hidden" />
           {running ? (
             <Button size="sm" variant="outline" onClick={stop}>
@@ -989,6 +1001,9 @@ function LiveSend({
               </span>
               {moreOpen ? <ChevronUp /> : <ChevronDown />}
             </Button>
+            <div className="hidden md:block">
+              <ReportButtons onReport={setReportOpen} />
+            </div>
             <div className="hidden md:block">
               <SlashMenu
                 id={id}
@@ -1634,6 +1649,37 @@ async function sendSlash(
   } catch (error) {
     toast.error(errMsg(error))
   }
+}
+
+const REPORT_ICONS = { cost: Coins, usage: Gauge, context: Boxes } as const
+
+// Un bouton par rapport (/cost, /usage, /context) : même fenêtre que la commande tapée dans le champ.
+function ReportButtons({
+  onReport,
+}: {
+  onReport: (name: SlashReportName) => void
+}) {
+  return (
+    <>
+      {(Object.keys(REPORT_ICONS) as SlashReportName[]).map((name) => {
+        const Icon = REPORT_ICONS[name]
+        return (
+          <Button
+            key={name}
+            size="sm"
+            variant="ghost"
+            title={i18n.t(`conversation.slash.${name}.hint`)}
+            onClick={() => onReport(name)}
+          >
+            <Icon />
+            <span className="max-md:sr-only">
+              {i18n.t(`conversation.slash.${name}.label`)}
+            </span>
+          </Button>
+        )
+      })}
+    </>
+  )
 }
 
 function SlashMenu({
