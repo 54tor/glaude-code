@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.22.0] - 2026-12-07
+
 ### Ajouté
 - 1000 nouvelles phrases de réflexion en français et en anglais (développement, infrastructure, vie de bureau, métaphores), soit 2624 par langue.
 
@@ -898,7 +900,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.21.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/54tor/glaude-code/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/54tor/glaude-code/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/54tor/glaude-code/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/54tor/glaude-code/compare/v0.18.1...v0.19.0
