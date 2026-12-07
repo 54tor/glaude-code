@@ -74,7 +74,7 @@
   "overrides": {
     "dompurify": "3.5.1",
     "@ts-morph/common": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.10"
     }
   }
 }
