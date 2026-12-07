@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { api, type SlashReportName } from "@/lib/api"
 import { errMsg } from "@/lib/apiError"
+import { Markdown } from "./Message"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Dialog,
@@ -63,7 +64,9 @@ export function SlashDialog({
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {report?.report ? (
           <ScrollArea className="max-h-[60vh]">
-            <pre className="text-xs whitespace-pre-wrap">{report.report}</pre>
+            name === "context" ? (
+            <Markdown t={report.report} />) : (
+            <pre className="text-xs whitespace-pre-wrap">{report.report}</pre>)
           </ScrollArea>
         ) : null}
       </DialogContent>
