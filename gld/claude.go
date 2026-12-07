@@ -186,7 +186,7 @@ var matin = func(callContext context.Context, args ...string) (string, error) {
 	}
 	err := cliMatin(callContext, args, &output)
 	if err != nil {
-		output.WriteString("gld-matin : " + err.Error() + "\n")
+		output.WriteString("gld matin : " + err.Error() + "\n")
 	}
 	return output.String(), err
 }

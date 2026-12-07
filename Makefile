@@ -1,4 +1,4 @@
-# make install : construit l'interface (node requis), compile gld et le relie dans ~/.local/bin, sous son nom (gld) et sous ceux de gld-web et gld-matin (alias)
+# make install : construit l'interface (node requis), compile gld et le relie dans ~/.local/bin, sous son nom (gld) et sous celui de gld-web (alias)
 # make ui      : reconstruit l'interface React/shadcn vers gld/ui/dist (non versionné : embarqué dans le binaire par go:embed)
 # make commonpw : régénère gld/auth_commonpw.txt depuis @zxcvbn-ts/language-common (à relancer après une mise à jour du paquet)
 # make windows : gld.exe pour Windows 64 bits (sans bash, sans jq ; l'interface est construite avant)
@@ -26,7 +26,6 @@ install: ui
 	cd gld && go build -ldflags "$(LDFLAGS)" -o gld .
 	ln -sf $(CURDIR)/gld/gld $(BIN)/gld
 	ln -sf $(CURDIR)/gld/gld $(BIN)/gld-web
-	ln -sf $(CURDIR)/gld/gld $(BIN)/gld-matin
 
 windows: ui
 	cd gld && GOOS=windows GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o gld.exe .

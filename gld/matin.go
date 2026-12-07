@@ -147,7 +147,7 @@ func matinResume(runContext context.Context, options matinOpts, name string, out
 			one.prompt = L("cli.matin.continuePrompt")
 		}
 		if runErr := matinRun(runContext, one, output); runErr != nil {
-			fmt.Fprintln(output, "gld-matin :", runErr)
+			fmt.Fprintln(output, "gld matin :", runErr)
 		}
 	}
 	return nil

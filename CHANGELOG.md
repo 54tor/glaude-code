@@ -7,6 +7,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ### Ajouté
 - `/cost`, `/usage` et `/context` ouvrent une fenêtre avec la sortie de la commande (chargée sans bloquer l'interface) ; `/cost` y ajoute le coût cumulé de la session, `/context` décrit le contexte de la session. Deux boutons (coût, contexte) ouvrent les mêmes fenêtres depuis la barre de la conversation.
 
+### Supprimé
+- Alias `gld-matin` : `make install` ne crée plus ce lien ; la commande reste `gld matin`.
+
 ### Corrigé
 - Onglet resté en arrière-plan : la conversation est relue dès le retour sur l'onglet, au lieu de rester sur « Claude travaille » jusqu'au prochain rafraîchissement.
 - Le coût affiché sous le champ de saisie est celui de toute la session (cumul des tours joués depuis gld, conservé au rechargement), et non plus celui du dernier tour.
