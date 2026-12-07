@@ -45,7 +45,7 @@ func fakeMatin(ctx context.Context, args ...string) (string, error) {
 	if rc := os.Getenv("FAKE_MATIN_RC"); rc != "" && rc != "0" {
 		err = errors.New("code " + rc)
 	}
-	return "gld-matin " + strings.Join(args, " ") + "\n", err
+	return "matin " + strings.Join(args, " ") + "\n", err
 }
 
 // web : une config Claude avec une session (id1) dans un projet qui existe, les vrais appels à claude
@@ -259,7 +259,7 @@ func TestHTTPLancements(t *testing.T) {
 	put(t, filepath.Join(cfg, "projects", "-q", id2+".jsonl"), `{"cwd":"/nexiste/pas"}`+"\n", old)
 	os.MkdirAll(filepath.Join(cfg, "projects", "-vide"), 0o755)
 
-	// Ouverture dans un terminal (gld-matin).
+	// Ouverture dans un terminal (matin).
 	status(t, handler, "PUT", "/v1/sessions/"+id1+"/process?dir=-p", "{", 400)
 	status(t, handler, "PUT", "/v1/projects/-p/process", `{"args":"--x;rm"}`, 400)
 	status(t, handler, "PUT", "/v1/projects/-p/process", `{"prompt":"sans session"}`, 400)
@@ -269,10 +269,10 @@ func TestHTTPLancements(t *testing.T) {
 	}
 	status(t, handler, "PUT", "/v1/projects/-vide/process", `{}`, 404)
 	v1err(t, handler, "PUT", "/v1/projects/-q/process", `{}`, 404, "dossier du projet introuvable : /nexiste/pas")
-	v1ok(t, handler, "PUT", "/v1/projects/-p/process", `{"args":"--model=opus"}`, "gld-matin --args --model=opus "+proj)
+	v1ok(t, handler, "PUT", "/v1/projects/-p/process", `{"args":"--model=opus"}`, "matin --args --model=opus "+proj)
 	v1ok(t, handler, "PUT", "/v1/sessions/"+id1+"/process?dir=-p", `{"prompt":"continue"}`, "--id "+id1+" --prompt continue "+proj)
 	t.Setenv("FAKE_MATIN_RC", "1")
-	v1err(t, handler, "PUT", "/v1/sessions/"+id1+"/process?dir=-p", `{}`, 500, "gld-matin --id")
+	v1err(t, handler, "PUT", "/v1/sessions/"+id1+"/process?dir=-p", `{}`, 500, "matin --id")
 	t.Setenv("FAKE_MATIN_RC", "0")
 
 	// Nouvelle session à côté d'une autre.
@@ -293,13 +293,13 @@ func TestHTTPLancements(t *testing.T) {
 		}
 		return fm(ctx, args...)
 	}
-	v1ok(t, handler, "POST", "/v1/sessions", `{"dir":"-p","id":"`+id1+`","prompt":"suite"}`, "gld-matin --prompt suite "+proj)
+	v1ok(t, handler, "POST", "/v1/sessions", `{"dir":"-p","id":"`+id1+`","prompt":"suite"}`, "matin --prompt suite "+proj)
 	matin = fm
 	if left < 25*time.Second || left > 30*time.Second {
 		t.Fatalf("délai du lancement : %v", left)
 	}
 	t.Setenv("FAKE_AGENTS", "illisible")
-	v1ok(t, handler, "POST", "/v1/sessions", `{"dir":"-p","id":"`+id1+`","prompt":"suite"}`, "gld-matin")
+	v1ok(t, handler, "POST", "/v1/sessions", `{"dir":"-p","id":"`+id1+`","prompt":"suite"}`, "matin")
 	t.Setenv("FAKE_AGENTS", "[]")
 	// Fusion de mémoire : prompt seul, ou lancé dans une nouvelle session.
 	put(t, filepath.Join(cfg, "projects", "-p", "memory", "a.md"), "a", old)
@@ -311,7 +311,7 @@ func TestHTTPLancements(t *testing.T) {
 		t.Fatal("prompt de fusion :", lookup)
 	}
 	v1err(t, handler, "POST", "/v1/memory/merges", `{`+keys+`,"launch":true,"args":"a;b"}`, 400, "option refusée")
-	v1ok(t, handler, "POST", "/v1/memory/merges", `{`+keys+`,"launch":true,"args":"--model=haiku"}`, "gld-matin --args --model=haiku --prompt")
+	v1ok(t, handler, "POST", "/v1/memory/merges", `{`+keys+`,"launch":true,"args":"--model=haiku"}`, "matin --args --model=haiku --prompt")
 }
 
 func TestHTTPChat(t *testing.T) {

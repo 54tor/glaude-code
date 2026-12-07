@@ -633,7 +633,7 @@ func routesSessions(mux *http.ServeMux) {
 		}
 		responseWriter.WriteHeader(http.StatusNoContent)
 	})
-	// Rouvre dans un onglet de terminal via gld-matin : une session (id) ou les récentes du projet (dir seul).
+	// Rouvre dans un onglet de terminal via matin : une session (id) ou les récentes du projet (dir seul).
 	// Le cwd vient du transcript côté serveur, jamais du navigateur.
 	openIn := func(responseWriter http.ResponseWriter, request *http.Request, sessionID, dir string) {
 		var body struct{ Args, Prompt string }
@@ -656,7 +656,7 @@ func routesSessions(mux *http.ServeMux) {
 				return
 			}
 			args = append(args, "--id", sessionID)
-			if body.Prompt != "" { // reprise avec un message : transmis tel quel, gld-matin l'échappe pour le shell
+			if body.Prompt != "" { // reprise avec un message : transmis tel quel, matin l'échappe pour le shell
 				args = append(args, "--prompt", body.Prompt)
 			}
 		} else if strings.ContainsAny(dir, "/\\") || dir == "" || dir == ".." {

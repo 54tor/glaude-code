@@ -270,7 +270,7 @@ func chatStopHandler(responseWriter http.ResponseWriter, request *http.Request) 
 
 // newSessionHandler ouvre une nouvelle session claude, dans le dossier de travail d'une session existante (dir/id) ou dans un dossier
 // choisi (Cwd, absolu et existant),
-// avec un prompt (ex. les références des sessions d'un groupe). Via gld-matin (matin.go), qui passe le prompt par un fichier temporaire.
+// avec un prompt (ex. les références des sessions d'un groupe). Via matin (matin.go), qui passe le prompt par un fichier temporaire.
 func newSessionHandler(responseWriter http.ResponseWriter, request *http.Request) {
 	var payload struct{ Dir, ID, Prompt, Args, Cwd string }
 	if !decodeBody(responseWriter, request, &payload, chatBodyMax) {

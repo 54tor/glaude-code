@@ -1,6 +1,6 @@
 package main
 
-// Appels à claude et gld-matin : options acceptées, sessions ouvertes ou en attente.
+// Appels à claude et à matin : options acceptées, sessions ouvertes ou en attente.
 
 import (
 	"context"
@@ -60,7 +60,7 @@ func viaCmdExe(path string) bool {
 }
 
 // claudeArgs valide les options de claude (seulement des drapeaux simples : --x, -x, --x=valeur, jamais du shell)
-// et les traduit en arguments de gld-matin.
+// et les traduit en arguments de matin.
 func claudeArgs(raw string) ([]string, error) {
 	flagList := strings.Fields(raw)
 	for _, flag := range flagList {
@@ -176,7 +176,7 @@ func withPath(cmd *exec.Cmd) *exec.Cmd {
 	return cmd
 }
 
-// matin exécute gld-matin (cli) en direct et renvoie sa sortie ; l'erreur s'y ajoute, pour qu'un échec dise pourquoi
+// matin exécute cliMatin en direct et renvoie sa sortie ; l'erreur s'y ajoute, pour qu'un échec dise pourquoi
 // (remplaçable dans les tests). Appelé depuis le web : la session s'ouvre dans un terminal de la machine, avec tmux
 // dedans (le tmux courant de gld, invisible pour l'utilisateur, ne convient pas).
 var matin = func(callContext context.Context, args ...string) (string, error) {
@@ -186,7 +186,7 @@ var matin = func(callContext context.Context, args ...string) (string, error) {
 	}
 	err := cliMatin(callContext, args, &output)
 	if err != nil {
-		output.WriteString("gld matin : " + err.Error() + "\n")
+		output.WriteString("matin : " + err.Error() + "\n")
 	}
 	return output.String(), err
 }

@@ -32,5 +32,5 @@ func routesTabs(mux *http.ServeMux) {
 		writeJSON(responseWriter, 200, map[string]any{"message": L("srv.routes_tabs.sauvegardeSupprimee")})
 	})
 	// Fusion de fichiers de mémoire par Claude : le prompt est construit ici, à partir des seules clés validées ;
-	// launch l'ouvre dans une nouvelle session (gld-matin --prompt), sinon il est seulement renvoyé pour être copié.
+	// launch l'ouvre dans une nouvelle session (matin --prompt), sinon il est seulement renvoyé pour être copié.
 }

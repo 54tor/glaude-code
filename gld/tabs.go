@@ -1,5 +1,5 @@
 // Sauvegarde des sessions ouvertes (« onglets ») pour les rouvrir d'un coup, après un redémarrage par exemple.
-// Fichier ~/.claude/gld-web-tabs.json, lu aussi par `gld-matin --resume`.
+// Fichier ~/.claude/gld-web-tabs.json, lu aussi par `matin --resume`.
 package main
 
 import (
@@ -16,7 +16,7 @@ import (
 type TabSession struct {
 	ID      string `json:"id"`
 	Dir     string `json:"dir"`
-	Project string `json:"project"` // dossier de projet du transcript (celui que gld-matin attend)
+	Project string `json:"project"` // dossier de projet du transcript (celui que matin attend)
 	Title   string `json:"title"`
 	Busy    bool   `json:"busy,omitempty"` // travaillait à la sauvegarde : le redémarrage l'a coupée en plein tour
 }

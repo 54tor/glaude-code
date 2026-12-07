@@ -1,6 +1,6 @@
 package main
 
-// gld-matin : rouvre chaque sujet Claude d'un projet dans un onglet de terminal.
+// matin : rouvre chaque sujet Claude d'un projet dans un onglet de terminal.
 
 import (
 	"context"
@@ -24,10 +24,6 @@ const (
 	matinTitleWidth  = 45
 	matinBackupStamp = 16
 )
-
-func matinHelp() string {
-	return L("cli.matin.help")
-}
 
 type matinOpts struct {
 	dry, nommees                bool
@@ -72,9 +68,6 @@ func cliMatin(runContext context.Context, args []string, output io.Writer) error
 	}
 	parsedFlags, err := parseFlags(rest, []string{"--dry-run", "--nommees"}, matinValueFlags, map[string]string{"-n": "--dry-run"})
 	if err != nil {
-		if err == errHelp {
-			return helpText(output, matinHelp())
-		}
 		return err
 	}
 	pause := matinDefaultPauseSeconds
@@ -147,7 +140,7 @@ func matinResume(runContext context.Context, options matinOpts, name string, out
 			one.prompt = L("cli.matin.continuePrompt")
 		}
 		if runErr := matinRun(runContext, one, output); runErr != nil {
-			fmt.Fprintln(output, "gld matin :", runErr)
+			fmt.Fprintln(output, "matin :", runErr)
 		}
 	}
 	return nil

@@ -56,7 +56,7 @@ func env(key, fallback string) string {
 func main() {
 	home, _ := os.UserHomeDir()
 	root = filepath.Join(env("CLAUDE_CONFIG_DIR", filepath.Join(home, ".claude")), "projects")
-	if code, handled := dispatchCLI(os.Args); handled { // gld-matin, gld-trier, gld-rm, gld-nommer : ni serveur ni port
+	if code, handled := dispatchCLI(os.Args); handled { // gld user, gld auth, sous-commandes internes : ni serveur ni port
 		os.Exit(code)
 	}
 	if len(os.Args) > 1 && os.Args[1] == "web" { // « gld web » : le serveur, nommé explicitement (sans argument, c'est déjà lui)

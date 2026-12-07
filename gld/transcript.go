@@ -286,7 +286,7 @@ func info(path string, fileInfo os.FileInfo) Session {
 }
 
 // autoReviews : débuts de prompt des revues de sécurité lancées par des skills (même liste que AUTO, ui/src/lib/sessionsView.ts).
-// Ces sessions ne sont ni sauvegardées pour la restauration ni rouvertes par gld-matin.
+// Ces sessions ne sont ni sauvegardées pour la restauration ni rouvertes par matin.
 var autoReviews = []string{"Review this change for security vulnerabilities", "You previously flagged these candidate vulnerabilities", "Perform a read-only security review of this codebase"}
 
 func (session Session) autoReview() bool {
