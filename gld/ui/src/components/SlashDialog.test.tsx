@@ -16,9 +16,7 @@ describe("SlashDialog", () => {
       cost: 0,
       report: "| Category | Tokens |\n|---|---|\n| Messages | 77.5k |",
     })
-    render(
-      <SlashDialog dir="d" id="s1" name="context" open onClose={() => {}} />
-    )
+    render(<SlashDialog dir="d" id="s1" name="context" onClose={() => {}} />)
     const cellule = await screen.findByText("77.5k")
     expect(cellule.tagName).toBe("TD")
     expect(screen.queryByText(/name ===/)).toBeNull()
@@ -29,7 +27,7 @@ describe("SlashDialog", () => {
       cost: 1.5,
       error: "délai dépassé",
     })
-    render(<SlashDialog dir="d" id="s1" name="cost" open onClose={() => {}} />)
+    render(<SlashDialog dir="d" id="s1" name="cost" onClose={() => {}} />)
     expect(await screen.findByText("délai dépassé")).toBeTruthy()
   })
 })

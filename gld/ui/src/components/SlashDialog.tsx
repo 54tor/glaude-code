@@ -15,28 +15,23 @@ import {
 type SlashReport = { cost: number; report?: string; error?: string }
 
 // /cost, /usage, /context : sortie de `claude -p /nom` ; /cost y ajoute le coût cumulé des tours joués depuis gld + sortie de `claude -p /cost` (limites d'usage du compte avec un abonnement).
-// La lecture est asynchrone : la fenêtre s'ouvre tout de suite, la sortie de claude arrive après quelques secondes.
+// Montée seulement quand elle est ouverte (l'état repart à zéro à chaque ouverture). La lecture est asynchrone : la fenêtre s'ouvre tout de suite, la sortie de claude arrive après quelques secondes.
 export function SlashDialog({
   dir,
   id,
   name,
-  open,
   onClose,
 }: {
   dir: string
   id: string
   name: SlashReportName
-  open: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const [report, setReport] = useState<SlashReport | null>(null)
   const [failure, setFailure] = useState("")
   useEffect(() => {
-    if (!open) return
     let isCurrent = true
-    setReport(null)
-    setFailure("")
     api.sessionSlash(dir, id, name).then(
       (loaded) => isCurrent && setReport(loaded),
       (error) => isCurrent && setFailure(errMsg(error))
@@ -44,10 +39,10 @@ export function SlashDialog({
     return () => {
       isCurrent = false
     }
-  }, [open, dir, id, name])
+  }, [dir, id, name])
   const error = failure || report?.error
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t(`conversation.slash.${name}.label`)}</DialogTitle>

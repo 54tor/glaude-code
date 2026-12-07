@@ -278,17 +278,17 @@ export function Composer({
   const [choice, setChoice] = useState(defaultChoice)
   const running = !!turn?.running
   const [reportOpen, setReportOpen] = useState<SlashReportName | null>(null)
-  const [sessionTotal, setSessionTotal] = useState(0)
+  // Cumul de la session : lu au montage, puis remplacé par celui que renvoie chaque fin de tour (ajustement pendant le rendu, pas dans un effet).
+  const [sessionTotal, setSessionTotal] = useState({ id, cost: 0 })
+  if (sessionTotal.id !== id) setSessionTotal({ id, cost: 0 })
+  else if (turn?.cost && turn.cost !== sessionTotal.cost)
+    setSessionTotal({ id, cost: turn.cost })
   useEffect(() => {
-    setSessionTotal(0)
     api.sessionSlash(dir, id, "cost", false).then(
-      (loaded) => setSessionTotal(loaded?.cost ?? 0),
+      (loaded) => setSessionTotal({ id, cost: loaded?.cost ?? 0 }),
       () => {}
     )
   }, [dir, id])
-  useEffect(() => {
-    if (turn?.cost) setSessionTotal(turn.cost)
-  }, [turn?.cost])
   // Le claude -p lancé par gld pour ce tour apparaît lui-même comme « session ouverte » (claude agents) pendant qu'il répond, et
   // jusqu'au prochain relevé : tant que le tour est le nôtre, on ne bascule pas vers l'envoi à une session ouverte dans un terminal.
   const [own, setOwn] = useState(false)
@@ -546,21 +546,22 @@ export function Composer({
             disabled={running}
             size="sm"
           />
-          {sessionTotal ? (
+          {sessionTotal.cost ? (
             <span className="text-muted-foreground">
               {t("conversation.composer.cost", {
-                cost: sessionTotal.toFixed(2),
+                cost: sessionTotal.cost.toFixed(2),
               })}
             </span>
           ) : null}
           <ReportButtons onReport={setReportOpen} />
-          <SlashDialog
-            dir={dir}
-            id={id}
-            name={reportOpen ?? "cost"}
-            open={reportOpen !== null}
-            onClose={() => setReportOpen(null)}
-          />
+          {reportOpen && (
+            <SlashDialog
+              dir={dir}
+              id={id}
+              name={reportOpen}
+              onClose={() => setReportOpen(null)}
+            />
+          )}
           <span className="ml-auto max-md:hidden" />
           {running ? (
             <Button size="sm" variant="outline" onClick={stop}>
@@ -798,13 +799,14 @@ function LiveSend({
     )
   return (
     <div className="border-t bg-muted/20 px-4 py-3">
-      <SlashDialog
-        dir={dir}
-        id={id}
-        name={reportOpen ?? "cost"}
-        open={reportOpen !== null}
-        onClose={() => setReportOpen(null)}
-      />
+      {reportOpen && (
+        <SlashDialog
+          dir={dir}
+          id={id}
+          name={reportOpen}
+          onClose={() => setReportOpen(null)}
+        />
+      )}
       <div className="mx-auto max-w-page space-y-2">
         <TerminalPanel
           id={id}
