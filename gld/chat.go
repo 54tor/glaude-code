@@ -229,6 +229,9 @@ func chatHandler(responseWriter http.ResponseWriter, request *http.Request) {
 	flusher, _ := responseWriter.(http.Flusher)
 	encoder := json.NewEncoder(responseWriter)
 	emit := func(event chatEvent) {
+		if event.Done && event.Cost > 0 {
+			event.Cost = addSessionCost(id, event.Cost)
+		}
 		if encoder.Encode(event) == nil && flusher != nil {
 			flusher.Flush()
 		}

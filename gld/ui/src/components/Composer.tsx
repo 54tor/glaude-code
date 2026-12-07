@@ -44,6 +44,7 @@ import {
 import { ModelPicker } from "./ModelPicker"
 import { useMention } from "./Mention"
 import { Choose } from "./Choose"
+import { CostDialog } from "./CostDialog"
 import { api, type Msg, type QItem } from "@/lib/api"
 import { errMsg, qs, readResponse, seg, v1 } from "@/lib/apiError"
 import { useActions } from "./actions"
@@ -274,6 +275,17 @@ export function Composer({
   const [mode, setMode] = useLocal("ccChatMode", "")
   const [choice, setChoice] = useState(defaultChoice)
   const running = !!turn?.running
+  const [sessionTotal, setSessionTotal] = useState(0)
+  useEffect(() => {
+    setSessionTotal(0)
+    api.sessionCost(id, false).then(
+      (loaded) => setSessionTotal(loaded?.cost ?? 0),
+      () => {}
+    )
+  }, [id])
+  useEffect(() => {
+    if (turn?.cost) setSessionTotal(turn.cost)
+  }, [turn?.cost])
   // Le claude -p lancé par gld pour ce tour apparaît lui-même comme « session ouverte » (claude agents) pendant qu'il répond, et
   // jusqu'au prochain relevé : tant que le tour est le nôtre, on ne bascule pas vers l'envoi à une session ouverte dans un terminal.
   const [own, setOwn] = useState(false)
@@ -531,9 +543,11 @@ export function Composer({
             disabled={running}
             size="sm"
           />
-          {turn?.cost ? (
+          {sessionTotal ? (
             <span className="text-muted-foreground">
-              {t("conversation.composer.cost", { cost: turn.cost.toFixed(2) })}
+              {t("conversation.composer.cost", {
+                cost: sessionTotal.toFixed(2),
+              })}
             </span>
           ) : null}
           <span className="ml-auto max-md:hidden" />
@@ -654,6 +668,7 @@ function LiveSend({
     }
   }, [id])
   const canSendToTerminal = info?.ids.includes(id)
+  const [costOpen, setCostOpen] = useState(false)
   const isTypingCommand = /^\/\S*$/.test(text)
   let suggestions: (readonly [string, string])[] = []
   if (isTypingCommand) {
@@ -672,6 +687,10 @@ function LiveSend({
   // Un message part tout de suite, même pendant que Claude travaille (il le lit au prochain pas). Il est mis en file, et part dès que la
   // session attend, si une question attend (il répondrait à sa place) ou si « Attendre le repos » est coché.
   const post = async (full: string) => {
+    if (full.trim() === "/cost") {
+      setCostOpen(true)
+      return true
+    }
     setBusy(true)
     try {
       await api.sessionSend(id, full, LIVE_SEND_TIMEOUT_MS)
@@ -767,6 +786,7 @@ function LiveSend({
     )
   return (
     <div className="border-t bg-muted/20 px-4 py-3">
+      <CostDialog id={id} open={costOpen} onClose={() => setCostOpen(false)} />
       <div className="mx-auto max-w-page space-y-2">
         <TerminalPanel
           id={id}
@@ -932,7 +952,12 @@ function LiveSend({
               disabled={settingsDisabled}
             />
             <div className="md:hidden">
-              <SlashMenu id={id} text={text} onSent={onSent} />
+              <SlashMenu
+                id={id}
+                text={text}
+                onSent={onSent}
+                onCost={() => setCostOpen(true)}
+              />
             </div>
           </div>
           <span className="ml-auto max-md:hidden" />
@@ -958,7 +983,12 @@ function LiveSend({
               {moreOpen ? <ChevronUp /> : <ChevronDown />}
             </Button>
             <div className="hidden md:block">
-              <SlashMenu id={id} text={text} onSent={onSent} />
+              <SlashMenu
+                id={id}
+                text={text}
+                onSent={onSent}
+                onCost={() => setCostOpen(true)}
+              />
             </div>
             <span className="flex-1 md:hidden" />
             {liveState.st?.thinking && (
@@ -1600,13 +1630,16 @@ function SlashMenu({
   id,
   text,
   onSent,
+  onCost,
 }: {
   id: string
   text: string
   onSent: () => void
+  onCost: () => void
 }) {
   const { t } = useTranslation()
-  const run = (cmd: string) => sendSlash(id, cmd, text, onSent)
+  const run = (cmd: string) =>
+    cmd === "/cost" ? onCost() : sendSlash(id, cmd, text, onSent)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

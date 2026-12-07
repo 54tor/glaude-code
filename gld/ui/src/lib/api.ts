@@ -958,6 +958,10 @@ export const api = {
     ),
   sessionSend: (id: string, text: string, timeoutMs?: number) =>
     http.post<Said>(`/sessions/${seg(id)}/messages`, { text }, timeoutMs),
+  sessionCost: (id: string, withReport = true) =>
+    http.get<{ cost: number; report?: string; error?: string }>(
+      `/sessions/${seg(id)}/cost${withReport ? "" : "?report=0"}`
+    ),
   sessionKey: (id: string, key: string) =>
     http.post<Said>(`/sessions/${seg(id)}/keystrokes`, { key }),
   sessionClose: (id: string) => http.del<Said>(`/sessions/${seg(id)}/process`),

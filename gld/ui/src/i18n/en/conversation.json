@@ -122,7 +122,7 @@
       "queueSuspended": "Queue paused (the previous turn failed or was stopped).",
       "sendNext": "Send the next one",
       "permissions": "Permissions granted to Claude",
-      "cost": "cost reported by claude: ${{cost}}",
+      "cost": "session cost: ${{cost}}",
       "stop": "Stop",
       "send": "Send",
       "backgroundOnly": "Background task with no terminal: nothing can be written to it from here. Stop it (the conversation is kept), then resume it in a terminal.",
@@ -217,6 +217,11 @@
         "killed": "stopped",
         "unknown": "unknown state"
       }
+    },
+    "cost": {
+      "title": "Cost",
+      "session": "Cost of this session from gld: ${{cost}} (sum of the turns played here)",
+      "loading": "Loading…"
     },
     "slash": {
       "compact": {

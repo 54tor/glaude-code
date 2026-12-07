@@ -101,7 +101,7 @@ var routeRights = map[string]Right{
 	"GET /v1/config/permissions/suggestions": RightSessionsRead,
 
 	// Exécution.
-	"POST /v1/sessions/{id}/chat": RightExec, "DELETE /v1/sessions/{id}/chat": RightExec, "POST /v1/sessions": RightExec,
+	"POST /v1/sessions/{id}/chat": RightExec, "DELETE /v1/sessions/{id}/chat": RightExec, "GET /v1/sessions/{id}/cost": RightExec, "POST /v1/sessions": RightExec,
 	"GET /v1/fs/tree": RightFsRead, "GET /v1/fs/entries/content": RightFsRead, "GET /v1/fs/entries/raw": RightFsRead, "GET /v1/fs/trash": RightFsRead,
 	"GET /v1/fs/index": RightFsRead, "POST /v1/fs/files": RightFsRead, "GET /v1/fs/watch": RightFsRead,
 	"PUT /v1/fs/entries/content": RightFsWrite, "POST /v1/fs/entries": RightFsWrite, "POST /v1/fs/entries/upload": RightFsWrite, "PATCH /v1/fs/entries": RightFsWrite, "DELETE /v1/fs/entries": RightFsWrite,

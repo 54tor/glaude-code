@@ -113,6 +113,8 @@
   "srv.chat.arretDemande": "Arrêt demandé",
   "srv.chat.claudeRepondDejaDans": "Claude répond déjà dans cette session",
   "srv.chat.dossierInvalideCheminAbsolu": "dossier invalide (chemin absolu attendu)",
+  "srv.sessioncost.indexIllisible": "index des coûts de session illisible : rien n'est modifié",
+  "srv.sessioncost.sortieIllisible": "sortie de claude /cost illisible",
   "srv.chat.apiRetry": "Nouvelle tentative après l'erreur {{.A1}} de l'API ({{.A2}}/{{.A3}}, dans {{.A4}} s)",
   "srv.chat.apiLimit": "Limite ou surcharge de l'API ({{.A1}})",
   "srv.chat.ignoredOptions": "Options de Réglages non transmises au chat : {{.A1}} (autorisations : menu du chat)",
