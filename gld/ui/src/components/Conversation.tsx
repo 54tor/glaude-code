@@ -383,6 +383,7 @@ export function Conversation({
       const elapsedMs = Date.now() - sentAt.at
       if (elapsedMs > LIVE_RELOAD_MAX_DURATION_MS) {
         setSentAt(null)
+        void reloadRef.current() // onglet resté en arrière-plan : le transcript a pu avancer sans qu'aucun tick le relise
         return
       }
       const idleState = await Promise.all([
@@ -407,6 +408,17 @@ export function Conversation({
       clearInterval(reloadTimer)
     }
   }, [sentAt, id])
+
+  // Un onglet masqué voit ses minuteurs ralentis ou gelés par le navigateur : au retour, on relit tout de suite le transcript.
+  useEffect(() => {
+    if (!id) return
+    const reloadWhenVisible = () => {
+      if (document.visibilityState === "visible") void reloadRef.current()
+    }
+    document.addEventListener("visibilitychange", reloadWhenVisible)
+    return () =>
+      document.removeEventListener("visibilitychange", reloadWhenVisible)
+  }, [id])
 
   // Session qui passe en attente alors qu'elle est affichée (même pilotée depuis son terminal) : sa dernière réponse vient d'être écrite.
   const idle = !!id && actions.waiting.has(id)
