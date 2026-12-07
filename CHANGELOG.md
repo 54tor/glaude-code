@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Ajouté
+- Remerciements : adresse Bitcoin dans le menu de soutien (QR code, copie, lien portefeuille).
+
+### Modifié
+- Remerciements : liste des dépendances mise à jour (webpush-go, cn, strip-ansi ajoutés ; zxcvbn-ts retiré, plus utilisé).
+
 ## [0.22.0] - 2026-12-07
 
 ### Ajouté

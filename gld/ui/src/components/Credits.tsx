@@ -27,6 +27,7 @@ import { copyText } from "@/lib/utils"
 // Adresses de soutien : vides, la ligne correspondante n'est pas affichée.
 const XMR =
   "869vB9woRhE1EHMHuYxho3JUj1kooxPDc1ejRw1999kNddapW2qPh9A1G7467itLQ5XYhFKFHp8cw3S53Ut62XtBB2dpx6W"
+const BTC = "bc1q62wh4cech3wfn4w5t9nj98l3hx6eu3amz9y8j8"
 const REPO = "https://github.com/54tor/glaude-code"
 
 const GO = [
@@ -39,6 +40,7 @@ const GO = [
   ["go-webauthn", "https://github.com/go-webauthn/webauthn"],
   ["pquerna/otp", "https://github.com/pquerna/otp"],
   ["zalando/go-keyring", "https://github.com/zalando/go-keyring"],
+  ["webpush-go", "https://github.com/SherClockHolmes/webpush-go"],
   ["go-i18n", "https://github.com/nicksnyder/go-i18n"],
   ["gofakeit", "https://github.com/brianvoe/gofakeit"],
   [
@@ -66,7 +68,8 @@ const WEB = [
     "https://github.com/stackblitz-labs/use-stick-to-bottom",
   ],
   ["jsdiff", "https://github.com/kpdecker/jsdiff"],
-  ["zxcvbn-ts", "https://github.com/zxcvbn-ts/zxcvbn"],
+  ["cn", "https://github.com/shadcn-ui/cn"],
+  ["strip-ansi", "https://github.com/chalk/strip-ansi"],
   [
     "Geist, Inter, IBM Plex, JetBrains Mono, Fira Code, Comic Relief",
     "https://fontsource.org",
@@ -106,14 +109,17 @@ function Addr({
   name,
   value,
   scheme,
+  query = "",
 }: {
   label: string
   name: string
   value: string
   scheme: string
+  query?: string
 }) {
   const { t } = useTranslation()
   if (!value) return null
+  const uri = `${scheme}:${value}${query}`
   const copy = () =>
     copyText(value).then(
       () => toast.success(t("shell.credits.copied", { name })),
@@ -127,7 +133,7 @@ function Addr({
         </span>{" "}
         {name}
         <a
-          href={`${scheme}:${value}`}
+          href={uri}
           className="ml-auto flex items-center gap-1 text-xs font-normal text-muted-foreground hover:text-foreground"
           title={t("shell.credits.walletHint")}
         >
@@ -136,7 +142,7 @@ function Addr({
       </div>
       <div className="flex items-start gap-3">
         <QRCode
-          value={`${scheme}:${value}`}
+          value={uri}
           size={96}
           level="M"
           className="shrink-0 rounded-sm bg-white p-1"
@@ -258,7 +264,7 @@ export function CreditsButton({
           </div>
         </section>
 
-        {XMR && (
+        {(XMR || BTC) && (
           <section
             className="space-y-2"
             aria-label={t("shell.credits.donation")}
@@ -270,6 +276,13 @@ export function CreditsButton({
             <p className="text-xs text-muted-foreground">
               {t("shell.credits.donationNote")}
             </p>
+            <Addr
+              label="BTC"
+              name="Bitcoin"
+              value={BTC}
+              scheme="bitcoin"
+              query="?message=glaude-code"
+            />
             <Addr label="XMR" name="Monero" value={XMR} scheme="monero" />
           </section>
         )}
