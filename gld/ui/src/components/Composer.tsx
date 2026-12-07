@@ -23,7 +23,6 @@ import {
   Boxes,
   Coins,
   Copy,
-  Gauge,
   GitFork,
   Minimize2,
   Snowflake,
@@ -1651,9 +1650,9 @@ async function sendSlash(
   }
 }
 
-const REPORT_ICONS = { cost: Coins, usage: Gauge, context: Boxes } as const
+const REPORT_ICONS = { cost: Coins, context: Boxes } as const
 
-// Un bouton par rapport (/cost, /usage, /context) : même fenêtre que la commande tapée dans le champ.
+// Un bouton par rapport (/cost, /context ; les limites d'usage ont déjà leur bouton dans l'en-tête) : même fenêtre que la commande tapée dans le champ.
 function ReportButtons({
   onReport,
 }: {
@@ -1661,23 +1660,25 @@ function ReportButtons({
 }) {
   return (
     <div className="flex items-center gap-2">
-      {(Object.keys(REPORT_ICONS) as SlashReportName[]).map((name) => {
-        const Icon = REPORT_ICONS[name]
-        return (
-          <Button
-            key={name}
-            size="sm"
-            variant="ghost"
-            title={i18n.t(`conversation.slash.${name}.hint`)}
-            onClick={() => onReport(name)}
-          >
-            <Icon />
-            <span className="max-md:sr-only">
-              {i18n.t(`conversation.slash.${name}.label`)}
-            </span>
-          </Button>
-        )
-      })}
+      {(Object.keys(REPORT_ICONS) as (keyof typeof REPORT_ICONS)[]).map(
+        (name) => {
+          const Icon = REPORT_ICONS[name]
+          return (
+            <Button
+              key={name}
+              size="sm"
+              variant="ghost"
+              title={i18n.t(`conversation.slash.${name}.hint`)}
+              onClick={() => onReport(name)}
+            >
+              <Icon />
+              <span className="max-md:sr-only">
+                {i18n.t(`conversation.slash.${name}.label`)}
+              </span>
+            </Button>
+          )
+        }
+      )}
     </div>
   )
 }
