@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.23.0] - 2026-12-07
+
 ### Ajouté
 - Remerciements : adresse Bitcoin dans le menu de soutien (QR code, copie, lien portefeuille).
 
@@ -906,7 +908,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.22.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/54tor/glaude-code/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/54tor/glaude-code/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/54tor/glaude-code/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/54tor/glaude-code/compare/v0.19.0...v0.20.0
