@@ -1660,7 +1660,7 @@ function ReportButtons({
   onReport: (name: SlashReportName) => void
 }) {
   return (
-    <>
+    <div className="flex items-center gap-2">
       {(Object.keys(REPORT_ICONS) as SlashReportName[]).map((name) => {
         const Icon = REPORT_ICONS[name]
         return (
@@ -1678,7 +1678,7 @@ function ReportButtons({
           </Button>
         )
       })}
-    </>
+    </div>
   )
 }
 
