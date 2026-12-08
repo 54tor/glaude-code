@@ -39,7 +39,8 @@ const UNNUMBERED_CHAT_LINE = /^\s*chat about this\s*$/i
 const CURSOR_MARK = /^\s*[❯>›]/
 const TABS_HEADER = /^\s*←.*Submit.*→\s*$/
 const SINGLE_TAB_HEADER = /^\s*(?:←\s*)?[☐☒]\s+\S/
-const TAB_OR_RULE_LINE = /[←→☐☒✔]|^[─━╌▔]/
+// En début de ligne seulement : une flèche ou une coche au milieu du texte de la question n'est pas un en-tête d'onglets.
+const TAB_OR_RULE_LINE_START = /^[←→☐☒✔─━╌▔]/
 const TAB_OR_RULE_CHARACTER = /[←→☐☒✔─━]/
 const ENDS_LIKE_QUESTION = /[?:]$/
 const INDENTED_TEXT = /^\s{3,}\S/
@@ -161,7 +162,7 @@ function parseLines(src: string[], hasPreview: boolean): Prompt | null {
       lineIndex--
     ) {
       const trimmed = lines[lineIndex].trim()
-      if (TAB_OR_RULE_LINE.test(trimmed)) break
+      if (TAB_OR_RULE_LINE_START.test(trimmed)) break
       parts.unshift(trimmed)
       if (startsParagraph(lineIndex)) break
     }
@@ -182,9 +183,10 @@ function parseLines(src: string[], hasPreview: boolean): Prompt | null {
     ) {
       const trimmed = lines[lineIndex].trim()
       if (!trimmed) continue
+      if (TAB_OR_RULE_LINE_START.test(trimmed)) break
       question = trimmed
       questionLine = lineIndex
-      if (ENDS_LIKE_QUESTION.test(trimmed)) break
+      if (ENDS_LIKE_QUESTION.test(trimmed) || startsParagraph(lineIndex)) break
     }
     // Une question longue est repliée par le terminal : les lignes pleines qui la précèdent, sans fin de phrase ni en-tête, en font partie.
     const mayBeWrapped = questionLine > 0 && ENDS_LIKE_QUESTION.test(question)

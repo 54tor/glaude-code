@@ -490,6 +490,45 @@ describe("parsePrompt", () => {
     expect(prompt.question).toContain("rotate). Tout lien")
     expect(prompt.question).toMatch(/Quelle correction \?$/)
   })
+  it("question dont une ligne contient une flèche ou une coche : le paragraphe n'est pas tronqué", () => {
+    const screen = [
+      "│ Le Visiteur envoie le signal → le tracker compte les empreintes ✔ réclamées par le pool, tandis que le reste est ignoré",
+      "│ et une empreinte publique est comptée pour le Visiteur, alors qu'un autre n'est attaché à personne.",
+      "",
+      "❯ 1. Seuils par invitation (Recommandé)",
+      "  2. Le tracker juge tout",
+      "  3. Type something.",
+      "",
+      "Enter to select · ↑/↓ to navigate · Esc to cancel",
+    ].join("\n")
+    const prompt = parsePrompt(screen)!
+    expect(prompt.question).toMatch(/^Le Visiteur envoie le signal → /)
+    expect(prompt.question).toMatch(/personne\.$/)
+  })
+  it("onglets sans symboles ni flèches : la question reste celle au-dessus des options", () => {
+    const screen = [
+      "         pub peer_id: PeerId,",
+      "",
+      "● D-801 nécessite un choix de conception. · summary",
+      "",
+      "──────────────────────────────────────────────",
+      "  Ask  Canari   Coordination   Submit",
+      "",
+      "  │ D-801 : comment rebrancher le canari ? Le Visiteur séparé compte les appels (réglages et registre).",
+      "  ❯ 1. Seuils par invitation (Recommandé)",
+      "       Le tracker joint les seuils à chaque invitation. Pour : petit changement.",
+      "    2. Le tracker juge tout",
+      "       Le Visiteur remonte les observations brutes.",
+      "    3. Seuils + liste publique",
+      "       Seuils par invitation, plus une liste.",
+      "    4. Type something else",
+      "",
+      "  ↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel",
+    ].join("\n")
+    const prompt = parsePrompt(screen)!
+    expect(prompt.question).toMatch(/^D-801 : comment rebrancher/)
+    expect(prompt.options).toHaveLength(4)
+  })
   it("autorisation : la commande et son titre accompagnent la question", () => {
     const sep = "╌".repeat(60)
     const screen = [
