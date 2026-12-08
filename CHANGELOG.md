@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.24.1] - 2026-12-08
+
 ### Corrigé
 - Carte de question : le texte de la question n'est plus remplacé par une ligne sans rapport (ligne plus ancienne de l'écran) quand la question ne finit pas par « ? » ou « : », ni tronqué quand une ligne contient une flèche ou une coche.
 - Carte de question à onglets : l'en-tête sans flèches ni cases (« Ask  Q1 ✔  Q2  Submit »), affiché par les versions récentes de Claude Code, est reconnu ; les onglets et les boutons de navigation reviennent.
@@ -924,7 +926,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.24.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.24.1...HEAD
+[0.24.1]: https://github.com/54tor/glaude-code/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/54tor/glaude-code/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/54tor/glaude-code/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/54tor/glaude-code/compare/v0.21.0...v0.22.0
