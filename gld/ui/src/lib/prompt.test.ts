@@ -764,3 +764,27 @@ describe("écran de connexion", () => {
     expect(parseLogin(screen.replace("   Login\n", ""))).toBeNull()
   })
 })
+
+describe("parsePrompt : en-tête d'onglets sans flèches (« Ask  Q1 ✔   Q2   Submit »)", () => {
+  const screen = `  Ask  D25 Adulte ✔   D26 Objets   Submit
+
+D26 : le plancher de don se contourne par les objets. Comment fermer ça ?
+❯ 1. Plancher sur objets offerts ou misés (Recommandé)
+     Offrir ou miser un objet est refusé sous le plancher.
+  2. Plancher à l'achat au Bazar
+     Simple.
+  3. Type something.
+────────────────────────────────────────────────────────────────────────────────────────────
+  4. Chat about this
+Enter to select · ↑/↓ to navigate · Esc to cancel`
+  it("expose les onglets et garde la question complète", () => {
+    const prompt = parsePrompt(screen)!
+    const valeurObtenue = prompt.tabs
+    const valeurAttendue = [
+      { label: "D25 Adulte", done: true },
+      { label: "D26 Objets", done: false },
+    ]
+    expect(valeurObtenue).toEqual(valeurAttendue)
+    expect(prompt.question).toMatch(/^D26 : le plancher/)
+  })
+})

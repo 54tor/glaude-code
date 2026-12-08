@@ -37,7 +37,8 @@ const NUMBERED_OPTION = /^\s*(?:[❯>›]\s*)?([1-9])[.)]\s+(\S.*)$/
 const NOTES_HINT_LINE = /^\s*Notes:/i
 const UNNUMBERED_CHAT_LINE = /^\s*chat about this\s*$/i
 const CURSOR_MARK = /^\s*[❯>›]/
-const TABS_HEADER = /^\s*←.*Submit.*→\s*$/
+// Deux formes : « ← ☒ Q1 ☐ Q2 ✔ Submit → » et, dans les versions récentes, « Ask  Q1 ✔   Q2   Submit » (sans flèches ni cases).
+const TABS_HEADER = /^\s*(?:←.*Submit.*→|[A-Za-z]+\s{2,}\S.*?\s{2,}Submit)\s*$/
 const SINGLE_TAB_HEADER = /^\s*(?:←\s*)?[☐☒]\s+\S/
 // En début de ligne seulement : une flèche ou une coche au milieu du texte de la question n'est pas un en-tête d'onglets.
 const TAB_OR_RULE_LINE_START = /^[←→☐☒✔─━╌▔]/
@@ -537,8 +538,14 @@ function tabsOf(
     label: tabMatch[2].trim(),
     done: tabMatch[1] === "☒",
   }))
-  if (tabs.length === 0) return undefined
-  return tabs
+  if (tabs.length > 0) return tabs
+  const withoutSubmit = headerLine.replace(/\s{2,}Submit\s*$/, "")
+  const labels = withoutSubmit.trim().split(/\s{2,}/).slice(1)
+  if (labels.length === 0) return undefined
+  return labels.map((label) => ({
+    label: label.replace(/\s*✔$/, ""),
+    done: label.endsWith("✔"),
+  }))
 }
 
 export type LiveMode = "default" | "plan" | "acceptEdits" | "bypass" | "auto"

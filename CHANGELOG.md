@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ### Corrigé
 - Carte de question : le texte de la question n'est plus remplacé par une ligne sans rapport (ligne plus ancienne de l'écran) quand la question ne finit pas par « ? » ou « : », ni tronqué quand une ligne contient une flèche ou une coche.
+- Carte de question à onglets : l'en-tête sans flèches ni cases (« Ask  Q1 ✔  Q2  Submit »), affiché par les versions récentes de Claude Code, est reconnu ; les onglets et les boutons de navigation reviennent.
 
 ## [0.24.0] - 2026-12-07
 
