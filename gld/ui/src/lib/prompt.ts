@@ -540,7 +540,10 @@ function tabsOf(
   }))
   if (tabs.length > 0) return tabs
   const withoutSubmit = headerLine.replace(/\s{2,}Submit\s*$/, "")
-  const labels = withoutSubmit.trim().split(/\s{2,}/).slice(1)
+  const labels = withoutSubmit
+    .trim()
+    .split(/\s{2,}/)
+    .slice(1)
   if (labels.length === 0) return undefined
   return labels.map((label) => ({
     label: label.replace(/\s*✔$/, ""),
