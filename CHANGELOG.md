@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.24.2] - 2026-12-09
+
 ### Corrigé
 - Messages en attente : un message d'agent absorbé en cours de tour (Claude Code 2.1.339) ne laisse plus une entrée fantôme en file ; le message de l'utilisateur livré juste après disparaît de la bande pointillée au lieu d'y rester.
 
@@ -929,7 +931,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.24.1...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.24.2...HEAD
+[0.24.2]: https://github.com/54tor/glaude-code/compare/v0.24.1...v0.24.2
 [0.24.1]: https://github.com/54tor/glaude-code/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/54tor/glaude-code/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/54tor/glaude-code/compare/v0.22.0...v0.23.0
