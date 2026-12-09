@@ -172,11 +172,20 @@ func applyQueueOp(queue []Queued, transcriptLine []byte) []Queued {
 			queue = queue[1:]
 		}
 	case "remove":
+		// Claude Code 2.1.339 enqueue un message d'agent sans contenu et ne donne le texte que dans le remove : à défaut de texte
+		// identique, c'est l'enqueue vide le plus récent qui part, sinon il reste en file et le dequeue suivant retire le mauvais.
+		removalIndex := -1
 		for queueIndex := len(queue) - 1; queueIndex >= 0; queueIndex-- {
 			if operation.Content == "" || queue[queueIndex].T == operation.Content {
-				queue = append(queue[:queueIndex], queue[queueIndex+1:]...)
+				removalIndex = queueIndex
 				break
 			}
+			if removalIndex < 0 && queue[queueIndex].T == "" {
+				removalIndex = queueIndex
+			}
+		}
+		if removalIndex >= 0 {
+			queue = append(queue[:removalIndex], queue[removalIndex+1:]...)
 		}
 	}
 	return queue

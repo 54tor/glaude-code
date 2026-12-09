@@ -200,3 +200,20 @@ func TestPendingQueueServiceMessageDequeue(t *testing.T) {
 		t.Fatalf("résidu : %v", queueds)
 	}
 }
+
+// Claude Code 2.1.339 écrit l'enqueue d'un message d'agent sans contenu ; le contenu n'arrive que dans le remove « absorbed_mid_turn ».
+func TestPendingQueueRemoveOfContentlessEnqueue(t *testing.T) {
+	var queueds []Queued
+	for _, line := range []string{
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-08T08:55:55.933Z"}`,
+		`{"type":"queue-operation","operation":"remove","timestamp":"2026-12-08T08:55:56.055Z","content":"<agent-message from=\"a1\">r</agent-message>","reason":"absorbed_mid_turn"}`,
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-08T08:56:10.000Z","content":"A"}`,
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-08T08:56:12.000Z","content":"B"}`,
+		`{"type":"queue-operation","operation":"dequeue","timestamp":"2026-12-08T08:56:20.000Z"}`,
+	} {
+		queueds = applyQueueOp(queueds, []byte(line))
+	}
+	if len(queueds) != 1 || queueds[0].T != "B" {
+		t.Fatalf("file = %+v, veut seulement B (le remove doit retirer l'enqueue sans contenu)", queueds)
+	}
+}

@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+- Messages en attente : un message d'agent absorbé en cours de tour (Claude Code 2.1.339) ne laisse plus une entrée fantôme en file ; le message de l'utilisateur livré juste après disparaît de la bande pointillée au lieu d'y rester.
+
 ## [0.24.1] - 2026-12-08
 
 ### Corrigé
