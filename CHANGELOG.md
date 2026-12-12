@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+- Fenêtre de prompt sur mobile : le pied (modèle, effort, Annuler, Envoyer) ne déborde plus à droite de l'écran.
+
 ## [0.24.2] - 2026-12-09
 
 ### Corrigé
