@@ -74,7 +74,10 @@ export function Compose({
 }) {
   return (
     <Dialog open={!!ask} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent
+        sheet={false}
+        className="max-sm:top-[var(--vvt,0px)] max-sm:left-0 max-sm:h-[var(--vvh,100dvh)] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:content-start max-sm:overflow-y-auto max-sm:rounded-none max-sm:border-0 max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-2xl"
+      >
         {ask && <Form key={ask.id} ask={ask} onClose={onClose} />}
       </DialogContent>
     </Dialog>
