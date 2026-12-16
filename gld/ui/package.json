@@ -62,7 +62,7 @@
     "fast-check": "^4.11.0",
     "globals": "^17",
     "jsdom": "^31.0.1",
-    "knip": "^6.51.0",
+    "knip": "^6.56.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "shadcn": "^4.24.1",

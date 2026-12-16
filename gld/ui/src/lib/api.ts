@@ -14,7 +14,7 @@ export type Caps = {
   tuiPrompts: boolean
   resume: boolean
 }
-export type ProviderInfo = { id: string; name: string; caps: Caps }
+type ProviderInfo = { id: string; name: string; caps: Caps }
 export type Session = {
   provider?: string
   id: string
@@ -144,7 +144,7 @@ export type Skill = {
   warn?: string
   lock?: SkillLock // posé par npx skills
 }
-export type SkillLock = {
+type SkillLock = {
   source: string
   sourceType: string
   skillPath: string
@@ -184,7 +184,7 @@ export type ProjectCfg = {
 }
 
 // Configuration de Claude Code (config*.go)
-export type ConfigFile = {
+type ConfigFile = {
   id: string
   scope: "user" | "project" | "local"
   dir?: string
@@ -296,7 +296,7 @@ export type SubLive = {
   out: number
   mtime: number
 }
-export type WfAgent = {
+type WfAgent = {
   label: string
   phase: string
   state: string
@@ -368,7 +368,7 @@ export type QItem = {
   at: number
   sentAt?: number
 }
-export type UsageLimit = {
+type UsageLimit = {
   key: string
   label: string
   percent: number
@@ -432,12 +432,9 @@ export type Ls = {
 export type Said = { message: string }
 export type SentNote = { id: string; at: number; text: string; to: string }
 // Le serveur plafonne une requête multiple à 100 éléments ; les ?item= restent sous ~6 Ko d'URL pour les proxys.
-export const BULK_MAX = 100
+const BULK_MAX = 100
 const BULK_URL = 6000
-export function batches<T>(
-  list: T[],
-  size: (element: T) => number = () => 0
-): T[][] {
+function batches<T>(list: T[], size: (element: T) => number = () => 0): T[][] {
   const allBatches: T[][] = []
   let currentBatch: T[] = []
   let currentBatchSize = 0
@@ -462,7 +459,7 @@ const ITEM_PARAM_OVERHEAD = "&item=".length
 const itemLen = (value: string) =>
   encodeURIComponent(value).length + ITEM_PARAM_OVERHEAD
 // Lots à la suite ; les compteurs et les listes des réponses s'additionnent, et un lot en échec arrête la suite.
-export async function inBatches<T, R extends { message?: string }>(
+async function inBatches<T, R extends { message?: string }>(
   list: T[],
   run: (batch: T[]) => Promise<R>,
   size?: (element: T) => number
@@ -501,7 +498,7 @@ export type CfgReply = {
   warnings?: CfgIssue[]
 }
 // État git d'un dossier (gitstatus.go)
-export type GitRemoteSync = {
+type GitRemoteSync = {
   name: string
   ahead: number
   behind: number
@@ -527,7 +524,7 @@ export type WarmState = {
   note?: string
 }
 export type GitRemote = { name: string; url: string }
-export type UnpushedCommit = { hash: string; subject: string; date: string }
+type UnpushedCommit = { hash: string; subject: string; date: string }
 export type RemoteUnpushed = {
   name: string
   tracked: boolean
@@ -577,7 +574,7 @@ export type HomesInfo = {
 }
 
 // status : 403 dit un droit manquant (mode multi-utilisateur), à distinguer d'un serveur injoignable.
-export type InviteQueued = {
+type InviteQueued = {
   id: string
   text: string
   state: "queued" | "sending" | "uncertain"

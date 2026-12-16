@@ -27,7 +27,7 @@ export const errMsg = (error: unknown) => {
   return String(error)
 }
 
-export const V1 = "/v1"
+const V1 = "/v1"
 export const v1 = (path: string) =>
   path.startsWith(V1 + "/") ? path : V1 + path
 // Segment de chemin : encode aussi « / » (clés mémoire u/…, p/<dossier>/…).
