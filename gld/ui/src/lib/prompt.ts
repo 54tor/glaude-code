@@ -469,6 +469,14 @@ function multiSelect(
       )
       .map((line) => line.trim())
       .join(" ")
+  // Curseur dans une saisie libre : un chiffre y serait tapé comme du texte. Les flèches en sortent, Entrée coche ou valide la ligne atteinte.
+  const isCursorInFreeSlot = FREE.test(rows[cursorRow].label)
+  const mustLeaveFreeSlot = (rowIndex: number) =>
+    isCursorInFreeSlot && rowIndex !== cursorRow
+  const leaveThenEnter = (rowIndex: number) => [
+    ...arrowKeysToward(rowIndex, cursorRow),
+    "Enter",
+  ]
   const toOptions = (row: Row, rowIndex: number): Opt[] => {
     if (row.kind === "box") {
       return [
@@ -476,7 +484,9 @@ function multiSelect(
           label: row.label,
           detail: detailOf(rowIndex) || undefined,
           checked: row.checked,
-          keys: [row.n!],
+          keys: mustLeaveFreeSlot(rowIndex)
+            ? leaveThenEnter(rowIndex)
+            : [row.n!],
           reach: arrowKeysToward(rowIndex, cursorRow),
           text: FREE.test(row.label),
         },
@@ -486,7 +496,9 @@ function multiSelect(
       return [
         {
           label: `${row.n}. ${row.label}`,
-          keys: [row.n!, "Enter"],
+          keys: mustLeaveFreeSlot(rowIndex)
+            ? leaveThenEnter(rowIndex)
+            : [row.n!, "Enter"],
           text: FREE.test(row.label),
           chat: CHAT.test(row.label),
         },

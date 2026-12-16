@@ -242,6 +242,23 @@ describe("parsePrompt : captures réelles", () => {
       keys: ["5", "Enter"],
     })
   })
+  it("choix multiples : curseur dans la saisie libre, les options sortent par les flèches au lieu d'envoyer un chiffre", () => {
+    const ecranCurseurSurSaisieLibre = real.multi
+      .replace("❯ 1. [ ] Rouge", "  1. [ ] Rouge")
+      .replace("  4. [ ] Type something", "❯ 4. [ ] Type something")
+    const prompt = parsePrompt(ecranCurseurSurSaisieLibre)!
+    const touchesObtenues = Object.fromEntries(
+      prompt.options.map((opt) => [opt.label, opt.keys])
+    )
+    expect(touchesObtenues["Rouge"]).toEqual(["Up", "Up", "Up", "Enter"])
+    expect(touchesObtenues["Vert"]).toEqual(["Up", "Enter"])
+    expect(touchesObtenues["5. Chat about this"]).toEqual([
+      "Down",
+      "Down",
+      "Enter",
+    ])
+    expect(prompt.submit).toEqual(["Down", "Enter"])
+  })
   it("choix multiples : du texte avant l'en-tête ne remplace pas la question", () => {
     const prompt = parsePrompt(
       "Récapitulatif de Claude :\n- UI-04 : focus ;\n" + real.multi
