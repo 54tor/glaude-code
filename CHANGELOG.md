@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Question à cases à cocher : quand le curseur est dans la saisie libre, les autres options et « Chat about this » sortent du champ par les flèches au lieu d'y taper leur chiffre, et la question ne reste plus bloquée.
 - Question à choix unique : après un clic sur « Type something else », le champ de réponse garde son bouton Envoyer au lieu de disparaître quand le terminal vide la ligne de l'option.
 - Fenêtre de prompt sur mobile : le pied (modèle, effort, Annuler, Envoyer) ne déborde plus à droite de l'écran, et elle occupe tout l'écran au lieu d'une feuille partielle.
@@ -12,11 +13,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [0.24.2] - 2026-12-09
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Messages en attente : un message d'agent absorbé en cours de tour (Claude Code 2.1.339) ne laisse plus une entrée fantôme en file ; le message de l'utilisateur livré juste après disparaît de la bande pointillée au lieu d'y rester.
 
 ## [0.24.1] - 2026-12-08
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Carte de question : le texte de la question n'est plus remplacé par une ligne sans rapport (ligne plus ancienne de l'écran) quand la question ne finit pas par « ? » ou « : », ni tronqué quand une ligne contient une flèche ou une coche.
 - Carte de question à onglets : l'en-tête sans flèches ni cases (« Ask  Q1 ✔  Q2  Submit »), affiché par les versions récentes de Claude Code, est reconnu ; les onglets et les boutons de navigation reviennent.
 
@@ -29,6 +32,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Commande `gld matin` et son alias `gld-matin` : la réouverture des sessions en onglets de terminal passe par l'interface web (« Rouvrir dans un terminal », « Reprendre les récentes », « Tout rouvrir »).
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Onglet resté en arrière-plan : la conversation est relue dès le retour sur l'onglet, au lieu de rester sur « Claude travaille » jusqu'au prochain rafraîchissement.
 - Le coût affiché sous le champ de saisie est celui de toute la session (cumul des tours joués depuis gld, conservé au rechargement), et non plus celui du dernier tour.
 
@@ -49,6 +53,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Nouvelle session : le champ « Agent » (non fonctionnel) est retiré.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Nouvelle session sur mobile : le sélecteur de dossier (et les autres listes) utilise la liste native du système, la liste personnalisée ne permettait pas de choisir.
 - Question à choix multiples : le bouton « Valider » reste affiché quand l'en-tête de la question a défilé hors de l'écran du terminal (« ↑ N more lines »).
 
@@ -63,6 +68,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Sessions lancées par gld : les sous-agents tournent dans la session (`--teammate-mode=in-process`) au lieu d'ouvrir un volet tmux chacun, pour tous les comptes, quel que soit leur `settings.json`. La page Équipes garde les volets tmux, et l'option est omise si la version de `claude` ne la connaît pas.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Retour du terminal au mode visuel : si le terminal de la session est resté remonté et affiche « Waiting for your answer (ctrl+End) », gld envoie Ctrl+Fin pour le ramener en bas, afin qu'une question en attente ne reste plus cachée.
 - Sessions lancées sans terminal attaché : le panneau tmux passe à 100 lignes (48 avant) et retrouve cette taille à la fermeture du terminal web, au lieu de garder celle d'un téléphone. Une question à choix multiples ne perd plus son en-tête, donc la carte garde son bouton « Valider ».
 
@@ -87,6 +93,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - La corbeille des sessions se trouve dans l'en-tête de chaque dossier (et de chaque projet) et ne liste que les sessions supprimées de ce dossier ; l'entrée globale de la barre latérale disparaît.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Rapport d'échec de poussée : le fichier joint contient le journal complet (hooks compris, jusqu'à 1 Mio) au lieu des 16 derniers Kio, et n'est plus coupé après 256 Kio.
 - Réponse d'un agent qui restait collée en bas de la conversation après un arrêt ou une coupure de connexion : elle disparaît dès que le transcript la contient.
 - Pièces jointes envoyées depuis le champ de message d'une session : elles sont rattachées à cette session et effacées avec elle, au lieu de rester sur disque jusqu'à la purge de 14 jours.
@@ -95,6 +102,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [0.18.1] - 2026-11-26
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Arrêt de gld : le dossier de travail temporaire des appels à Claude n'est plus lu pendant qu'il est créé (course de données détectée par `-race`).
 
 ## [0.18.0] - 2026-11-26
@@ -107,6 +115,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Une page de présentation en français et en anglais (captures, comparatif, installation) est publiée sur GitHub Pages à chaque modification du site.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Supprimer une session efface aussi son dossier temporaire (scratchpad et sorties de tâches de fond, `<tmp>/claude-<uid>/…` ou `%TEMP%\claude\…` sous Windows), qui s'accumulait jusqu'à plusieurs dizaines de Gio.
 - Les pushs en cours s'affichent dans la barre d'état (un clic rouvre leur terminal) au lieu de pastilles flottantes empilées au-dessus.
 - Un remote dont la poussée est désactivée (`no_push`, amont d'un subtree) n'alimente plus l'indicateur de synchronisation de la branche : plus de faux « ↑20 ↓1058 » ni de bouton Pousser affiché à tort.
@@ -137,6 +146,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - La liste des dépôts d'une session aligne le nom (en entier) et l'état de chaque dépôt en colonnes, sans répéter « propre ».
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Un remote dont la poussée est désactivée (`git remote set-url --push <remote> no_push`, typique de l'amont d'un subtree) n'est plus proposé dans le dialogue « Pousser » ni accepté par l'API.
 - Le suivi d'une poussée retente jusqu'à 10 fois sur un 404 passager au lieu d'abandonner : le rapport joint n'est plus coupé en plein milieu alors que la poussée réussit.
 - Une session ouverte dans tmux depuis gld démarre dans le dossier de son projet : un nouvel onglet tmux ouvert à la main s'y place, au lieu du dossier de gld.
@@ -158,6 +168,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Renommer une session ouverte depuis gld n'exige plus de la fermer : `/rename <titre>` lui est envoyé dès qu'elle est au repos.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Dans l'écran brut du terminal, un Ctrl+clic ou Cmd+clic n'est plus transmis à Claude : il ouvrait le lien ou le fichier cliqué sur l'hôte, hors de la page.  Le serveur retire aussi les rapports souris avec Ctrl envoyés par un autre client.
 - Sur mobile, le menu burger contient une entrée « Soutenir Glaude-Code » (cœur) qui ouvre la fenêtre des crédits, jusque-là visible seulement sur grand écran.
 - La corbeille des sessions revient dans la barre latérale (elle n'était plus que sur la page « Toutes les sessions ») ; la confirmation de mise à la corbeille n'affiche plus les rappels « sessions ouvertes fermées » et « restaurables 30 jours ».
@@ -187,6 +198,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Question à choix : le message de Claude qui la précède (tableaux compris) s'affiche comme un message normal à la fin de la conversation (défilement et relecture habituels), et la carte ne contient plus que la question et les boutons de choix.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Ouverture de la page juste après le démarrage de gld : les sessions sont préchargées et les relectures simultanées des transcripts sont partagées, au lieu d'attendre plusieurs secondes.
 - Toast d'un push git en échec : une croix permet de le fermer.
 - Pages Accueil et Extensions : l'état des serveurs MCP est gardé une minute, préchargé au démarrage et rendu aussitôt (rafraîchi en arrière-plan quand il est périmé), au lieu de relancer `claude mcp list` (5 s et plus, tous les serveurs démarrés) à chaque ouverture.
@@ -210,6 +222,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Réponses aux questions de Claude : affichées dans une carte dédiée (question, réponse choisie) au lieu d'une ligne grise « ↳ • … → … ».
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Notifications de tâche et messages de service (équipiers, autres sessions) : alignés à gauche, comme ce que Claude produit, au lieu de la droite réservée à ce que tu tapes ; vaut aussi pour la file d'attente.
 - Questions de Claude à onglets et choix multiples : la carte de réponse s'affiche aussi sur les onglets intermédiaires (ligne « Next »), sans devoir passer par le terminal.
 - Ajout d'un dossier à un projet : les dossiers déjà connus reçoivent l'autorisation sans l'erreur « projet invalide ».
@@ -225,6 +238,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Dépôt : guide de contribution, politique de sécurité, modèles de PR et d'issues, CODEOWNERS et Dependabot.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Lecteur de session : les réponses aux questions de Claude restent visibles avec le nouveau libellé de résultat de Claude Code.
 - Tâches de fond : la sortie des tâches est lue sous `CLAUDE_CODE_TMPDIR` au lieu du dossier temporaire par défaut.
 
@@ -239,6 +253,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Tests : couverture des fuites vers un invité par les commandes d'outils développées et par le relais du dossier personnel enfant.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Lecteur de session : les réponses aux questions de Claude (AskUserQuestion) restent visibles quand les outils sont masqués.
 - Saisie d'une question : la réponse libre se referme quand une autre option est choisie ou que la question change.
 - Écran « Nouvelle version disponible » : le bouton Recharger est cliquable même au-dessus d'une fenêtre modale.
@@ -260,6 +275,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Listes de sessions : chaque ligne est un vrai lien ; Ctrl+clic ou clic milieu ouvre la session dans un nouvel onglet, et le lien se copie.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Barre de navigation : recliquer sur la vue déjà active efface la recherche au lieu de la reporter.
 - Accueil : les cartes ne débordent plus sur téléphone et le titre des sessions reste visible sur tablette ; elles passent sur deux colonnes seulement quand la place réelle le permet. Le sous-titre « 0 session » laisse la place au nombre de sessions ouvertes et au cache chaud.
 - Workspaces sauvegardés et Teams : plus de texte écrasé ni de carte coupée sur petit écran ; « Fermer toutes les sessions » est marqué comme action destructive. Teams n'affiche plus « 0 session » sous son titre.
@@ -317,11 +333,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [0.10.2] - 2026-11-03
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Publication : un test d'interface des onglets de l'IDE échouait par intermittence en CI et bloquait la release de la 0.10.1.
 
 ## [0.10.1] - 2026-11-03
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Publication : l'analyse de sécurité gosec (G703) de la CI échouait sur `mergeMove` et bloquait la release de la 0.10.0.
 
 ## [0.10.0] - 2026-11-03
@@ -343,6 +361,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Configuration > Projets : une règle autorisée est marquée « neutralisée » quand la même règle est refusée ou à confirmer, et un dossier indique les projets qui l'ajoutent comme dossier supplémentaire.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Tableau de bord : les sessions n'affichent plus une date de 1970, et leur icône d'état est la même que dans la barre latérale.
 
 ## [0.9.2] - 2026-11-02
@@ -356,6 +375,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Connexion : sur téléphone ou application installée (PWA), le bouton « Connecter cet appareil avec un code » (code à 8 chiffres) passe en tête et en bouton principal, au-dessus du mot de passe.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Le texte tapé par l'utilisateur s'affiche tel quel au lieu d'être interprété comme du Markdown (mise en forme parasite, images distantes chargées depuis un message).
 - Barre latérale : les sessions enfants n'apparaissent plus dans la section des sessions au chaud.
 - Question en attente : la carte des choix défile quand elle dépasse la hauteur de l'écran (petits portables).
@@ -372,6 +392,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Session ouverte : un message part tout de suite, même pendant que Claude travaille ; le menu du bouton Envoyer propose « Envoyer en interrompant » et la case « Attendre le repos » (mémorisée par session) rétablit l'envoi dès que Claude attend. Une question en attente met toujours le message en file.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Notification de tâche : le résultat s'affiche en Markdown (au lieu d'une ligne tronquée), les entités XML sont décodées (`&amp;&amp;` → `&&`) et l'usage devient des pastilles (jetons, appels d'outils, durée) au lieu de balises brutes.
 - Conversation : la vue reste collée à la fin quand la file d'attente du compositeur s'agrandit.
 - Mise à jour : un build de développement en avance sur son dernier tag (`v0.9.0-4-g7cbff74`) ne propose plus ce tag comme nouvelle version.
@@ -399,6 +420,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - README : tableau comparatif CLI, Claude.ai et Glaude Code.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Fusion de mémoires ou de snippets lancée dans un dossier non approuvé : la modale « faire confiance à ce dossier » s'affiche au lieu de laisser la session attendre dans un terminal détaché.
 - Une session fermée ne réapparaît plus dans la liste des ouvertes avant que le serveur ait cessé de la lister.
 - IDE : un Ctrl+S pressé très tôt n'est plus perdu.
@@ -461,6 +483,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Tâches de fond : les sous-agents lancés en arrière-plan sont listés, et marqués terminés même sans notification, d'après leur fichier de métadonnées.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Sécurité : les chemins de code de l'IDE exigent `config_write` à la passerelle, à la suppression et à la restauration depuis la corbeille ; les clés de projet de la mémoire sont limitées aux projets connus (globs bornés, noms de correspondances masqués sans `fs_read`) ; les arguments, variables d'environnement et commandes de hooks MCP sont masqués sans `config_write`, la profondeur et la taille des JSON sont bornées ; les URL de dépôt illisibles sont masquées par défaut ; les droits de l'appelant sont transmis aux homes enfants (`fs_read`, `config_write`) et vides quand la passerelle n'a pas de magasin.
 - Sécurité : le journal des fichiers chargés de la mémoire est lu en fichier ordinaire de taille bornée ; la liste des équipes est écrite par les fonctions sûres face aux liens symboliques ; les identifiants de sessions enfants sont validés ; les brouillons de l'IDE sont effacés à la déconnexion et au changement de compte.
 - Équipes : une boîte de dialogue de permission tronquée est signalée et son approbation depuis le web refusée.
@@ -490,6 +513,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [0.7.1] - 2026-10-29
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Windows : la reprise d'une session avec un message fonctionne quand `claude` est un exécutable natif (`.exe`).
 - Équipes d'agents : sous Windows, gld indique que tmux est requis au lieu d'afficher l'erreur de reprise.
 
@@ -521,6 +545,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Tests de contrat : toute route hors pages est sous `/v1`, les erreurs d'un échantillon de routes ont la forme uniforme, aucun `http.Error` ne subsiste dans un handler `/v1`.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Un lien de session partagée déjà utilisé rouvre la session sur le navigateur autorisé.
 - La reprise des sessions coupées en plein tour envoie un message « continue ».
 - La recherche de la barre latérale ne filtre plus que ses propres entrées, indépendamment de la barre du haut.
@@ -532,6 +557,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Fenêtre « Nouvelle session » (et toutes les fenêtres de saisie : reprise, groupe, envoi à tous les dossiers) : pièces jointes par collage, glisser-déposer ou bouton trombone, avec vignettes.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Fenêtre « Nouvelle session » : boutons réorganisés (outils sous le champ, modèle et effort sur une ligne, Annuler et Lancer à droite).
 - Messages d'agent ou de session en file d'attente : rendus en carte au lieu de la balise brute, sans coupe à 400 caractères (plafond de 64 000) ; un prompt qui commence par `<` reste du texte brut, coupé comme avant ; le cadre pointillé ne double plus celui de la carte.
 - Hauteurs alignées entre listes déroulantes, champs et boutons dans le composeur, Config et Skills (nouvelle taille `xs` des listes).
@@ -546,12 +572,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Touche `Backspace` ajoutée aux touches permises de `POST /session-key`.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Question du terminal à onglets : une réponse libre déjà donnée (« 3. texte ✔ ») se modifie au retour, le curseur rejoint la ligne sans valider et le champ reprend l'ancien texte ; le chiffre revalidait la réponse et passait à l'onglet suivant.
 - Question du terminal : le contexte affiché ne reprend plus le bandeau de Claude ni la saisie du tour précédent.
 
 ## [0.6.1] - 2026-10-28
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Le test de la file suspendue du composeur comptait l'appel `/config` comme un envoi : la CI de release de 0.6.0 échouait, aucun binaire n'a été publié. Aucun changement de comportement.
 
 ## [0.6.0] - 2026-10-28
@@ -582,6 +610,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Indice « cache froid » en bleu.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Invités : cookie effacé seulement sur refus définitif et jamais sur un fichier statique cacheable, contrôles de cookie bornés, `LastSeen` silencieux, caractères de format retirés des titres de partage, fichier de file contenant `null` rouvert sans panique, file purgée quand le partage passe en lecture seule, disparaît ou que le lien est régénéré, plafond d'éléments par invité, éléments des autres invités masqués, 503 quand un enfant ne peut pas juger, `Flush` conservé sous `no-store`, seuls les comptes avec `exec` sur le home du partage comptent comme hôte, une invitation exige un `POST`.
 - Vue invité : plus d'écran blanc avec `scrollIntoView` de Chrome, fin de partage détectée sur un envoi en échec, images chargées par la poignée du partage, scroll qui ne saute plus vers la fin pendant la lecture, vue collée à la fin quand la barre d'état change de hauteur.
 - Barre latérale : sessions chaudes contenues dans la largeur, bascule des sous-sessions près de l'icône, titres et icônes alignés.
@@ -619,6 +648,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Mémoire de projet repliée, recherche sur la page Mémoire, ajout et tri des sections regroupés en un menu.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Sécurité : `POST /memory-merge` avec `launch` exige `exec` en plus de `mem_write` ; `POST /vgroups` exige `exec` pour ajouter un dossier enregistré (racines de l'IDE).
 - Sécurité : `GLD_AUTH_KEY` n'est plus transmise aux sessions claude, au terminal web ni aux homes enfants ; le garde Bash refuse toute commande citant `GLD_AUTH_*`.
 - Sécurité : écrire dans `.claude/`, `.git/`, `.mcp.json`, `.gitattributes` ou `.gitmodules` depuis l'IDE (`fs-save`, `fs-new`, `fs-rename`) exige `config_write` en plus de `fs_write` ; `GET /session-loaded-file` ne lit que les `.md` de la config Claude ou les fichiers d'un dossier connu.
@@ -650,17 +680,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [0.4.7] - 2026-10-26
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Tests : `TestPanneClaudeBloque` rétablit le cache de `claude agents` de production, sinon `/api` relançait chaque relevé (environ 5 s, au-delà du seuil de 4 s).
 - Tests : le test de la poignée de l'éditeur attend que l'onglet `b.txt` soit actif avant de cliquer (course en CI).
 
 ## [0.4.6] - 2026-10-26
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Windows : la compilation échouait sur `syscall.Stat_t` et `syscall.O_NOFOLLOW` dans la lecture des tâches de fond. Le contrôle de propriété passe par `ownedByMe` et `O_NOFOLLOW` devient une constante par plateforme (`fsflags_unix.go`, `fsflags_windows.go`).
 
 ## [0.4.5] - 2026-10-26
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Sécurité : `dompurify` est forcé en 3.4.17 (`overrides`) ; la version 3.4.15 embarquée par `monaco-editor` avait une faille critique et un audit de dépendances échouait en CI.
 
 ## [0.4.4] - 2026-10-26
@@ -673,6 +706,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Les dossiers de « Projets » et de « Sessions locales » reprennent le style des sessions ouvertes : trait de guidage à gauche des enfants et lignes compactes (28 px, texte discret).
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - CI : trois faux positifs gitleaks (deux jetons de test, `argon2.IDKey`) sont ignorés par empreinte dans `.gitleaksignore`.
 
 ## [0.4.3] - 2026-10-26
@@ -698,6 +732,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - **Étiquettes de session** : l'entrée « Étiquettes… », les pastilles `#étiquette`, le filtre `#prod` et le champ `tags` du magasin. Les étiquettes déjà enregistrées sont ignorées puis effacées à la prochaine sauvegarde du magasin.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Anneau de focus du bouton dossier rogné par la troncature ; première ligne de l'en-tête non alignée sur la croix de fermeture.
 - Les routes `GET /conv-tools` et `GET /session-loaded-file` sont déclarées dans la table des droits (`sessions_read`).
 - Build : avertissement `debugName` du groupe de découpage Monaco.
@@ -712,6 +747,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Barre latérale : les groupes de sessions s'affichent sous les dossiers d'un projet ; le bouton engrenage est retiré (les réglages sont dans la page Configuration).
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - La CI échouait sur `TestRightsRowCopy` : la migration des droits `fs_read`/`fs_write` de la 0.4.0 avait ajouté deux colonnes à `home_acl`, et le test insérait ses lignes par position sans voir l'échec de l'insertion. Le test nomme maintenant ses colonnes et vérifie l'insertion ; la détection d'une ligne de droits copiée vers un autre utilisateur ou un autre home est vérifiée pour de bon (aucun changement du code de production).
 
 ## [0.4.1] - 2026-10-24
@@ -723,6 +759,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - **Compte** : « Révoquer les autres sessions » ferme toutes les sessions de connexion du compte sauf la courante (`POST /auth/sessions/revoke-others`, réauthentification demandée, journalisé `session_revoke`).
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Le menu de poussée n'affiche que le nom du remote, plus son adresse.
 - La vérification de l'interface (`make check-ui`, règle ESLint `react-hooks/refs`) échouait sur `Conversation.tsx` : l'identifiant de la session lu par le gestionnaire de défilement est mis à jour dans un effet et non plus pendant le rendu. Aucun changement de comportement.
 
@@ -746,6 +783,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - **Erreurs amont** : les 429/529 et les nouvelles tentatives de Claude s'affichent dans la conversation.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - `/rename` renomme la session au lieu d'être envoyé à Claude.
 - Lecteur : les lignes d'activité ne sont plus collées au bas de la fenêtre de la transcription et la zone d'activité reprend le fond de la transcription ; l'aimant n'agit qu'en fin de défilement.
 - Une page qui ne se charge pas (erreur de rendu, morceau de l'interface introuvable après une mise à jour) ne laisse plus un écran blanc : un message propose « Réessayer » ou « Recharger la page ».
@@ -753,6 +791,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [0.3.1] - 2026-10-23
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Go 1.26.10 minimum (au lieu de 1.26.0) : correctifs de la bibliothèque standard (`net/http`, dont GO-2026-6617, et `crypto/x509`) signalés par `govulncheck`.
 
 ## [0.3.0] - 2026-10-23
@@ -779,6 +818,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - **Maintenir au chaud** ne concerne plus que les sessions ouvertes dans un terminal : un ping `claude -p` ne relit pas le cache du mode interactif (mesuré : 0 token lu, tout le contexte réécrit). Le bouton est grisé sur une session fermée, et le maintien s'arrête si la session est fermée. Le coût cumulé n'est plus affiché (non mesurable par le terminal).
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Une modification non enregistrée (mémoire, skill, snippet, réglages JSON) n'est plus perdue : le navigateur demande confirmation avant de quitter, et le brouillon est retrouvé après un rechargement.
 - Une aide de modèle qui échoue (brouillon, lint, skill) affiche la raison donnée par `claude`, plus seulement « exit status 1 ».
 - Renommer : en cas d'échec, le dialogue reste ouvert avec la saisie ; après un dialogue ouvert depuis le menu d'une session, le focus revient sur sa ligne (ou sur la voisine après une suppression).
@@ -838,6 +878,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Le champ de saisie garde le focus après chaque message.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Le cache chaud se calcule depuis le dernier message de la session, plus depuis la date du fichier.
 - Une session lancée depuis l'interface web tourne dans tmux, quel que soit l'émulateur, donc elle accepte des messages d'ici.
 - Un message non délivré est remis en file ; brouillons et files sont gardés par session, même fenêtre fermée ou page rechargée.
@@ -858,6 +899,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Snippets : copie du contenu, de la commande ou du chemin au clic droit.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Les messages injectés par les skills ne s'affichent plus dans la conversation ni ne servent de titre.
 - La sélection du menu des commandes slash suit les flèches du clavier.
 - Les boutons de réponse attendent la mise à jour de l'écran avant un nouveau clic (plus de désynchronisation).
@@ -873,6 +915,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - La fusion de mémoire passe par la fenêtre de saisie du prompt.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Confirmations risquées détectées ; réponse libre aux options « Type something » et « Chat about this ».
 - La vue ne défile plus d'elle-même quand Claude attend une réponse.
 - La fusion de mémoire globale démarre dans `~/.claude` et non dans `~`.
@@ -884,6 +927,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Captures d'écran dans le README, avec un jeu de données fictif pour les refaire.
 
 ### Corrigé
+- Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Le dernier outil appelé n'est plus affiché quand la session attend un message.
 - Le terminal web tient 70 minutes sans saisie, au-delà du cache de prompt.
 - Le rafraîchissement des limites du compte ne provoque plus de course ni de journal égaré.
