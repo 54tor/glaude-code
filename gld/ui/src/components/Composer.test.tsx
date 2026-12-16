@@ -401,6 +401,63 @@ describe("Composer, question à cases avec saisie libre", () => {
   })
 })
 
+const ECRAN_CHOIX_UNIQUE = (ligneSaisieLibre: string, pied: string) => `
+  Ask · Suite
+
+  Quelle suite ?
+  ❯ 1. Pousser
+       Envoyer au dépôt
+    2. Ne pas pousser
+       Garder en local
+    ${ligneSaisieLibre}
+
+  ${pied}`
+
+describe("Composer, question à choix unique avec saisie libre", () => {
+  it("garde le champ et le bouton Envoyer quand le terminal vide la ligne de l'option en saisie", async () => {
+    const ecranChoix = ECRAN_CHOIX_UNIQUE(
+      "3. Type something else",
+      "↑/↓ to navigate · enter to select · esc to cancel"
+    )
+    const ecranSaisie = ECRAN_CHOIX_UNIQUE(
+      "3. ",
+      "enter to submit · ctrl+g to edit in VS Code · esc to cancel"
+    )
+    let ecranCourant = ecranChoix
+    mount([], false, ecranChoix)
+    vi.spyOn(api, "screen").mockImplementation(async () => ({
+      text: ecranCourant,
+    }))
+    vi.spyOn(api, "sessionKey").mockImplementation(async () => {
+      ecranCourant = ecranSaisie
+      return undefined as never
+    })
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Type something else/ })
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /Type something else/ })
+      ).toBeNull()
+    )
+    const champReponseLibre = await screen.findByRole("textbox", {
+      name: i18n.t("conversation.composer.answerAria"),
+    })
+    fireEvent.change(champReponseLibre, { target: { value: "ma réponse" } })
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("button", {
+            name: i18n.t("conversation.composer.send"),
+          }) as HTMLButtonElement
+        ).disabled
+      ).toBe(false)
+    )
+  })
+})
+
 describe("Composer, mode écran brut", () => {
   it("n'affiche pas la carte question web tant que l'écran brut est ouvert", async () => {
     mount([], false, ECRAN_CASES_A_COCHER)

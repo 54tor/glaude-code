@@ -1272,6 +1272,32 @@ function TerminalPanel({
     setTyping(null)
     onSent()
   }
+  // Le terminal réécrit la ligne de l'option en saisie (vide ou texte tapé) : son libellé change, le champ ne doit pas disparaître avec.
+  const hasTypedOption = !!prompt?.options.some(
+    (option) => option.label === typing
+  )
+  const freeAnswerField = (
+    <div className="flex items-end gap-1.5">
+      <textarea
+        autoFocus
+        value={answer}
+        onChange={(changeEvent) => setAnswer(changeEvent.target.value)}
+        onKeyDown={(keyEvent) => {
+          if (!isSend(keyEvent)) return
+          keyEvent.preventDefault()
+          void reply()
+        }}
+        rows={2}
+        maxLength={MAX_MESSAGE_LENGTH}
+        placeholder={keyHint(t("conversation.composer.answerPlaceholder"))}
+        className="field-sizing-content max-h-40 min-h-12 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/80"
+        aria-label={t("conversation.composer.answerAria")}
+      />
+      <Button size="sm" onClick={reply} disabled={!answer.trim()}>
+        <Send /> {t("conversation.composer.send")}
+      </Button>
+    </div>
+  )
   const copyWithToast = (copiedText: string) =>
     copyText(copiedText).then(
       () => toast.success(t("conversation.composer.screenCopied")),
@@ -1418,34 +1444,10 @@ function TerminalPanel({
                     )}
                   </span>
                 </Button>
-                {typing === option.label && (
-                  <div className="flex items-end gap-1.5">
-                    <textarea
-                      autoFocus
-                      value={answer}
-                      onChange={(changeEvent) =>
-                        setAnswer(changeEvent.target.value)
-                      }
-                      onKeyDown={(keyEvent) => {
-                        if (!isSend(keyEvent)) return
-                        keyEvent.preventDefault()
-                        void reply()
-                      }}
-                      rows={2}
-                      maxLength={MAX_MESSAGE_LENGTH}
-                      placeholder={keyHint(
-                        t("conversation.composer.answerPlaceholder")
-                      )}
-                      className="field-sizing-content max-h-40 min-h-12 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/80"
-                      aria-label={t("conversation.composer.answerAria")}
-                    />
-                    <Button size="sm" onClick={reply} disabled={!answer.trim()}>
-                      <Send /> {t("conversation.composer.send")}
-                    </Button>
-                  </div>
-                )}
+                {typing === option.label && freeAnswerField}
               </div>
             ))}
+            {typing !== null && !hasTypedOption && freeAnswerField}
             {prompt.submit && (
               <Button
                 size="sm"

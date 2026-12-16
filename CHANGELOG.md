@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Corrigé
+- Question à choix unique : après un clic sur « Type something else », le champ de réponse garde son bouton Envoyer au lieu de disparaître quand le terminal vide la ligne de l'option.
 - Fenêtre de prompt sur mobile : le pied (modèle, effort, Annuler, Envoyer) ne déborde plus à droite de l'écran, et elle occupe tout l'écran au lieu d'une feuille partielle.
 
 ## [0.24.2] - 2026-12-09
