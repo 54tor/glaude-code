@@ -4,20 +4,20 @@ go 1.26.12
 
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.7
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/pquerna/otp v1.5.0
-	github.com/zalando/go-keyring v0.2.8
+	github.com/zalando/go-keyring v0.2.9
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/crypto v0.59.0
-	golang.org/x/mod v0.43.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/mod v0.44.0
 	golang.org/x/sync v0.25.0
-	golang.org/x/sys v0.50.0
-	golang.org/x/term v0.48.0
-	golang.org/x/text v0.44.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.49.0
+	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.64.0
 )
 
@@ -25,7 +25,7 @@ require github.com/SherClockHolmes/webpush-go v1.4.0
 
 require (
 	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc // indirect
-	github.com/brianvoe/gofakeit/v7 v7.18.11
+	github.com/brianvoe/gofakeit/v7 v7.18.12
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.10.0 // indirect
