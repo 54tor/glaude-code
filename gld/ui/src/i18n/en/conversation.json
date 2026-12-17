@@ -119,6 +119,7 @@
       "guest": "Guest",
       "sendUncertain": "Send uncertain: may already have arrived",
       "resend": "Resend",
+      "reopenTimeout": "The session did not reopen in time. Your message was not sent.",
       "queueSuspended": "Queue paused (the previous turn failed or was stopped).",
       "sendNext": "Send the next one",
       "permissions": "Permissions granted to Claude",

@@ -14,9 +14,11 @@ import { ApiError } from "@/lib/apiError"
 import { setAuth } from "@/lib/auth"
 import { draftOf, setDraft } from "@/hooks/useDraft"
 import { setWaitIdle } from "@/hooks/useWaitIdle"
+import { reopenThenSend } from "@/lib/reopenThenSend"
 import { Composer } from "./Composer"
 
 const touchMock = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/reopenThenSend", () => ({ reopenThenSend: vi.fn() }))
 vi.mock("./actions", () => ({
   useActions: () => ({
     background: new Set(),
@@ -195,7 +197,6 @@ describe("Composer, file serveur", () => {
   })
 })
 
-const chatOk = () => new Response('{"done":true,"ok":true}\n', { status: 200 })
 function mountPlain(items: QItem[], onDone: () => void = () => {}) {
   vi.spyOn(api, "queue").mockResolvedValue({ items })
   return render(
@@ -214,67 +215,48 @@ function mountPlain(items: QItem[], onDone: () => void = () => {}) {
   )
 }
 
-describe("Composer claude -p, file serveur", () => {
-  beforeEach(() => setAuth({ state: "open", csrf: "" }))
-  afterEach(() => vi.unstubAllGlobals())
-  it("écrire dans une session fermée la rouvre une fois le message délivré", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => chatOk())
-    )
-    const open = vi.spyOn(api, "open").mockResolvedValue({} as never)
-    mountPlain([])
+describe("Composer session fermée, file serveur", () => {
+  const reopen = vi.mocked(reopenThenSend)
+  beforeEach(() => {
+    setAuth({ state: "open", csrf: "" })
+    reopen.mockReset()
+    reopen.mockResolvedValue(undefined)
+  })
+  const typeAndSend = async (message: string) => {
     const field = await screen.findByPlaceholderText(
       /Écrire à Claude|Write to Claude/i
     )
-    fireEvent.change(field, { target: { value: "salut" } })
+    fireEvent.change(field, { target: { value: message } })
     fireEvent.keyDown(field, { key: "Enter", ctrlKey: true })
+  }
+  it("écrire dans une session fermée la rouvre avant d'envoyer le message", async () => {
+    mountPlain([])
+    await typeAndSend("salut")
     await waitFor(() =>
-      expect(open).toHaveBeenCalledWith({ dir: "/d", id: "s1", args: "" })
+      expect(reopen).toHaveBeenCalledWith(
+        { dir: "/d", id: "s1", args: "" },
+        "salut"
+      )
     )
     await waitFor(() => expect(touchMock).toHaveBeenCalledWith("s1"))
   })
-  it("relit le transcript quand la connexion est coupée en cours de réponse", async () => {
-    const coupee = new ReadableStream({
-      start(controller) {
-        controller.error(new Error("réseau coupé"))
-      },
-    })
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(coupee, { status: 200 }))
-    )
-    const onDone = vi.fn()
-    mountPlain([], onDone)
-    const field = await screen.findByPlaceholderText(
-      /Écrire à Claude|Write to Claude/i
-    )
-    fireEvent.change(field, { target: { value: "salut" } })
-    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true })
-    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+  it("une réouverture qui échoue laisse le message dans le brouillon", async () => {
+    reopen.mockRejectedValue(new Error("pas rouverte"))
+    mountPlain([])
+    await typeAndSend("salut")
+    await waitFor(() => expect(draftOf("s1").text).toBe("salut"))
+    expect(touchMock).not.toHaveBeenCalled()
   })
   it("ne part pas tout seul après un tour : la file reste suspendue", async () => {
-    const localMock = vi.fn(async () => chatOk())
-    vi.stubGlobal("fetch", localMock)
     const rm = vi.spyOn(api, "queueRm")
     mountPlain([item({})])
-    const field = await screen.findByPlaceholderText(
-      /Écrire à Claude|Write to Claude/i
-    )
-    fireEvent.change(field, { target: { value: "salut" } })
-    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true })
-    const chats = () =>
-      localMock.mock.calls.filter((values) =>
-        String((values as unknown[])[0]).includes("/chat")
-      ).length
-    await waitFor(() => expect(chats()).toBe(1))
+    await typeAndSend("salut")
+    await waitFor(() => expect(reopen).toHaveBeenCalledTimes(1))
     await new Promise((callback) => setTimeout(callback, 50))
     expect(rm).not.toHaveBeenCalled()
-    expect(chats()).toBe(1)
+    expect(reopen).toHaveBeenCalledTimes(1)
   })
   it("« envoyer le suivant » : texte au brouillon d'abord, retiré, envoyé, brouillon rendu", async () => {
-    const localMock = vi.fn(async () => chatOk())
-    vi.stubGlobal("fetch", localMock)
     setDraft("s1", { text: "avant" })
     mountPlain([item({})])
     await screen.findByText("bonjour")
@@ -287,22 +269,13 @@ describe("Composer claude -p, file serveur", () => {
         name: i18n.t("conversation.composer.sendNext"),
       })
     )
-    await waitFor(() => expect(localMock).toHaveBeenCalled())
+    await waitFor(() => expect(reopen).toHaveBeenCalled())
     expect(seen).toBe("avant\nbonjour")
-    expect(
-      JSON.parse(
-        String(
-          (localMock.mock.calls[0] as unknown as [string, RequestInit])[1].body
-        )
-      ).prompt
-    ).toBe("bonjour")
+    expect(reopen.mock.calls[0][1]).toBe("bonjour")
     await waitFor(() => expect(draftOf("s1").text).toBe("avant"))
   })
   it("un envoi qui échoue laisse le texte dans le brouillon, sans le remettre en file", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 500 }))
-    )
+    reopen.mockRejectedValue(new Error("pas rouverte"))
     mountPlain([item({})])
     await screen.findByText("bonjour")
     vi.spyOn(api, "queueRm").mockResolvedValue(rmOk("bonjour"))

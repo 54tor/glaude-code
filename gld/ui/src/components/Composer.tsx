@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { usePending, refreshPending } from "@/hooks/usePending"
+import { reopenThenSend } from "@/lib/reopenThenSend"
 import { Trans, useTranslation } from "react-i18next"
 import { i18n } from "@/i18n"
 import { cn, copyText, isSend, keyHint } from "@/lib/utils"
@@ -359,8 +360,39 @@ export function Composer({
     const delivered = await submit(returnedText)
     if (delivered && draftOf(id).text === merged) setText(before)
   }
+  const reopenAndSend = async (prompt: string): Promise<boolean> => {
+    setTurn(() => ({ id, msgs: [{ r: "user", t: prompt }], running: true }))
+    onStart?.()
+    const openArgs = [
+      withChoice(args, choice),
+      mode && `--permission-mode=${mode}`,
+    ]
+      .filter(Boolean)
+      .join(" ")
+    try {
+      await reopenThenSend({ dir, id, args: openArgs }, prompt)
+    } catch (error) {
+      setTurn(
+        (previousTurn) =>
+          previousTurn && {
+            ...previousTurn,
+            running: false,
+            error: errMsg(error),
+          }
+      )
+      return false
+    }
+    setTurn(null)
+    actions.touch(id)
+    await onDone()
+    api.rename({ dir, id }, { auto: true, keep: true }).then(
+      () => onDone(),
+      () => {}
+    )
+    return true
+  }
   const submit = async (prompt: string): Promise<boolean> => {
-    const wasClosed = !live
+    if (!live) return reopenAndSend(prompt)
     setOwn(true)
     setTurn(() => ({ id, msgs: [{ r: "user", t: prompt }], running: true }))
     onStart?.()
@@ -434,12 +466,6 @@ export function Composer({
         () => onDone(),
         () => {}
       ) // échec (session ouverte, IA indisponible) : le titre par défaut reste
-    // Écrire dans une session fermée (tiède) la rouvre : elle repasse dans les sessions actives.
-    if (delivered && wasClosed)
-      api.open({ dir, id, args }).then(
-        () => actions.touch(id),
-        () => {}
-      )
     setTimeout(() => setOwn(false), OWN_TURN_GRACE_MS)
     return delivered
   }

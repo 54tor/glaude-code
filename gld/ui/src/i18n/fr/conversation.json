@@ -119,6 +119,7 @@
       "guest": "Invité",
       "sendUncertain": "Envoi incertain : peut-être déjà reçu",
       "resend": "Renvoyer",
+      "reopenTimeout": "La session ne s'est pas rouverte à temps. Votre message n'a pas été envoyé.",
       "queueSuspended": "File suspendue (le tour précédent a échoué ou a été arrêté).",
       "sendNext": "Envoyer le suivant",
       "permissions": "Autorisations accordées à Claude",
