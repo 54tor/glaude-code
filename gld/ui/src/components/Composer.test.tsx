@@ -67,7 +67,6 @@ function mount(items: QItem[], thinking = false, screenText = "") {
 beforeEach(() => {
   setDraft("s1", { text: "" })
   setWaitIdle("s1", false)
-  vi.spyOn(api, "sessionSlash").mockResolvedValue({ cost: 0 })
 })
 afterEach(() => {
   cleanup()

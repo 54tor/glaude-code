@@ -13,7 +13,6 @@ afterEach(() => {
 describe("SlashDialog", () => {
   it("affiche la sortie de /context en tableau Markdown", async () => {
     vi.spyOn(api, "sessionSlash").mockResolvedValue({
-      cost: 0,
       report: "| Category | Tokens |\n|---|---|\n| Messages | 77.5k |",
     })
     render(<SlashDialog dir="d" id="s1" name="context" onClose={() => {}} />)

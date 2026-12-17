@@ -364,7 +364,7 @@ export function Composer({
       )
       return false
     }
-    setTurn(null)
+    setTurn(() => null)
     actions.touch(id)
     await onDone()
     api.rename({ dir, id }, { auto: true, keep: true }).then(

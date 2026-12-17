@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-type SlashReport = { cost: number; report?: string; error?: string }
+type SlashReport = { report?: string; error?: string }
 
 // /cost, /usage, /context : sortie de `claude -p /nom` ; /cost y ajoute le coût cumulé des tours joués depuis gld + sortie de `claude -p /cost` (limites d'usage du compte avec un abonnement).
 // Montée seulement quand elle est ouverte (l'état repart à zéro à chaque ouverture). La lecture est asynchrone : la fenêtre s'ouvre tout de suite, la sortie de claude arrive après quelques secondes.

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api"
-import i18n from "@/i18n"
+import { i18n } from "@/i18n"
 
 const POLL_INTERVAL_MS = 500
 const REOPEN_TIMEOUT_MS = 30_000
