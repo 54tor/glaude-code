@@ -49,7 +49,7 @@ import { useMention } from "./Mention"
 import { Choose } from "./Choose"
 import { SlashDialog } from "./SlashDialog"
 import { api, type Msg, type QItem, type SlashReportName } from "@/lib/api"
-import { errMsg, qs, readResponse, seg, v1 } from "@/lib/apiError"
+import { errMsg } from "@/lib/apiError"
 import { useActions } from "./actions"
 import { AttachButton, ImageChips, useImages } from "@/hooks/useImages"
 import { Button } from "@/components/ui/button"
@@ -60,12 +60,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { readNdjson } from "@/lib/ndjson"
-import { authFetch, useCan } from "@/lib/auth"
+import { useCan } from "@/lib/auth"
 
 const MAX_MESSAGE_LENGTH = 32000
 const KEEP_FOCUS_WINDOW_MS = 8000
-const OWN_TURN_GRACE_MS = 30_000
 const LIVE_SEND_TIMEOUT_MS = 20_000
 const INTERRUPT_SETTLE_MS = 400
 const LIVE_MODE_POLL_MS = 3000
@@ -227,10 +225,9 @@ export type Turn = {
   msgs: Msg[]
   running: boolean
   error?: string
-  cost?: number
 }
 
-// Écrire dans la session depuis le navigateur : claude -p --resume, réponse relayée au fil de l'eau (NDJSON).
+// Écrire dans une session fermée depuis le navigateur : elle est rouverte dans tmux, puis le message y est collé (reopenThenSend).
 export function Composer({
   dir,
   id,
@@ -279,20 +276,15 @@ export function Composer({
   const [choice, setChoice] = useState(defaultChoice)
   const running = !!turn?.running
   const [reportOpen, setReportOpen] = useState<SlashReportName | null>(null)
-  // Cumul de la session : lu au montage, puis remplacé par celui que renvoie chaque fin de tour (ajustement pendant le rendu, pas dans un effet).
+  // Cumul de la session, lu au montage (ajustement pendant le rendu, pas dans un effet).
   const [sessionTotal, setSessionTotal] = useState({ id, cost: 0 })
   if (sessionTotal.id !== id) setSessionTotal({ id, cost: 0 })
-  else if (turn?.cost && turn.cost !== sessionTotal.cost)
-    setSessionTotal({ id, cost: turn.cost })
   useEffect(() => {
     api.sessionSlash(dir, id, "cost", false).then(
       (loaded) => setSessionTotal({ id, cost: loaded?.cost ?? 0 }),
       () => {}
     )
   }, [dir, id])
-  // Le claude -p lancé par gld pour ce tour apparaît lui-même comme « session ouverte » (claude agents) pendant qu'il répond, et
-  // jusqu'au prochain relevé : tant que le tour est le nôtre, on ne bascule pas vers l'envoi à une session ouverte dans un terminal.
-  const [own, setOwn] = useState(false)
   const pictures = useImages(id)
   // File d'attente : les messages écrits pendant que Claude répond partent l'un après l'autre à la fin du tour (sauf échec ou arrêt).
   // Brouillon et file vivent dans un magasin par session (useDraft) : fermer la fenêtre ne les perd pas, et l'envoi des messages
@@ -306,7 +298,6 @@ export function Composer({
       adding.current = false
     }
   }
-  const stopped = useRef(false) // arrêt demandé par l'utilisateur : le message était bien parti
   const send = async () => {
     const renameMatch = /^\/rename\s+(\S[\s\S]*)$/.exec(text.trim())
     if (renameMatch) {
@@ -360,7 +351,7 @@ export function Composer({
     const delivered = await submit(returnedText)
     if (delivered && draftOf(id).text === merged) setText(before)
   }
-  const reopenAndSend = async (prompt: string): Promise<boolean> => {
+  const submit = async (prompt: string): Promise<boolean> => {
     setTurn(() => ({ id, msgs: [{ r: "user", t: prompt }], running: true }))
     onStart?.()
     const openArgs = [
@@ -391,90 +382,7 @@ export function Composer({
     )
     return true
   }
-  const submit = async (prompt: string): Promise<boolean> => {
-    if (!live) return reopenAndSend(prompt)
-    setOwn(true)
-    setTurn(() => ({ id, msgs: [{ r: "user", t: prompt }], running: true }))
-    onStart?.()
-    const fail = (error: string) => {
-      setOwn(false)
-      setTurn(
-        (previousTurn) =>
-          previousTurn && { ...previousTurn, running: false, error }
-      )
-      return false
-    }
-    stopped.current = false
-    let failed = false
-    let response: Response
-    try {
-      response = await authFetch(
-        v1(`/sessions/${seg(id)}/chat${qs({ dir })}`),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt,
-            args: withChoice(args, choice),
-            mode,
-          }),
-        }
-      )
-      if (!response.ok) await readResponse(response)
-    } catch (error) {
-      return fail(errMsg(error))
-    }
-    if (!response.body) return fail(`HTTP ${response.status}`)
-    try {
-      for await (const event of readNdjson<{
-        msgs?: Msg[]
-        done?: boolean
-        ok?: boolean
-        error?: string
-        cost?: number
-        note?: string
-      }>(response.body)) {
-        if (event.note) toast.info(event.note)
-        const turnFailed = !!event.done && !event.ok
-        if (turnFailed) failed = true
-        setTurn(
-          (previousTurn) =>
-            previousTurn && {
-              ...previousTurn,
-              msgs: event.msgs
-                ? [...previousTurn.msgs, ...event.msgs]
-                : previousTurn.msgs,
-              running: event.done ? false : previousTurn.running,
-              error: turnFailed
-                ? event.error || i18n.t("conversation.composer.failed")
-                : previousTurn.error,
-              cost: event.cost ?? previousTurn.cost,
-            }
-        )
-      }
-    } catch (error) {
-      void onDone() // le transcript contient peut-être déjà la réponse : on la relit pour ne pas la laisser en double
-      return fail(error instanceof Error ? error.message : String(error)) // connexion coupée en cours de réponse
-    }
-    const delivered = !failed || stopped.current // échec de claude (pas un arrêt demandé) : on ne sait pas si le message est parti
-    setTurn(
-      (previousTurn) => previousTurn && { ...previousTurn, running: false }
-    )
-    await onDone() // le transcript est relu avant le tour suivant, qui efface sinon son propre affichage
-    if (delivered)
-      api.rename({ dir, id }, { auto: true, keep: true }).then(
-        () => onDone(),
-        () => {}
-      ) // échec (session ouverte, IA indisponible) : le titre par défaut reste
-    setTimeout(() => setOwn(false), OWN_TURN_GRACE_MS)
-    return delivered
-  }
-  const stop = () => {
-    stopped.current = true
-    void api.chatStop(id).catch(() => {})
-  }
-
-  if (live && !running && !own)
+  if (live && !running)
     return (
       <LiveSend
         id={id}
@@ -589,22 +497,18 @@ export function Composer({
             />
           )}
           <span className="ml-auto max-md:hidden" />
-          {running ? (
-            <Button size="sm" variant="outline" onClick={stop}>
-              <Square /> {t("conversation.composer.stop")}
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              onClick={send}
-              disabled={(!text.trim() && !pictures.images.length) || !exec}
-            >
-              <Send />{" "}
-              <span className="max-md:sr-only">
-                {t("conversation.composer.send")}
-              </span>
-            </Button>
-          )}
+          <Button
+            size="sm"
+            onClick={send}
+            disabled={
+              running || (!text.trim() && !pictures.images.length) || !exec
+            }
+          >
+            <Send />{" "}
+            <span className="max-md:sr-only">
+              {t("conversation.composer.send")}
+            </span>
+          </Button>
         </div>
       </div>
     </div>

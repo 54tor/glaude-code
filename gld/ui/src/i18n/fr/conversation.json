@@ -107,7 +107,6 @@
         "acceptEdits": "Accepter les modifications de fichiers",
         "auto": "Auto : Claude décide de ce qu'il peut faire"
       },
-      "failed": "Échec",
       "placeholderRunning": "Claude répond… ton message partira ensuite (Entrée : mettre en file)",
       "placeholder": "Écrire à Claude… (Entrée envoie, Maj+Entrée : saut de ligne)",
       "messageAria": "Message à Claude",
@@ -124,7 +123,6 @@
       "sendNext": "Envoyer le suivant",
       "permissions": "Autorisations accordées à Claude",
       "cost": "coût de la session : {{cost}} $",
-      "stop": "Arrêter",
       "send": "Envoyer",
       "backgroundOnly": "Tâche de fond, sans terminal : on ne peut pas lui écrire d'ici. Arrête-la (la conversation est conservée), puis reprends-la dans un terminal.",
       "noTmux": "Cette session tourne dans un terminal hors tmux (un processus <0>claude</0> la détient : c'est peut-être celle où tu es en train de travailler) : écris-y directement.",

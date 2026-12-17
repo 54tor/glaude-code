@@ -107,7 +107,6 @@
         "acceptEdits": "Accept file edits",
         "auto": "Auto: Claude decides what it may do"
       },
-      "failed": "Failed",
       "placeholderRunning": "Claude is replying… your message will go out afterwards (Enter: queue it)",
       "placeholder": "Write to Claude… (Enter sends, Shift+Enter: new line)",
       "messageAria": "Message to Claude",
@@ -124,7 +123,6 @@
       "sendNext": "Send the next one",
       "permissions": "Permissions granted to Claude",
       "cost": "session cost: ${{cost}}",
-      "stop": "Stop",
       "send": "Send",
       "backgroundOnly": "Background task with no terminal: nothing can be written to it from here. Stop it (the conversation is kept), then resume it in a terminal.",
       "noTmux": "This session runs in a terminal outside tmux (a <0>claude</0> process holds it: it may be the one you are working in): write there directly.",

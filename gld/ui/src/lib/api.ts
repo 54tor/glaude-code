@@ -1086,7 +1086,6 @@ export const api = {
     http.post<{ token: string; cols: number; rows: number }>("/terminal", {
       id,
     }),
-  chatStop: (id: string) => http.del<Said>(`/sessions/${seg(id)}/chat`),
   notesSave: (body: { key: string; text?: string; to?: string }) =>
     http.put<Said>("/notes", body),
   notesSentAdd: (body: { key: string; text: string; to: string }) =>
