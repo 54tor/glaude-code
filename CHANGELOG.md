@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.25.0] - 2026-12-17
+
 ### Corrigé
 - Sécurité : la chaîne Go passe à 1.26.12, qui corrige cinq vulnérabilités de la bibliothèque standard (net/http, httputil, mime/multipart) signalées par govulncheck.
 - Question à cases à cocher : quand le curseur est dans la saisie libre, les autres options et « Chat about this » sortent du champ par les flèches au lieu d'y taper leur chiffre, et la question ne reste plus bloquée.
@@ -987,7 +989,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.24.2...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/54tor/glaude-code/compare/v0.24.2...v0.25.0
 [0.24.2]: https://github.com/54tor/glaude-code/compare/v0.24.1...v0.24.2
 [0.24.1]: https://github.com/54tor/glaude-code/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/54tor/glaude-code/compare/v0.23.0...v0.24.0
