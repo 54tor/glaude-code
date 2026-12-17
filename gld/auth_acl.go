@@ -101,7 +101,7 @@ var routeRights = map[string]Right{
 	"GET /v1/config/permissions/suggestions": RightSessionsRead,
 
 	// Exécution.
-	"POST /v1/sessions/{id}/chat": RightExec, "DELETE /v1/sessions/{id}/chat": RightExec, "GET /v1/sessions/{id}/slash/{name}": RightExec, "POST /v1/sessions": RightExec,
+	"GET /v1/sessions/{id}/slash/{name}": RightExec, "POST /v1/sessions": RightExec,
 	"GET /v1/fs/tree": RightFsRead, "GET /v1/fs/entries/content": RightFsRead, "GET /v1/fs/entries/raw": RightFsRead, "GET /v1/fs/trash": RightFsRead,
 	"GET /v1/fs/index": RightFsRead, "POST /v1/fs/files": RightFsRead, "GET /v1/fs/watch": RightFsRead,
 	"PUT /v1/fs/entries/content": RightFsWrite, "POST /v1/fs/entries": RightFsWrite, "POST /v1/fs/entries/upload": RightFsWrite, "PATCH /v1/fs/entries": RightFsWrite, "DELETE /v1/fs/entries": RightFsWrite,
@@ -516,7 +516,7 @@ func rightsErr(gate *gateInfo, homeID string, isAllowed func(map[Right]bool) boo
 // Flux longs : le garde ne juge qu'à l'ouverture, une session révoquée ou un droit retiré doit aussi couper un flux déjà ouvert.
 var (
 	authWatchEvery = 5 * time.Second
-	watchedRoutes  = map[string]bool{"GET /v1/terminal/ws": true, "POST /v1/sessions/{id}/chat": true, "GET /v1/fs/watch": true}
+	watchedRoutes  = map[string]bool{"GET /v1/terminal/ws": true, "GET /v1/fs/watch": true}
 	errAuthRevoked = errors.New("auth: access revoked")
 )
 
@@ -550,19 +550,13 @@ func authWS(request *http.Request, right Right) error {
 }
 
 // withAuthWatch annule le contexte d'un flux long dès que authWS échoue : le WebSocket local se ferme (sa lecture suit ce
-// contexte), le proxy d'un home enfant coupe l'amont et le client, POST .../chat arrête le tour en cours.
+// contexte), le proxy d'un home enfant coupe l'amont et le client.
 func withAuthWatch(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
 		gate := gateFrom(request)
 		if gate == nil || gate.p == nil || !watchedRoutes[gate.pat] {
 			next.ServeHTTP(responseWriter, request)
 			return
-		}
-		// POST .../chat relayé à un enfant : la coupure ne lui parvient que comme un client parti, et un tour continue alors (onglet
-		// fermé). La passerelle lui demande donc l'arrêt explicitement, avec l'identifiant lu ici (l'enfant n'en lit pas plus).
-		var chatID, child string
-		if gate.pat == "POST /v1/sessions/{id}/chat" && homeFrom(request) != "" {
-			chatID, child = pathSeg(request, 2), homeFrom(request)
 		}
 		watchContext, cancel := context.WithCancelCause(request.Context())
 		defer cancel(nil)
@@ -578,9 +572,6 @@ func withAuthWatch(next http.Handler) http.Handler {
 					if authWS(request, gate.need) != nil {
 						journal("auth: flux %s coupé (session ou droit retiré)", gate.pat)
 						cancel(errAuthRevoked)
-						if chatID != "" {
-							stopChildChat(child, chatID)
-						}
 						return
 					}
 				}
@@ -589,43 +580,6 @@ func withAuthWatch(next http.Handler) http.Handler {
 		next.ServeHTTP(responseWriter, request)
 	})
 }
-
-// chatStopPath : l'identifiant vient d'un segment décodé (%2F possible) et la requête part avec l'autorité de la passerelle.
-func chatStopPath(chatID string) (string, bool) {
-	if !idRe.MatchString(chatID) {
-		return "", false
-	}
-	return "/v1/sessions/" + chatID + "/chat", true
-}
-
-// stopChildChat envoie DELETE /v1/sessions/{id}/chat à l'enfant du home, par son proxy (en-tête X-Gld-Child compris).
-func stopChildChat(home, chatID string) {
-	path, pathValid := chatStopPath(chatID)
-	if !pathValid {
-		journal("auth: arrêt du tour sur %s ignoré : identifiant invalide", home)
-		return
-	}
-	proxy, err := homeProxy(home)
-	if err != nil {
-		journal("auth: arrêt du tour %s sur %s : %v", chatID, home, err)
-		return
-	}
-	stopContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	stopRequest, _ := http.NewRequestWithContext(stopContext, "DELETE", path, nil) // #nosec G704 -- chemin construit par chatStopPath, appel interne via le proxy
-	discard := &discardWriter{h: http.Header{}}
-	proxy.ServeHTTP(discard, stopRequest)
-	journal("auth: arrêt du tour %s sur %s demandé : %d", chatID, home, discard.code)
-}
-
-type discardWriter struct {
-	h    http.Header
-	code int
-}
-
-func (writer *discardWriter) Header() http.Header            { return writer.h }
-func (writer *discardWriter) Write(data []byte) (int, error) { return len(data), nil }
-func (writer *discardWriter) WriteHeader(statusCode int)     { writer.code = statusCode }
 
 // callerHas : l'appelant a ce droit sur le home de la requête. Sans garde ni passerelle (mode ouvert ou jeton) tout est permis ;
 // un home enfant lit les droits que sa passerelle a posés dans rightsHeader (absent : mode ouvert côté passerelle).

@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,40 +29,6 @@ func TestLimitesHTTP(t *testing.T) {
 	// Le compte rendu de suppression est joint au message.
 	put(t, filepath.Join(cfg, "history.jsonl"), `{"sessionId":"`+id1+`"}`+"\n", old)
 	v1ok(t, handler, "DELETE", "/v1/sessions?item=-p:"+id1, "", "1 session supprimée\\n  history.jsonl   : 1 ligne(s)")
-
-	// Réponse du chat poussée au fil de l'eau.
-	put(t, filepath.Join(cfg, "projects", "-p", id2+".jsonl"), `{"cwd":"`+filepath.Join(cfg, "..", "p")+`"}`+"\n", old)
-	t.Setenv("FAKE_CHAT", `{"type":"result","subtype":"success"}`)
-	request := httptest.NewRequest("POST", "/v1/sessions/"+id2+"/chat?dir=-p", strings.NewReader(`{"prompt":"x"}`))
-	request.Host = testHost
-	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, request)
-	if !recorder.Flushed || !strings.Contains(recorder.Body.String(), `"done":true`) {
-		t.Fatalf("chat non poussé : %v %s", recorder.Flushed, recorder.Body)
-	}
-}
-
-func TestArretSansSignal(t *testing.T) {
-	handler, _, _ := web(t)
-	// Un processus qui ignore l'interruption n'est pas tué pour autant : « Arrêter » demande, ne force pas.
-	cmd := exec.Command("/bin/sh", "-c", `trap "" INT; /bin/sleep 30`)
-	if err := cmd.Start(); err != nil {
-		t.Skip(err)
-	}
-	defer cmd.Process.Kill()
-	chatMu.Lock()
-	chatRun[id1] = cmd
-	chatMu.Unlock()
-	defer func() { chatMu.Lock(); delete(chatRun, id1); chatMu.Unlock() }()
-	time.Sleep(100 * time.Millisecond) // le temps que trap soit posé
-	v1ok(t, handler, "DELETE", "/v1/sessions/"+id1+"/chat", "", "Arrêt demandé")
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	select {
-	case <-done:
-		t.Fatal("processus tué au lieu d'être interrompu")
-	case <-time.After(300 * time.Millisecond):
-	}
 }
 
 func TestMainServeur(t *testing.T) {

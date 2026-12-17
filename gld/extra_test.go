@@ -385,33 +385,6 @@ func TestResumePrompt(t *testing.T) {
 	}
 }
 
-func TestChat(t *testing.T) {
-	values := chatArgs([]string{"--model", "x"}, id1, "acceptEdits", "--pas-une-option")
-	if strings.Join(values, " ") != "--model x -p --resume "+id1+" --output-format stream-json --verbose --permission-mode acceptEdits -- --pas-une-option" {
-		t.Fatal(values)
-	}
-	if _, _, err := claudeFlags("--ok; touch y"); err == nil {
-		t.Fatal("option shell acceptée")
-	}
-	// Seules les options sans effet sur les permissions passent au chat.
-	kept, ignored, _ := claudeFlags("--model=opus --dangerously-skip-permissions --permission-mode=bypassPermissions --add-dir=/x --effort=high")
-	if strings.Join(kept, " ") != "--model=opus --effort=high" || len(ignored) != 3 {
-		t.Fatal(kept, ignored)
-	}
-	out := `{"type":"system","subtype":"init"}
-{"type":"assistant","message":{"content":[{"type":"text","text":"Bonjour"},{"type":"tool_use","name":"Bash","input":{"command":"ls"}}]}}
-{"type":"user","message":{"content":[{"type":"tool_result","content":"a.txt"}]}}
-{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.01,"result":"Bonjour"}
-`
-	var evs []chatEvent
-	if !relay(strings.NewReader(out), func(localChatEvent chatEvent) { evs = append(evs, localChatEvent) }) {
-		t.Fatal("résultat non vu")
-	}
-	if len(evs) != 3 || evs[0].Msgs[0].T != "Bonjour" || evs[0].Msgs[1].R != "tool" || !strings.Contains(evs[1].Msgs[0].T, "a.txt") || !evs[2].Done || !evs[2].OK {
-		t.Fatalf("%+v", evs)
-	}
-}
-
 func TestMigrateData(t *testing.T) {
 	cfg := t.TempDir()
 	use(cfg)
@@ -604,16 +577,5 @@ func TestReaderContainsTrouveUneOccurrenceACheval(t *testing.T) {
 	}
 	if readerContains(bytes.NewReader(bytes.Repeat([]byte("x"), 3*tailleDUnBloc)), aiguille) {
 		t.Fatal("occurrence inventée")
-	}
-}
-
-// Une option permise sans « =valeur » placée avant « -p » ferait lire « -p » comme sa valeur : elle est ignorée, pas transmise.
-func TestClaudeFlagsIgnoreUneOptionPermiseSansValeur(t *testing.T) {
-	optionsGardees, optionsIgnorees, flagErr := claudeFlags("--effort")
-	if flagErr != nil {
-		t.Fatal(flagErr)
-	}
-	if len(optionsGardees) != 0 || len(optionsIgnorees) != 1 {
-		t.Fatalf("gardées %v, ignorées %v", optionsGardees, optionsIgnorees)
 	}
 }

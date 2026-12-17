@@ -11,7 +11,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -28,13 +27,10 @@ var (
 
 const testHost = "gld.test"
 
-// Faux claude : `agents --json` renvoie $FAKE_AGENTS ; un chat (stream-json) renvoie $FAKE_CHAT et $FAKE_ERR,
-// code $FAKE_RC ; sinon (brouillon, --output-format json) $FAKE_DRAFT, ou la 1re ligne de stdin si FAKE_DRAFT=stdin.
+// Faux claude : `agents --json` renvoie $FAKE_AGENTS ; sinon (brouillon, --output-format json) $FAKE_DRAFT, ou la 1re ligne de stdin
+// si FAKE_DRAFT=stdin.
 const fakeClaude = `#!/bin/sh
 case "$1" in agents) printf '%s\n' "$FAKE_AGENTS"; exit 0;; esac
-for a; do
-	if [ "$a" = stream-json ]; then printf '%s\n' "$FAKE_CHAT"; printf '%s' "$FAKE_ERR" >&2; exit ${FAKE_RC:-0}; fi
-done
 if [ "$FAKE_DRAFT" = stdin ]; then IFS= read -r l; printf '{"result":"%s"}\n' "$l"; exit 0; fi
 printf '%s\n' "$FAKE_DRAFT"
 `
@@ -312,77 +308,6 @@ func TestHTTPLancements(t *testing.T) {
 	}
 	v1err(t, handler, "POST", "/v1/memory/merges", `{`+keys+`,"launch":true,"args":"a;b"}`, 400, "option refusée")
 	v1ok(t, handler, "POST", "/v1/memory/merges", `{`+keys+`,"launch":true,"args":"--model=haiku"}`, "matin --args --model=haiku --prompt")
-}
-
-func TestHTTPChat(t *testing.T) {
-	handler, cfg, _ := web(t)
-	put(t, filepath.Join(cfg, "projects", "-q", id2+".jsonl"), `{"cwd":"/nexiste/pas"}`+"\n", old)
-	for _, values := range [][3]string{
-		{id1, "{", "requête invalide"},
-		{id1, `{"prompt":"x","args":"a;b"}`, "option refusée"},
-		{id1, `{"prompt":" "}`, "message vide"},
-		{id1, `{"prompt":"x","mode":"bypassPermissions"}`, "mode d'autorisation inconnu"},
-	} {
-		v1err(t, handler, "POST", "/v1/sessions/"+values[0]+"/chat?dir=-p", values[1], 400, values[2])
-	}
-	v1err(t, handler, "POST", "/v1/sessions/"+id2+"/chat?dir=-q", `{"prompt":"x"}`, 404, "introuvable")
-	v1err(t, handler, "POST", "/v1/sessions/"+id3+"/chat?dir=-p", `{"prompt":"x"}`, 404, "session invalide")
-	v1err(t, handler, "POST", "/v1/sessions/..%2Fx/chat?dir=-p", `{"prompt":"x"}`, 400, "id invalide")
-	agents(t, id1)
-	v1err(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"x"}`, 400, "déjà ouverte")
-	t.Setenv("FAKE_AGENTS", "[]")
-
-	// Réponse relayée ; option non permise au chat signalée.
-	t.Setenv("FAKE_CHAT", `{"type":"assistant","message":{"content":[{"type":"text","text":"Bonjour"}]}}`+"\n"+`{"type":"result","subtype":"success","total_cost_usd":0.5}`)
-	code, _, raw := call(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"salut","args":"--model=opus --add-dir=/x","mode":"plan"}`)
-	if code != 200 || strings.Count(raw, "\n") != 3 || !strings.Contains(raw, `"note":"Options de Réglages non transmises au chat : --add-dir=/x`) ||
-		!strings.Contains(raw, `"t":"Bonjour"`) || !strings.Contains(raw, `"done":true,"ok":true,"cost":0.5`) {
-		t.Fatalf("chat : %d %s", code, raw)
-	}
-	// Échec sans résultat : l'erreur de claude, sinon celle du processus.
-	t.Setenv("FAKE_CHAT", "")
-	t.Setenv("FAKE_ERR", "option inconnue")
-	t.Setenv("FAKE_RC", "1")
-	if _, _, raw := call(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"salut"}`); raw != `{"done":true,"error":"option inconnue"}`+"\n" {
-		t.Fatalf("chat en échec : %s", raw)
-	}
-	t.Setenv("FAKE_ERR", "")
-	if _, _, raw := call(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"salut"}`); !strings.Contains(raw, `"error":"exit status 1"`) {
-		t.Fatalf("chat en échec muet : %s", raw)
-	}
-	// Résultat en erreur.
-	t.Setenv("FAKE_RC", "0")
-	t.Setenv("FAKE_CHAT", `{"type":"result","subtype":"error_max_turns","is_error":true,"result":"trop de tours"}`)
-	if _, _, raw := call(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"salut"}`); !strings.Contains(raw, `"error":"error_max_turns trop de tours"`) {
-		t.Fatalf("résultat en erreur : %s", raw)
-	}
-	// Un résultat qui n'est ni en erreur ni un succès (sous-type inconnu) n'est pas présenté comme réussi.
-	t.Setenv("FAKE_CHAT", `{"type":"result","subtype":"error_during_execution","is_error":false}`)
-	if _, _, raw := call(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"salut"}`); strings.Contains(raw, `"ok":true`) || !strings.Contains(raw, `"error":"error_during_execution"`) {
-		t.Fatalf("résultat ambigu présenté comme réussi : %s", raw)
-	}
-
-	// Un seul tour à la fois par session ; arrêt.
-	v1err(t, handler, "DELETE", "/v1/sessions/"+id1+"/chat", "", 404, "rien en cours")
-	sleep, err := exec.LookPath("/bin/sleep")
-	if err != nil {
-		t.Skip("pas de /bin/sleep")
-	}
-	cmd := exec.Command(sleep, "30")
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	chatMu.Lock()
-	chatRun[id1] = cmd
-	chatMu.Unlock()
-	defer func() { chatMu.Lock(); delete(chatRun, id1); chatMu.Unlock() }()
-	if code, _, _ := call(t, handler, "POST", "/v1/sessions/"+id1+"/chat?dir=-p", `{"prompt":"x"}`); code != 409 {
-		t.Fatal("deuxième tour simultané :", code)
-	}
-	v1ok(t, handler, "DELETE", "/v1/sessions/"+id1+"/chat", "", "Arrêt demandé")
-	if cmd.Wait() == nil {
-		t.Fatal("le processus devait être interrompu")
-	}
 }
 
 func TestHTTPSnippets(t *testing.T) {
@@ -680,16 +605,6 @@ func TestDossiersEnregistres(t *testing.T) {
 	_, lookup, _ = call(t, handler, "GET", "/v1/state", "")
 	if values, _ := lookup["dirs"].([]any); len(values) != 0 {
 		t.Fatalf("retrait sans effet : %v", lookup["dirs"])
-	}
-}
-
-func TestRelayUpstreamLimit(t *testing.T) {
-	in := `{"type":"system","subtype":"api_retry","attempt":2,"max_retries":10,"retry_delay_ms":1500,"error_status":429}` + "\n" +
-		`{"type":"result","subtype":"success","is_error":true,"result":"API Error: 529 Overloaded"}` + "\n"
-	var evs []chatEvent
-	relay(strings.NewReader(in), func(localChatEvent chatEvent) { evs = append(evs, localChatEvent) })
-	if len(evs) != 2 || !strings.Contains(evs[0].Note, "429") || !strings.Contains(evs[0].Note, "2/10") || !strings.Contains(evs[1].Error, "529") || evs[1].OK {
-		t.Fatalf("%+v", evs)
 	}
 }
 

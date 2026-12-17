@@ -588,15 +588,10 @@ func routesSessions(mux *http.ServeMux) {
 		if err == nil && liveIDs[sessionID] {
 			err = terr("srv.rewind.sessionOuverte")
 		}
-		chatMu.Lock()
-		if err == nil && chatRun[sessionID] != nil {
-			err = terr("srv.chat.claudeRepondDejaDans")
-		}
 		var removedCount int
 		if err == nil {
 			removedCount, err = rewind(transcriptPath, after)
 		}
-		chatMu.Unlock()
 		journal("conv-rewind %s @%d : %d message(s), %v", sessionID, after, removedCount, errOr(err))
 		if err != nil {
 			writeErr(responseWriter, http.StatusConflict, "conflict", err.Error())

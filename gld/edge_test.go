@@ -45,12 +45,6 @@ func TestEnvEtTexte(t *testing.T) {
 	if flat([]byte(`[{"text":"a"},{"text":"b"}]`)) != "a\nb" || flat([]byte(`"s"`)) != "s" {
 		t.Fatal("flat")
 	}
-	// Une ligne sans message lisible n'émet rien.
-	var localCount int
-	relay(strings.NewReader(`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"x"}]}}`+"\n"), func(chatEvent) { localCount++ })
-	if localCount != 0 {
-		t.Fatal("événement vide émis")
-	}
 	// Extrait : 60 caractères avant, 100 après la longueur cherchée, marqués « … » s'ils sont coupés.
 	_, text := snippet(strings.Repeat("x", 100)+"cible"+strings.Repeat("y", 200), "cible")
 	if text != "…"+strings.Repeat("x", 60)+"cible"+strings.Repeat("y", 100)+"…" {
@@ -74,13 +68,5 @@ func TestMemeDossier(t *testing.T) {
 	put(t, autre, "g", old)
 	if !globalClaude(ailleurs) || globalClaude(autre) || globalClaude(filepath.Join(cfg, "absent", "CLAUDE.md")) {
 		t.Fatal("globalClaude")
-	}
-}
-
-func TestRelayInformationalWarning(t *testing.T) {
-	var evs []chatEvent
-	relay(strings.NewReader(`{"type":"system","subtype":"informational","level":"warning","content":"safeguards flagged this session"}`+"\n"+`{"type":"system","subtype":"informational","level":"info","content":"x"}`+"\n"), func(localChatEvent chatEvent) { evs = append(evs, localChatEvent) })
-	if len(evs) != 1 || evs[0].Note != "safeguards flagged this session" {
-		t.Fatalf("evs = %+v", evs)
 	}
 }

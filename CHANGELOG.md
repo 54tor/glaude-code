@@ -13,6 +13,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Écrire dans une session tiède (fermée) ne donne plus d'erreur réseau : la session est d'abord rouverte et jointe dans tmux, puis le message y est envoyé comme dans une session ouverte, au lieu d'un `claude -p` en flux rouvert après coup.
 - Interface : le bouton « Arrêter » et le flux de réponse d'une session fermée disparaissent, puisque le message passe désormais par la session rouverte dans tmux.
 
+### Supprimé
+- API : `POST` et `DELETE /v1/sessions/{id}/chat` (tour `claude -p` en flux) disparaissent, avec la coupure du tour à la révocation d'une session. Écrire dans une session fermée la rouvre dans tmux et passe par `POST /v1/sessions/{id}/messages`.
+
 ## [0.24.2] - 2026-12-09
 
 ### Corrigé

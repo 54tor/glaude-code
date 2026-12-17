@@ -47,26 +47,6 @@ func sessionCost(id string) float64 {
 	return costs[id]
 }
 
-// addSessionCost ajoute le coût d'un tour et renvoie le cumul. Un index illisible n'est jamais écrasé : le coût du tour est alors renvoyé seul.
-func addSessionCost(id string, turnCost float64) float64 {
-	sessionCostMu.Lock()
-	defer sessionCostMu.Unlock()
-	costs, err := loadSessionCosts()
-	if err != nil {
-		journal("session-cost %s : %v", id, err)
-		return turnCost
-	}
-	costs[id] += turnCost
-	content, err := json.Marshal(costs)
-	if err == nil {
-		err = rWriteAtomic(cfgDir(), sessionCostPath(), content, 0o600)
-	}
-	if err != nil {
-		journal("session-cost %s : écriture impossible : %v", id, err)
-	}
-	return costs[id]
-}
-
 // slashReports : commandes de Claude Code lisibles hors terminal (`claude -p /nom`, local, sans tour). /context décrit la session reprise ;
 // /cost et /usage décrivent le compte (avec un abonnement : les limites d'usage). /status n'existe pas en mode -p.
 var slashReports = map[string]bool{"cost": true, "usage": true, "context": true}

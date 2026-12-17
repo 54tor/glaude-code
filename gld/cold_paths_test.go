@@ -195,19 +195,6 @@ func TestPeekErr(t *testing.T) {
 	}
 }
 
-func TestDiscardWriter(t *testing.T) {
-	writer := &discardWriter{h: http.Header{}}
-	writer.WriteHeader(http.StatusAccepted)
-	written, err := writer.Write([]byte("corps ignoré"))
-	if err != nil || written != len("corps ignoré") || writer.code != http.StatusAccepted {
-		t.Fatalf("Write = %d %v, code %d", written, err, writer.code)
-	}
-	writer.Header().Set("X", "1")
-	if writer.Header().Get("X") != "1" {
-		t.Fatal("Header")
-	}
-}
-
 func TestTamperErr(t *testing.T) {
 	tampered := &tamperErr{uid: 7, table: "passkeys"}
 	if tampered.Error() != errTamper.Error() || !errors.Is(tampered, errTamper) {

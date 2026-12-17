@@ -285,7 +285,7 @@ func TestGateRightsMatrix(t *testing.T) {
 	}{
 		{&localGateUser, "GET", "/v1/memory/files", true, 200},
 		{&localGateUser, "PUT", "/v1/memory/files/x", false, 403},
-		{&localGateUser, "POST", "/v1/sessions/x/chat", false, 403},
+		{&localGateUser, "POST", "/v1/sessions", false, 403},
 		{&localGateUser, "PUT", "/v1/homes", false, 403},
 		{&anotherGateUser, "GET", "/v1/account", true, 200},
 		{&anotherGateUser, "GET", "/v1/sessions/x/conversation", false, 403},
@@ -415,7 +415,7 @@ func TestGateTamperedRights(t *testing.T) {
 	if recorder.Code != 403 || reached(recorder) || !strings.Contains(recorder.Body.String(), L("srv.auth.tamper")) {
 		t.Fatalf("ligne altérée : %d %s", recorder.Code, recorder.Body)
 	}
-	if recorder := gateRig.do("POST", "/v1/sessions/x/chat", &gateUser, "", "{}"); recorder.Code != 403 {
+	if recorder := gateRig.do("POST", "/v1/sessions", &gateUser, "", "{}"); recorder.Code != 403 {
 		t.Fatalf("droit ajouté par SQL accepté : %d", recorder.Code)
 	}
 }
@@ -779,16 +779,10 @@ func TestSetRightsWriteNeedsRead(t *testing.T) {
 	}
 }
 
-func TestChatStopPathRejectsTraversal(t *testing.T) {
-	if path, ok := chatStopPath("0123abcd-0123-4abc-8def-0123456789ab"); !ok || path != "/v1/sessions/0123abcd-0123-4abc-8def-0123456789ab/chat" {
-		t.Fatalf("valid id refused: %q %v", path, ok)
-	}
-	request := httptest.NewRequest("POST", "/v1/sessions/..%2F..%2Fv1%2Ffs%2Fentries%3Fdir%3DX%26item%3Dy/chat", nil)
-	id := pathSeg(request, 2)
-	if id == "" {
-		t.Fatal("pathSeg did not decode the segment")
-	}
-	if path, ok := chatStopPath(id); ok {
-		t.Fatalf("malicious id accepted: %q", path)
+func TestPathSegDecodesEncodedSlash(t *testing.T) {
+	request := httptest.NewRequest("GET", "/v1/fs/trash/..%2F..%2Fx", nil)
+	valeurAttendue := "../../x"
+	if valeurObtenue := pathSeg(request, 3); valeurObtenue != valeurAttendue {
+		t.Fatalf("valeurAttendue %q, valeurObtenue %q", valeurAttendue, valeurObtenue)
 	}
 }

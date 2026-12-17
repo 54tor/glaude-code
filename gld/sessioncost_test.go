@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -9,15 +10,14 @@ import (
 	"testing"
 )
 
-func TestAddSessionCostAccumulatesPerSession(t *testing.T) {
-	old := root
-	root = filepath.Join(t.TempDir(), "projects")
-	t.Cleanup(func() { root = old })
-	addSessionCost("a", 0.25)
-	valeurObtenue := addSessionCost("a", 0.5)
-	addSessionCost("b", 1)
-	if valeurObtenue != 0.75 || sessionCost("a") != 0.75 || sessionCost("b") != 1 {
-		t.Fatalf("valeurAttendue 0.75/1, valeurObtenue %v/%v/%v", valeurObtenue, sessionCost("a"), sessionCost("b"))
+func seedSessionCost(t *testing.T, id string, cost float64) {
+	t.Helper()
+	content, err := json.Marshal(map[string]float64{id: cost})
+	if err == nil {
+		err = rWriteAtomic(cfgDir(), sessionCostPath(), content, 0o600)
+	}
+	if err != nil {
+		t.Fatalf("écriture du coût : %v", err)
 	}
 }
 
@@ -28,7 +28,7 @@ func TestSessionCostHandlerSkipsReportOnDemand(t *testing.T) {
 	called := false
 	slashReport = func(context.Context, string, string, string) (string, error) { called = true; return "limites", nil }
 	t.Cleanup(func() { root = old; slashReport = oldReport })
-	addSessionCost("11111111-2222-3333-4444-555555555555", 2)
+	seedSessionCost(t, "11111111-2222-3333-4444-555555555555", 2)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/sessions/{id}/slash/{name}", sessionSlashHandler)
 	recorder := httptest.NewRecorder()

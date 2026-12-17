@@ -109,9 +109,7 @@ Le cookie `gld_token` et `?token=` ne servent plus au navigateur. Le jeton ne va
 
 ### Coupure des flux longs
 
-Un tour de `/v1/sessions/{id}/chat` tourne dans son propre groupe de processus (Unix) : son délai (30 min), « Arrêter », une session révoquée ou un droit retiré arrêtent claude **et** tout ce qu'il a lancé (commandes Bash, y compris en tâche de fond, serveurs MCP). Une tâche de fond qui doit survivre au tour se lance depuis le terminal, pas depuis le chat.
-
-Le terminal web et `/v1/sessions/{id}/chat` sont revérifiés pendant leur durée : session expirée, révoquée, compte désactivé ou droit retiré coupent le flux, et un tour de chat en cours est arrêté. Seul le terminal web **local** est contrôlé à chaque message reçu ; `/v1/sessions/{id}/chat` local et les flux relayés vers un home enfant (terminal, chat) le sont toutes les 5 s : un utilisateur révoqué peut encore agir jusqu'à environ 5 s.
+Le terminal web et `/v1/fs/watch` sont revérifiés pendant leur durée : session expirée, révoquée, compte désactivé ou droit retiré coupent le flux. Seul le terminal web **local** est contrôlé à chaque message reçu ; `/v1/fs/watch` local et les flux relayés vers un home enfant le sont toutes les 5 s : un utilisateur révoqué peut encore agir jusqu'à environ 5 s.
 
 ## Anti essais répétés
 
@@ -246,7 +244,7 @@ Non testé en réel : onglets tmux, envoi de touches et terminal web sous un aut
 - Une base créée par un état intermédiaire de développement du schéma 7 est refusée et doit être recréée ; les bases des schémas 5 et 6 se mettent à niveau seules.
 - `GET /v1/auth/me` et l'enrôlement répondent 500 (et non 403) sur un compte altéré.
 - Clé maîtresse en fichier (`auth.key`) : protégée seulement par les droits du dossier.
-- `/v1/sessions/{id}/chat` local, terminal et chat relayés vers un home enfant : revérification toutes les 5 s (seul le terminal local est contrôlé par message). `/v1/sessions/{id}/chat` vers un enfant est coupé par la passerelle puis arrêté par un appel `/v1/sessions/{id}/chat` à l'enfant ; le garde ne relit pas un corps de plus de 64 Kio (413).
+- Terminal, `/v1/fs/watch` et flux relayés vers un home enfant : revérification toutes les 5 s (seul le terminal local est contrôlé par message) ; le garde ne relit pas un corps de plus de 64 Kio (413).
 - Fenêtre de 2 s après la création du premier compte pendant laquelle le serveur reste ouvert.
 - Enrôlement au premier login protégé par le seul mot de passe ; aucun changement de mot de passe forcé ; aucune route de rétrogradation d'administrateur.
 - `GLD_RUN_AS` : les écritures et lectures de la passerelle ne suivent plus un lien posé par le compte cible hors du dossier de confiance ; restent les dossiers parents d'un projet et quelques `Stat` (détail dans [auth-followup-openroot.md](auth-followup-openroot.md)). Le mode reste expérimental.

@@ -106,19 +106,6 @@ func TestImagesDesConversations(t *testing.T) {
 	}
 }
 
-func TestChatImageDossier(t *testing.T) {
-	use(t.TempDir())
-	img := filepath.Join(imagesDir(), "x.png")
-	values := chatArgs(nil, id1, "", "décris @"+img)
-	index := slices.Index(values, "--add-dir")
-	if index < 0 || values[index+1] != imagesDir() || slices.Index(values, "--") < index {
-		t.Fatalf("dossier non ajouté avant « -- » : %v", values)
-	}
-	if slices.Contains(chatArgs(nil, id1, "", "sans image"), "--add-dir") {
-		t.Fatal("dossier ajouté sans image")
-	}
-}
-
 func getRaw(handler http.Handler, path string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest("GET", path, nil)
 	request.Host = testHost
