@@ -119,11 +119,10 @@ func pendingQueue(path string) []Queued {
 	pqSeen[path] = queueState
 	visible := []Queued{}
 	for _, queued := range queueState.q {
-		text := strings.TrimSpace(queued.T)
-		isTaskNotification := strings.HasPrefix(text, "<task-notification") // les notifications de tâche ne sont pas des messages
-		if text == "" || isTaskNotification {
+		if isHiddenQueued(queued.T) {
 			continue
 		}
+		text := strings.TrimSpace(queued.T)
 		// Un message balisé (agent, session) garde sa balise de fermeture : l'UI en fait une carte. Plafond large : relevé toutes les 2 s.
 		if serviceMsg.MatchString(text) {
 			text = cut(text, serviceMessageMaxLength)
@@ -137,6 +136,23 @@ func pendingQueue(path string) []Queued {
 
 // serviceMsg : messages de service d'agents (balises connues du transcript), à ne pas confondre avec un prompt qui commencerait par « < ».
 var serviceMsg = regexp.MustCompile(`^<(?:agent-message|cross-session-message|teammate-message)[\s>]`)
+
+// isHiddenQueued : les notifications de tâche et les enqueue sans contenu ne sont pas des messages à afficher.
+func isHiddenQueued(content string) bool {
+	text := strings.TrimSpace(content)
+	return text == "" || strings.HasPrefix(text, "<task-notification")
+}
+
+// oldestVisibleIndex : un dequeue prend d'abord le plus ancien message affichable. Une notification enqueue sans dequeue propre
+// restait en tête de file, absorbait le dequeue suivant et laissait le vrai message affiché à jamais.
+func oldestVisibleIndex(queue []Queued) int {
+	for queueIndex, queued := range queue {
+		if !isHiddenQueued(queued.T) {
+			return queueIndex
+		}
+	}
+	return 0
+}
 
 func parseTs(timestamp string) time.Time {
 	parsed, _ := time.Parse(time.RFC3339Nano, timestamp)
@@ -169,7 +185,8 @@ func applyQueueOp(queue []Queued, transcriptLine []byte) []Queued {
 			if isImmediatePickup {
 				return queue[:queueLength-1]
 			}
-			queue = queue[1:]
+			pickedIndex := oldestVisibleIndex(queue)
+			queue = append(queue[:pickedIndex], queue[pickedIndex+1:]...)
 		}
 	case "remove":
 		// Claude Code 2.1.339 enqueue un message d'agent sans contenu et ne donne le texte que dans le remove : à défaut de texte

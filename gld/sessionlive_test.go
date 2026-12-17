@@ -217,3 +217,24 @@ func TestPendingQueueRemoveOfContentlessEnqueue(t *testing.T) {
 		t.Fatalf("file = %+v, veut seulement B (le remove doit retirer l'enqueue sans contenu)", queueds)
 	}
 }
+
+// Une notification de tâche jamais dépilée et un enqueue vide plus tard : le dequeue du vrai message ne doit pas retirer le résidu masqué.
+func TestPendingQueueDequeueSkipsHiddenResidue(t *testing.T) {
+	var queueds []Queued
+	for _, line := range []string{
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-17T03:54:27.279Z","content":"<task-notification>\n<task-id>b</task-id>"}`,
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-17T05:28:20.642Z"}`,
+		`{"type":"queue-operation","operation":"dequeue","timestamp":"2026-12-17T05:28:56.364Z"}`,
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-17T07:59:58.794Z","content":"x265 ?"}`,
+		`{"type":"queue-operation","operation":"dequeue","timestamp":"2026-12-17T08:00:03.483Z"}`,
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-17T08:18:16.795Z","content":"terminé ?"}`,
+		`{"type":"queue-operation","operation":"dequeue","timestamp":"2026-12-17T08:18:18.975Z"}`,
+	} {
+		queueds = applyQueueOp(queueds, []byte(line))
+	}
+	for _, queued := range queueds {
+		if !isHiddenQueued(queued.T) {
+			t.Fatalf("message pris resté affiché : %+v", queued)
+		}
+	}
+}
