@@ -957,14 +957,9 @@ export const api = {
     ),
   sessionSend: (id: string, text: string, timeoutMs?: number) =>
     http.post<Said>(`/sessions/${seg(id)}/messages`, { text }, timeoutMs),
-  sessionSlash: (
-    dir: string,
-    id: string,
-    name: SlashReportName,
-    withReport = true
-  ) =>
-    http.get<{ cost: number; report?: string; error?: string }>(
-      `/sessions/${seg(id)}/slash/${name}${qs({ dir, report: withReport ? undefined : "0" })}`
+  sessionSlash: (dir: string, id: string, name: SlashReportName) =>
+    http.get<{ report?: string; error?: string }>(
+      `/sessions/${seg(id)}/slash/${name}${qs({ dir })}`
     ),
   sessionKey: (id: string, key: string) =>
     http.post<Said>(`/sessions/${seg(id)}/keystrokes`, { key }),

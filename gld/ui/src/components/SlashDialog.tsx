@@ -49,11 +49,7 @@ export function SlashDialog({
           <DialogDescription>
             {!report
               ? t("conversation.cost.loading")
-              : name === "cost"
-                ? t("conversation.cost.session", {
-                    cost: report.cost.toFixed(2),
-                  })
-                : t(`conversation.slash.${name}.hint`)}
+              : t(`conversation.slash.${name}.hint`)}
           </DialogDescription>
         </DialogHeader>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}

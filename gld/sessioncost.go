@@ -3,49 +3,17 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 )
 
 const (
-	sessionCostFile   = "session-costs.json"
 	costReportTimeout = 40 * time.Second
 	costReportMaxLen  = 8000
 )
-
-var sessionCostMu sync.Mutex
-
-func sessionCostPath() string { return filepath.Join(cfgDir(), sessionCostFile) }
-
-func loadSessionCosts() (map[string]float64, error) {
-	content, err := readTrusted(sessionCostPath())
-	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]float64{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	costs := map[string]float64{}
-	if json.Unmarshal(content, &costs) != nil {
-		return nil, terr("srv.sessioncost.indexIllisible")
-	}
-	return costs, nil
-}
-
-// sessionCost : coût cumulé des tours joués depuis gld (le coût rapporté par `claude -p` ne vaut que pour un tour).
-func sessionCost(id string) float64 {
-	sessionCostMu.Lock()
-	defer sessionCostMu.Unlock()
-	costs, _ := loadSessionCosts()
-	return costs[id]
-}
 
 // slashReports : commandes de Claude Code lisibles hors terminal (`claude -p /nom`, local, sans tour). /context décrit la session reprise ;
 // /cost et /usage décrivent le compte (avec un abonnement : les limites d'usage). /status n'existe pas en mode -p.
@@ -90,19 +58,16 @@ func sessionSlashHandler(responseWriter http.ResponseWriter, request *http.Reque
 		writeErr(responseWriter, http.StatusNotFound, "not_found", L("srv.sessioncost.commandeInconnue"))
 		return
 	}
-	payload := map[string]any{"cost": sessionCost(id)}
-	if request.URL.Query().Get("report") != "0" {
-		cwd := workDir()
-		if transcriptPath, found := transcript(request.URL.Query().Get("dir"), id); found {
-			if transcriptInfo, statErr := os.Stat(transcriptPath); statErr == nil {
-				cwd = info(transcriptPath, transcriptInfo).Cwd
-			}
+	cwd := workDir()
+	if transcriptPath, found := transcript(request.URL.Query().Get("dir"), id); found {
+		if transcriptInfo, statErr := os.Stat(transcriptPath); statErr == nil {
+			cwd = info(transcriptPath, transcriptInfo).Cwd
 		}
-		report, err := slashReport(request.Context(), name, id, cwd)
-		payload["report"] = report
-		if err != nil {
-			payload["error"] = err.Error()
-		}
+	}
+	report, err := slashReport(request.Context(), name, id, cwd)
+	payload := map[string]any{"report": report}
+	if err != nil {
+		payload["error"] = err.Error()
 	}
 	writeJSON(responseWriter, http.StatusOK, payload)
 }

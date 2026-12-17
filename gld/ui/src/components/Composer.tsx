@@ -276,15 +276,6 @@ export function Composer({
   const [choice, setChoice] = useState(defaultChoice)
   const running = !!turn?.running
   const [reportOpen, setReportOpen] = useState<SlashReportName | null>(null)
-  // Cumul de la session, lu au montage (ajustement pendant le rendu, pas dans un effet).
-  const [sessionTotal, setSessionTotal] = useState({ id, cost: 0 })
-  if (sessionTotal.id !== id) setSessionTotal({ id, cost: 0 })
-  useEffect(() => {
-    api.sessionSlash(dir, id, "cost", false).then(
-      (loaded) => setSessionTotal({ id, cost: loaded?.cost ?? 0 }),
-      () => {}
-    )
-  }, [dir, id])
   const pictures = useImages(id)
   // File d'attente : les messages écrits pendant que Claude répond partent l'un après l'autre à la fin du tour (sauf échec ou arrêt).
   // Brouillon et file vivent dans un magasin par session (useDraft) : fermer la fenêtre ne les perd pas, et l'envoi des messages
@@ -480,13 +471,6 @@ export function Composer({
             disabled={running}
             size="sm"
           />
-          {sessionTotal.cost ? (
-            <span className="text-muted-foreground">
-              {t("conversation.composer.cost", {
-                cost: sessionTotal.cost.toFixed(2),
-              })}
-            </span>
-          ) : null}
           <ReportButtons onReport={setReportOpen} />
           {reportOpen && (
             <SlashDialog

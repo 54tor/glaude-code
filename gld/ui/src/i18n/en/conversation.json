@@ -122,7 +122,6 @@
       "queueSuspended": "Queue paused (the previous turn failed or was stopped).",
       "sendNext": "Send the next one",
       "permissions": "Permissions granted to Claude",
-      "cost": "session cost: ${{cost}}",
       "send": "Send",
       "backgroundOnly": "Background task with no terminal: nothing can be written to it from here. Stop it (the conversation is kept), then resume it in a terminal.",
       "noTmux": "This session runs in a terminal outside tmux (a <0>claude</0> process holds it: it may be the one you are working in): write there directly.",
@@ -219,7 +218,6 @@
     },
     "cost": {
       "title": "Cost",
-      "session": "Cost of this session from gld: ${{cost}} (sum of the turns played here)",
       "loading": "Loading…"
     },
     "slash": {

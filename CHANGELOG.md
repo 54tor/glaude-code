@@ -15,6 +15,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ### Supprimé
 - API : `POST` et `DELETE /v1/sessions/{id}/chat` (tour `claude -p` en flux) disparaissent, avec la coupure du tour à la révocation d'une session. Écrire dans une session fermée la rouvre dans tmux et passe par `POST /v1/sessions/{id}/messages`.
+- Coût cumulé des tours joués depuis le navigateur : l'affichage dans la saisie et dans la fenêtre « Voir le coût », ainsi que le champ `cost` de `GET /v1/sessions/{id}/slash/{name}` et son paramètre `report=0`, disparaissent. Le fichier `session-costs.json` n'est plus lu ; il peut être supprimé.
 
 ## [0.24.2] - 2026-12-09
 

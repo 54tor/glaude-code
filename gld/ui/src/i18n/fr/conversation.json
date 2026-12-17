@@ -122,7 +122,6 @@
       "queueSuspended": "File suspendue (le tour précédent a échoué ou a été arrêté).",
       "sendNext": "Envoyer le suivant",
       "permissions": "Autorisations accordées à Claude",
-      "cost": "coût de la session : {{cost}} $",
       "send": "Envoyer",
       "backgroundOnly": "Tâche de fond, sans terminal : on ne peut pas lui écrire d'ici. Arrête-la (la conversation est conservée), puis reprends-la dans un terminal.",
       "noTmux": "Cette session tourne dans un terminal hors tmux (un processus <0>claude</0> la détient : c'est peut-être celle où tu es en train de travailler) : écris-y directement.",
@@ -219,7 +218,6 @@
     },
     "cost": {
       "title": "Coût",
-      "session": "Coût de cette session depuis gld : {{cost}} $ (cumul des tours joués ici)",
       "loading": "Lecture en cours…"
     },
     "slash": {

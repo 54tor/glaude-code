@@ -111,7 +111,6 @@
   "srv.autotitle.emptyTitle": "empty title",
   "srv.chat.dossierInvalideCheminAbsolu": "invalid folder (absolute path expected)",
   "srv.sessioncost.commandeInconnue": "unknown command",
-  "srv.sessioncost.indexIllisible": "session cost index unreadable: nothing was changed",
   "srv.sessioncost.sortieIllisible": "unreadable output from claude /cost",
   "srv.chat.messageVide": "empty message",
   "srv.chat.optionRefusee": "option refused: {{.A1}}",

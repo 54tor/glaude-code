@@ -24,7 +24,6 @@ describe("SlashDialog", () => {
 
   it("affiche l'erreur renvoyée par le serveur", async () => {
     vi.spyOn(api, "sessionSlash").mockResolvedValue({
-      cost: 1.5,
       error: "délai dépassé",
     })
     render(<SlashDialog dir="d" id="s1" name="cost" onClose={() => {}} />)
