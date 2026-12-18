@@ -39,6 +39,8 @@ const UNNUMBERED_CHAT_LINE = /^\s*chat about this\s*$/i
 const CURSOR_MARK = /^\s*[❯>›]/
 // Deux formes : « ← ☒ Q1 ☐ Q2 ✔ Submit → » et, dans les versions récentes, « Ask  Q1 ✔   Q2   Submit » (sans flèches ni cases).
 const TABS_HEADER = /^\s*(?:←.*Submit.*→|[A-Za-z]+\s{2,}\S.*?\s{2,}Submit)\s*$/
+// Question seule des versions récentes : « Ask · Reste » (un seul onglet, sans « Submit » dans l'en-tête).
+const LONE_QUESTION_HEADER = /^\s*[A-Za-z]+\s+·\s+\S.*$/
 const SINGLE_TAB_HEADER = /^\s*(?:←\s*)?[☐☒]\s+\S/
 // En début de ligne seulement : une flèche ou une coche au milieu du texte de la question n'est pas un en-tête d'onglets.
 const TAB_OR_RULE_LINE_START = /^[←→☐☒✔─━╌▔]/
@@ -409,12 +411,18 @@ function multiSelect(
   if (hasPermissionRequest) return null
   const tabsHeaderLine = screenLines.findIndex((line) => TABS_HEADER.test(line))
   const hasTabsHeader = tabsHeaderLine >= 0
+  const loneHeaderLine = screenLines.findIndex((line) =>
+    LONE_QUESTION_HEADER.test(line)
+  )
   const footer = screenLines.slice(-3).join("\n")
   // Sans en-tête, seul l'indicateur « ↑ N more lines » prouve qu'il est remonté hors de l'écran (et non qu'un texte imite la question).
   const headerScrolledOff = /↑\s*\d+ more lines?/i.test(footer)
-  if (!hasTabsHeader && !headerScrolledOff) return null
-  const headerLine = Math.max(tabsHeaderLine, 0)
-  if (!/enter to select/i.test(footer)) return null
+  if (!hasTabsHeader && loneHeaderLine < 0 && !headerScrolledOff) return null
+  const headerLine = Math.max(
+    hasTabsHeader ? tabsHeaderLine : loneHeaderLine,
+    0
+  )
+  if (!/enter to (select|confirm)/i.test(footer)) return null
   const lines = screenLines.slice(headerLine) // `above` indexe les lignes d'origine : décaler de headerLine
   type Row = {
     at: number

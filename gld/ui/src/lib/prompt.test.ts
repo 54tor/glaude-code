@@ -805,3 +805,22 @@ Enter to select · ↑/↓ to navigate · Esc to cancel`
     expect(prompt.question).toMatch(/^D26 : le plancher/)
   })
 })
+
+describe("parsePrompt : question à cases avec en-tête « Ask · Reste » et pied « enter to confirm »", () => {
+  const screen = `  Ask · Reste
+
+  │ Il reste des points ouverts. Lesquels dois-je traiter ?
+    1. [ ] Outils de démo (Recommandé)
+           UI-18 : rapide.
+    2. [✔] Contraste des dégradés
+           Revue des fonds.
+    3. [✔] tu peux faire un vrai centre ?
+  ❯    Submit
+
+  ↑/↓ to navigate · enter to confirm · esc to cancel`
+  it("expose le bouton de validation qui descend sur Submit puis Entrée", () => {
+    const valeurObtenue = parsePrompt(screen)?.submit
+    const valeurAttendue = ["Enter"]
+    expect(valeurObtenue).toEqual(valeurAttendue)
+  })
+})
