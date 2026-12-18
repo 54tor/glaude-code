@@ -5,7 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Corrigé
-- Question à cases à cocher avec l'en-tête « Ask · … » et le pied « enter to confirm » : le bouton Valider s'affiche de nouveau, et les cases sont de vraies cases au lieu de texte « [ ] ».
+- Question à cases à cocher avec l'en-tête « Ask · … » et le pied « enter to confirm » ou « space to toggle » : le bouton Valider s'affiche de nouveau, et les cases sont de vraies cases au lieu de texte « [ ] ».
 
 ## [0.25.0] - 2026-12-17
 

@@ -422,7 +422,7 @@ function multiSelect(
     hasTabsHeader ? tabsHeaderLine : loneHeaderLine,
     0
   )
-  if (!/enter to (select|confirm)/i.test(footer)) return null
+  if (!/enter to (select|confirm)|space to toggle/i.test(footer)) return null
   const lines = screenLines.slice(headerLine) // `above` indexe les lignes d'origine : décaler de headerLine
   type Row = {
     at: number

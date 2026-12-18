@@ -824,3 +824,22 @@ describe("parsePrompt : question à cases avec en-tête « Ask · Reste » et pi
     expect(valeurObtenue).toEqual(valeurAttendue)
   })
 })
+
+describe("parsePrompt : question à cases dont « Submit » est sous la saisie libre et pied « space to toggle »", () => {
+  const screen = `  Ask · Écarts
+
+  Quels écarts veux-tu combler dans le forum ?
+  ❯ 1. [✔] Carte auteur enrichie (Recommended)
+           Pour: effet visuel immédiat.
+    2. [✔] Recherche dans le sujet
+           Pour: utile.
+    3. [ ] Type something else
+       Submit
+
+  ↑/↓ to navigate · space to toggle · esc to cancel`
+  it("expose le bouton de validation", () => {
+    const valeurObtenue = parsePrompt(screen)?.submit
+    const valeurAttendue = ["Down", "Down", "Down", "Enter"]
+    expect(valeurObtenue).toEqual(valeurAttendue)
+  })
+})
