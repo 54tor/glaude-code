@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.25.1] - 2026-12-18
+
 ### Corrigé
 - Question à cases à cocher avec l'en-tête « Ask · … » et le pied « enter to confirm » ou « space to toggle » : le bouton Valider s'affiche de nouveau, et les cases sont de vraies cases au lieu de texte « [ ] ».
 
@@ -992,7 +994,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.25.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.25.1...HEAD
+[0.25.1]: https://github.com/54tor/glaude-code/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/54tor/glaude-code/compare/v0.24.2...v0.25.0
 [0.24.2]: https://github.com/54tor/glaude-code/compare/v0.24.1...v0.24.2
 [0.24.1]: https://github.com/54tor/glaude-code/compare/v0.24.0...v0.24.1
