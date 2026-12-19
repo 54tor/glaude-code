@@ -869,7 +869,9 @@ describe("parsePrompt : question sans en-tête", () => {
   ].join("\n")
   it("garde le message de Claude, tableau compris, comme texte avant la carte", () => {
     const prompt = parsePrompt(screen)
-    expect(prompt?.question).toBe("Après ce comparatif, quel format de titre d'album ?")
+    expect(prompt?.question).toBe(
+      "Après ce comparatif, quel format de titre d'album ?"
+    )
     expect(prompt?.contextIsMessage).toBe(true)
     expect(prompt?.context).toContain("Voici le même jeu de cinq releases")
     expect(prompt?.context).toContain("WEB 24/96")
