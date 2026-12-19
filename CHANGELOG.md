@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+- Session bloquée sur une question : le message et le tableau écrits par Claude juste avant la carte de choix s'affichent dans le fil, au lieu d'attendre la fin du tour.
+
 ## [0.25.1] - 2026-12-18
 
 ### Corrigé
