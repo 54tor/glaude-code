@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.25.2] - 2026-12-19
+
 ### Corrigé
 - Question à choix unique sans en-tête : le message de Claude écrit juste avant (texte, tableau) s'affiche au-dessus de la carte de choix, au lieu de rester visible seulement dans le terminal.
 
