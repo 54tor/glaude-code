@@ -843,3 +843,37 @@ describe("parsePrompt : question à cases dont « Submit » est sous la saisie l
     expect(valeurObtenue).toEqual(valeurAttendue)
   })
 })
+
+describe("parsePrompt : question sans en-tête", () => {
+  const screen = [
+    "❯ Mais fait le j'ai 180 000 choses a faire",
+    "",
+    "● Voici le même jeu de cinq releases passé dans les deux implémentations.",
+    "",
+    "  Release       Maquette",
+    "  CD 16/44.1    Daft Punk - Discovery",
+    "  WEB 24/96     Daft Punk - Discovery [FLAC 24-96]",
+    "",
+    "  Ce que chaque format garde ou perd",
+    "  - Lisibilité : la maquette est nettement plus lisible.",
+    "",
+    "Après ce comparatif, quel format de titre d'album ?",
+    "",
+    "❯ 1. Garder le standard scène (Recommended)",
+    "     Pour : respecte la charte.",
+    "  2. Adopter le format de la maquette",
+    "     Pour : titre lisible.",
+    "  3. Type something else",
+    "",
+    "Enter to select · ↑/↓ to navigate · Esc to cancel",
+  ].join("\n")
+  it("garde le message de Claude, tableau compris, comme texte avant la carte", () => {
+    const prompt = parsePrompt(screen)
+    expect(prompt?.question).toBe("Après ce comparatif, quel format de titre d'album ?")
+    expect(prompt?.contextIsMessage).toBe(true)
+    expect(prompt?.context).toContain("Voici le même jeu de cinq releases")
+    expect(prompt?.context).toContain("WEB 24/96")
+    expect(prompt?.context).not.toContain("Mais fait le j'ai")
+    expect(prompt?.context).not.toContain("Après ce comparatif")
+  })
+})

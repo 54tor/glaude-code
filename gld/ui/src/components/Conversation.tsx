@@ -1007,11 +1007,6 @@ export function Conversation({
             onStart={() => actions.touch(id)}
             onWrite={sentDown}
             onLead={setQuestionLead}
-            onAsk={(isAsking) => {
-              if (!isAsking) return
-              void reloadRef.current() // le texte écrit avant la question est dans le transcript, relu ici
-              setTimeout(() => void reloadRef.current(), FINAL_RELOAD_DELAY_MS)
-            }}
             compactHint={hint}
             coldHint={cold}
             extra={

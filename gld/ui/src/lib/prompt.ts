@@ -323,7 +323,17 @@ function parseLines(src: string[], hasPreview: boolean): Prompt | null {
       (line, lineIndex) =>
         lineIndex < firstOptionLine && SINGLE_TAB_HEADER.test(line)
     )
-    const questionHeaderLine = isTabbed ? tabsHeaderLine : singleTabLine
+    // Question sans en-tête (AskUserQuestion à choix unique) : le message de Claude s'arrête sur le début de la question elle-même.
+    const isToolPermission = /do you want to|proceed\?/i.test(question)
+    const questionStartLine =
+      permissionContext || isToolPermission
+        ? -1
+        : questionStartAbove(firstOptionLine, startsParagraph)
+    const questionHeaderLine = isTabbed
+      ? tabsHeaderLine
+      : singleTabLine >= 0
+        ? singleTabLine
+        : questionStartLine
     const tabsContext =
       questionHeaderLine >= 0
         ? recap(allLines, tailStart + questionHeaderLine)
@@ -523,6 +533,17 @@ function multiSelect(
     options,
     submit: [...arrowKeysToward(submitRow, cursorRow), "Enter"],
   }
+}
+
+// Première ligne de la question posée juste au-dessus de l'option `at` : remonte jusqu'au début de son paragraphe.
+function questionStartAbove(
+  at: number,
+  startsParagraph: (lineIndex: number) => boolean
+): number {
+  let lineIndex = at - 1
+  const limit = Math.max(0, at - QUESTION_LOOKBACK_LINES)
+  while (lineIndex > limit && !startsParagraph(lineIndex)) lineIndex--
+  return lineIndex
 }
 
 // Le message de Claude affiché au-dessus d'un dialogue à onglets (récapitulatif des choix) : de sa puce « ● » jusqu'à l'en-tête, ou de
