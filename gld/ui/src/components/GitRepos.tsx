@@ -12,15 +12,18 @@ import { Chip } from "@/components/ui/chip"
 import { GitBadge } from "./GitBadge"
 import { GitChanges } from "./GitChanges"
 import { GitPush, needsPush } from "./GitPush"
+import type { PushOrigin } from "@/lib/gitPushStream"
 
 // Les dépôts des dossiers ajoutés à la session : une pastille résumé, et une liste à l'ouverture avec, par dépôt, la branche, les
 // changements et le bouton Pousser. Les dépôts à pousser sont en tête.
 export function GitRepos({
   dirs,
   status,
+  origin,
 }: {
   dirs: string[]
   status: Record<string, GitState>
+  origin?: PushOrigin
 }) {
   const { t } = useTranslation()
   if (dirs.length === 0) return null
@@ -62,7 +65,7 @@ export function GitRepos({
                 <Chip>
                   <GitBadge st={status[repoDir]} hideClean />
                 </Chip>
-                <GitPush dir={repoDir} st={status[repoDir]} />
+                <GitPush dir={repoDir} st={status[repoDir]} origin={origin} />
                 <GitChanges
                   dir={repoDir}
                   count={

@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+- Push d'un dépôt associé à la session (liste des dépôts) : en cas d'échec, le rapport est envoyé à la session qui a lancé le push, comme pour le dépôt principal.
+
 ## [0.25.2] - 2026-12-19
 
 ### Corrigé

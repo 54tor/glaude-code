@@ -628,7 +628,7 @@ export function Conversation({
           />
         </span>
       ))}
-      <GitRepos dirs={gitSubs} status={git.status} />
+      <GitRepos dirs={gitSubs} status={git.status} origin={{ id, dir }} />
     </>
   )
   const moreMenu = row && (
