@@ -78,9 +78,24 @@ check "dépôt sans release : aucun téléchargement" "1" "$(wc -l <"$work/curl.
 : >"$work/curl.log"
 run --version >/dev/null
 run user list >/dev/null
+run web --version >/dev/null
+run --help >/dev/null
+run -h >/dev/null
 check "sous-commandes sans réseau" "0" "$(wc -l <"$work/curl.log")"
 
 check "argument avec espace" "v2:--listen|v2:a b|" "$(OFFLINE=1 run --listen "a b")"
+
+mkdir -p "$work/blocked/.local/share" "$work/cwd"
+: >"$work/blocked/.local/share/gld-wrapper"
+(cd "$work/cwd" && HOME="$work/blocked" REDIRECT=/tag/v2 run >/dev/null)
+check "dossier impossible : rien écrit ailleurs" "" "$(ls -A "$work/cwd")"
+
+printf '#!/bin/sh\nexit 1\n' >"$work/bin/mv"
+chmod +x "$work/bin/mv"
+echo v0 >"$data/version"
+REDIRECT=/tag/v2 run >/dev/null
+check "remplacement impossible : version inchangée" "v0" "$(cat "$data/version")"
+rm -f -- "${work:?}/bin/mv"
 
 HOME="$work/empty" FAKE_ARCH=mips64el run >/dev/null && code=0 || code=1
 check "architecture inconnue" "1" "$code"

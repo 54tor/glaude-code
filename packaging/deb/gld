@@ -9,9 +9,10 @@ warn() { echo "gld-wrapper : $*" >&2; }
 
 wants_update() {
 	[ -x "$binary" ] || return 0
+	[ "${1-}" != web ] || shift
 	case ${1-} in
-	--version | -version) return 1 ;;
-	'' | web | -*) return 0 ;;
+	--version | -version | --version=* | -h | --help | -help) return 1 ;;
+	'' | -*) return 0 ;;
 	*) return 1 ;;
 	esac
 }
@@ -45,18 +46,18 @@ update() (
 	if [ -x "$binary" ] && [ "$tag" = "$(cat "$data/version" 2>/dev/null)" ]; then
 		exit 0
 	fi
-	mkdir -p "$data"
-	cd "$data"
-	mkdir ".download.$$"
+	mkdir -p "$data" || exit 1
+	cd "$data" || exit 1
+	mkdir ".download.$$" || exit 1
 	trap 'cd "$data" && rm -rf "./.download.$$"' EXIT
 	trap 'exit 1' INT TERM
-	cd ".download.$$"
+	cd ".download.$$" || exit 1
 	warn "téléchargement de gld $tag"
 	fetch "$repo/releases/download/$tag/$asset" "$asset" || exit 1
 	fetch "$repo/releases/download/$tag/SHA256SUMS" SHA256SUMS || exit 1
 	awk -v name="$asset" '$2 == name' SHA256SUMS | sha256sum --check --status || exit 1
-	chmod 755 "$asset"
-	mv -f "$asset" ../gld
+	chmod 755 "$asset" || exit 1
+	mv -f "$asset" ../gld || exit 1
 	echo "$tag" >../version
 )
 
