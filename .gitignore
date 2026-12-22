@@ -9,6 +9,7 @@ gld/gld-darwin-arm64
 gld/ui/dist/*
 !gld/ui/dist/.gitkeep
 gld/cover.out
+/out/
 gld/cover.txt
 gld/ui/coverage/
 

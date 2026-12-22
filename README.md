@@ -63,6 +63,17 @@ chmod +x gld-linux-amd64 && mv gld-linux-amd64 ~/.local/bin/gld
 gld --version
 ```
 
+### Debian 13
+
+Le paquet `gld-wrapper_<version>_all.deb` de [la dernière release](https://github.com/54tor/glaude-code/releases/latest) installe la commande `gld` :
+
+```sh
+sudo apt install ./gld-wrapper_*_all.deb
+gld
+```
+
+Au démarrage du serveur, elle télécharge la dernière release dans `~/.local/share/gld-wrapper/`, la contrôle avec `SHA256SUMS` et la remplace si elle a changé ; sans réseau, la version en place est lancée. `SHA256SUMS` détecte un téléchargement corrompu, pas une release compromise : pour vérifier l'attestation de provenance, utilisez le binaire ci-dessus. Claude Code s'installe à part.
+
 ### Depuis les sources
 
 Il faut [Go](https://go.dev/dl/) 1.25 ou plus récent, [Node.js](https://nodejs.org/) et Claude Code déjà installé.

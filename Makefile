@@ -3,6 +3,7 @@
 # make commonpw : régénère gld/auth_commonpw.txt depuis @zxcvbn-ts/language-common (à relancer après une mise à jour du paquet)
 # make windows : gld.exe pour Windows 64 bits (sans bash, sans jq ; l'interface est construite avant)
 # make macos   : gld-darwin-arm64 pour macOS Apple Silicon (M1 et suivants ; l'interface est construite avant, sans cgo)
+# make deb     : out/gld-wrapper_<version>_all.deb, qui télécharge gld sur Debian (dpkg-deb requis)
 # make test    : tests Go (le dossier dist peut être vide : seul l'interface en dépend)
 # make check   : go vet + tests Go (-race) + tsc + eslint + tests de l'interface (rien n'est modifié) ; check-ui : la partie interface seule
 # make hooks  : active .githooks/pre-push (lance check-ui avant chaque push) via .git/hooks, sans remplacer les hooks globaux
@@ -33,6 +34,12 @@ windows: ui
 macos: ui
 	cd gld && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o gld-darwin-arm64 .
 
+deb:
+	sh packaging/deb/build.sh $(VERSION)
+
+test-deb:
+	sh packaging/deb/test.sh
+
 test:
 	cd gld && go test -count=1 .
 
@@ -45,7 +52,7 @@ FUZZTIME ?= 60s
 fuzz:
 	cd gld && for f in $$(go test -list '^Fuzz' . | grep '^Fuzz'); do go test -run '^$$' -fuzz "^$$f$$" -fuzztime $(FUZZTIME) -parallel 4 . || exit 1; done
 
-check: ui check-ui
+check: ui check-ui test-deb
 	cd gld && go vet ./... && test -z "$$(go run golang.org/x/tools/cmd/goimports@v0.38.0 -l .)" && go test -race -count=1 .
 
 # La partie interface de check (la CI la lance seule : les tests Go y passent déjà sous -race dans cover).
@@ -60,4 +67,4 @@ check-commonpw:
 hooks:
 	ln -sf ../../.githooks/pre-push "$$(git rev-parse --git-common-dir)/hooks/pre-push"
 
-.PHONY: hooks ui commonpw check-commonpw install windows macos test check check-ui fuzz cover
+.PHONY: deb test-deb hooks ui commonpw check-commonpw install windows macos test check check-ui fuzz cover
