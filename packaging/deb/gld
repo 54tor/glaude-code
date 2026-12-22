@@ -1,0 +1,71 @@
+#!/bin/sh
+set -eu
+
+repo=https://github.com/54tor/glaude-code
+data=${XDG_DATA_HOME:-$HOME/.local/share}/gld-wrapper
+binary=$data/gld
+
+warn() { echo "gld-wrapper : $*" >&2; }
+
+wants_update() {
+	[ -x "$binary" ] || return 0
+	case ${1-} in
+	--version | -version) return 1 ;;
+	'' | web | -*) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+asset_name() {
+	architecture=$(dpkg --print-architecture)
+	case $architecture in
+	amd64 | arm64) echo "gld-linux-$architecture" ;;
+	i386) echo gld-linux-386 ;;
+	armhf) echo gld-linux-armv6 ;;
+	*)
+		warn "architecture non prise en charge : $architecture"
+		return 1
+		;;
+	esac
+}
+
+latest_tag() {
+	headers=$(curl -fsSI --max-time 10 "$repo/releases/latest") || return 1
+	tag=$(printf '%s\n' "$headers" | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/releases/tag/\(v[^/]*\)$|\1|p')
+	[ -n "$tag" ] && echo "$tag"
+}
+
+fetch() {
+	curl -fsSL --connect-timeout 10 --max-time 300 -o "$2" "$1"
+}
+
+update() (
+	asset=$(asset_name) || exit 1
+	tag=$(latest_tag) || exit 1
+	if [ -x "$binary" ] && [ "$tag" = "$(cat "$data/version" 2>/dev/null)" ]; then
+		exit 0
+	fi
+	mkdir -p "$data"
+	cd "$data"
+	mkdir ".download.$$"
+	trap 'cd "$data" && rm -rf "./.download.$$"' EXIT
+	trap 'exit 1' INT TERM
+	cd ".download.$$"
+	warn "téléchargement de gld $tag"
+	fetch "$repo/releases/download/$tag/$asset" "$asset" || exit 1
+	fetch "$repo/releases/download/$tag/SHA256SUMS" SHA256SUMS || exit 1
+	awk -v name="$asset" '$2 == name' SHA256SUMS | sha256sum --check --status || exit 1
+	chmod 755 "$asset"
+	mv -f "$asset" ../gld
+	echo "$tag" >../version
+)
+
+if wants_update "$@" && ! update; then
+	if [ ! -x "$binary" ]; then
+		warn "téléchargement impossible, gld n'est pas installé"
+		exit 1
+	fi
+	warn "mise à jour impossible, lancement de la version en place"
+fi
+
+exec "$binary" "$@"
