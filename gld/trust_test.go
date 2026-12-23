@@ -29,6 +29,7 @@ func TestTrustPanes(t *testing.T) {
 func TestTrustKeys(t *testing.T) {
 	neuf := " Quick safety check: Is this a project you created or one you trust?\n ❯ No, exit\n   Yes, I trust this folder\n Enter to confirm · Esc to cancel"
 	ancien := " Do you trust the files in this folder?\n ❯ 1. Yes, proceed\n   2. No, exit\n"
+	actuel := " Trust this folder?\n\n /home/u/neuf\n\n Files here can run code without asking. Learn more\n\n ❯ No, exit\n   Yes, I trust this folder\n\n enter to confirm · esc to cancel"
 	// Des lignes « Yes… / No… » ailleurs sur l'écran (avant le dialogue) ne comptent pas.
 	bruit := "Yes, we should deploy\nNo, wait\n" + neuf
 	// Trois réponses, ou deux « Yes » : ambigu, rien n'est envoyé.
@@ -41,6 +42,8 @@ func TestTrustKeys(t *testing.T) {
 	}{
 		{neuf, true, "Down", false},
 		{neuf, false, "", false},
+		{actuel, true, "Down", false},
+		{actuel, false, "", false},
 		{ancien, true, "", false},
 		{ancien, false, "Down", false},
 		{bruit, true, "Down", false},

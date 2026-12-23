@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var trustRe = regexp.MustCompile(`(?i)do you trust the files in this folder|is this a project you created or one you trust|yes, i trust this folder`)
+var trustRe = regexp.MustCompile(`(?im)do you trust the files in this folder|is this a project you created or one you trust|^\s*trust this folder\?\s*$`)
 
 type trustPane struct{ pane, dir, screen string }
 
