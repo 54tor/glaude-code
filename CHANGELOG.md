@@ -8,6 +8,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Debian 13 : paquet `gld-wrapper` joint à la release, qui télécharge `gld` et le met à jour au démarrage.
 
 ### Corrigé
+- Longue conversation sur iPhone : les hauteurs des messages ne sont plus estimées, pour que « Aller à la fin » vise la vraie fin.
 - Push d'un dépôt associé à la session (liste des dépôts) : en cas d'échec, le rapport est envoyé à la session qui a lancé le push, comme pour le dépôt principal.
 
 ## [0.25.2] - 2026-12-19

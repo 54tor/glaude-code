@@ -172,12 +172,6 @@
   display: block !important;
 }
 
-/* Les longs fils de messages ne rendent que ce qui est visible. */
-.msg {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 4rem;
-}
-
 /* Contenu des conversations : police et taille choisies dans Réglages (variables posées par App). */
 .session-text { font-family: var(--reader-font, "Geist Variable", sans-serif); font-size: var(--reader-size, 15px); line-height: 1.65; }
 .session-text .md code, .session-text .md pre { font-family: var(--reader-mono, "Geist Mono Variable", monospace); font-size: 0.92em; }

@@ -532,8 +532,7 @@ export function Conversation({
   const away = !isAtBottom || escapedFromLock
   const [fromTop, setFromTop] = useState(false)
   const ready = !!session && msgs !== null
-  // Les messages hors écran n'ont qu'une hauteur estimée (content-visibility) : en se précisant elle fait glisser la vue de quelques
-  // dizaines de pixels. La zone reste donc masquée le temps que la session soit amenée à sa place.
+  // Des hauteurs se précisent après l'ouverture (rendu paresseux, images) : la zone reste masquée le temps que la session soit à sa place.
   const [settledId, setSettledId] = useState("")
   if (!id && settledId) setSettledId("") // fermée : la prochaine ouverture masque de nouveau la zone
   const isSettling = ready && !!id && settledId !== id
