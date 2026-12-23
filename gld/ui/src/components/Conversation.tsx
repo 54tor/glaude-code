@@ -27,6 +27,7 @@ import {
   RefreshCcwDot,
 } from "lucide-react"
 import { focusRow } from "@/lib/focusRow"
+import { jumpToEnd } from "@/lib/jumpToEnd"
 import { type Choice } from "@/lib/models"
 import { api, type Detail, type Msg, type Session } from "@/lib/api"
 import { errMsg } from "@/lib/apiError"
@@ -466,8 +467,8 @@ export function Conversation({
     }
   }, [areaMounted, viewport, scrollRef, contentRef, scrollToBottom])
   const toEnd = useCallback(
-    () => void scrollToBottom("instant"),
-    [scrollToBottom]
+    () => jumpToEnd(viewport(), scrollToBottom),
+    [viewport, scrollToBottom]
   )
   // À l'ouverture : la vue reste collée à la fin pendant que la hauteur du contenu se précise (rendu paresseux, images, code), sauf si
   // l'utilisateur remonte.
