@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -249,5 +251,86 @@ func TestReviewNeverRunsCommandsFromTheRepositoryConfig(t *testing.T) {
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("une commande de la configuration du dépôt a été exécutée")
+	}
+}
+
+// reviewHarness : le serveur de test, dont le dossier de la session id1 est un dépôt réel ; la session a édité garde.txt.
+func reviewHarness(t *testing.T) (handler http.Handler, repo string) {
+	t.Helper()
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git absent")
+	}
+	handler, cfg, repo := web(t)
+	// web vide le PATH : seul git y est remis.
+	gitOnlyDir := t.TempDir()
+	if err := os.Symlink(gitPath, filepath.Join(gitOnlyDir, "git")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", gitOnlyDir)
+	git(t, repo, "init", "-q", "-b", "main")
+	writeReviewFile(t, repo, "garde.txt", "un\ndeux\ntrois\n")
+	writeReviewFile(t, repo, "autre.txt", "x\n")
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "depart")
+	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
+	writeReviewFile(t, repo, "autre.txt", "y\n")
+	put(t, filepath.Join(cfg, "projects", "-p", id1+".jsonl"),
+		`{"type":"user","cwd":"`+repo+`","message":{"content":"corrige"}}`+"\n"+
+			touchedToolLine("Edit", "file_path", filepath.Join(repo, "garde.txt"))+"\n", old)
+	return handler, repo
+}
+
+func reviewURL(suffix string, query url.Values) string {
+	query.Set("dir", "-p")
+	return "/v1/sessions/" + id1 + "/review" + suffix + "?" + query.Encode()
+}
+
+func TestReviewRouteListsFilesAndMarksThoseTheSessionEdited(t *testing.T) {
+	handler, repo := reviewHarness(t)
+	statusCode, response, raw := call(t, handler, "GET", reviewURL("", url.Values{}), "")
+	if statusCode != 200 || response["repo"] != repo || response["base"] != "head" {
+		t.Fatalf("réponse %d : %s", statusCode, raw)
+	}
+	bases, _ := response["bases"].(map[string]any)
+	commits, _ := response["commits"].([]any)
+	if bases["upstream"] != false || len(commits) != 1 {
+		t.Fatalf("bases %v, commits %v", bases, commits)
+	}
+	touchedByPath := map[string]any{}
+	files, _ := response["files"].([]any)
+	for _, rawFile := range files {
+		file, _ := rawFile.(map[string]any)
+		touchedByPath[file["path"].(string)] = file["touched"]
+	}
+	if len(touchedByPath) != 2 || touchedByPath["garde.txt"] != true || touchedByPath["autre.txt"] != false {
+		t.Fatalf("fichiers %v", touchedByPath)
+	}
+}
+
+func TestReviewDiffRouteReturnsOneFile(t *testing.T) {
+	handler, _ := reviewHarness(t)
+	statusCode, response, raw := call(t, handler, "GET", reviewURL("/diff", url.Values{"path": {"garde.txt"}}), "")
+	diff, _ := response["diff"].(string)
+	if statusCode != 200 || !strings.Contains(diff, "\n+DEUX") || response["binary"] != false {
+		t.Fatalf("réponse %d : %s", statusCode, raw)
+	}
+}
+
+func TestReviewRoutesRefuseForeignRepositoriesAndPaths(t *testing.T) {
+	handler, _ := reviewHarness(t)
+	foreignRepo := reviewRepo(t)
+	status(t, handler, "GET", reviewURL("", url.Values{"repo": {foreignRepo}}), "", 400)
+	status(t, handler, "GET", reviewURL("/diff", url.Values{"repo": {foreignRepo}, "path": {"garde.txt"}}), "", 400)
+	status(t, handler, "GET", reviewURL("/diff", url.Values{"path": {"../x"}}), "", 400)
+	status(t, handler, "GET", reviewURL("", url.Values{"base": {"upstream"}}), "", 400)
+	status(t, handler, "GET", "/v1/sessions/"+id2+"/review?dir=-p", "", 400)
+}
+
+func TestReviewReadRoutesRefuseGuest(t *testing.T) {
+	for _, pattern := range []string{"GET /v1/sessions/{id}/review", "GET /v1/sessions/{id}/review/diff"} {
+		if guestRoutes[pattern] || routeRights[pattern] != RightMemRead {
+			t.Errorf("%s : invité %v, droit %v", pattern, guestRoutes[pattern], routeRights[pattern])
+		}
 	}
 }

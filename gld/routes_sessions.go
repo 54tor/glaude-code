@@ -575,6 +575,7 @@ func routesSessions(mux *http.ServeMux) {
 		writeJSON(responseWriter, 200, map[string]any{"title": title, "message": L("srv.routes_sessions.renommee", "A1", title)})
 	})
 	registerForkRoutes(mux)
+	registerReviewRoutes(mux)
 	mux.HandleFunc("DELETE /v1/sessions/{id}/conversation", func(responseWriter http.ResponseWriter, request *http.Request) {
 		sessionID, found := pathID(responseWriter, request, "id")
 		if !found {

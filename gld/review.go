@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
+	"os"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -231,4 +233,107 @@ func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, erro
 		diffLines, isCapped = diffLines[:reviewDiffLinesMax], true
 	}
 	return ReviewDiff{Diff: strings.Join(diffLines, "\n"), Truncated: isCapped}, nil
+}
+
+// sessionReviewRepos : les dépôts où la session travaille, son dossier d'abord s'il en est un.
+func sessionReviewRepos(sessionDir string) []string {
+	repos := []string{}
+	if sessionDir == "" {
+		return repos
+	}
+	if _, err := reviewGit(sessionDir, "rev-parse", "--git-dir"); err == nil {
+		repos = append(repos, sessionDir)
+	}
+	return append(repos, sessionRepos(sessionDir)...)
+}
+
+type reviewTarget struct {
+	transcriptPath string
+	repos          []string
+	repo           string
+	base           ReviewBase
+	hasUpstream    bool
+}
+
+// reviewTargetOf lit la session, le dépôt et la base d'une requête. Le dépôt doit être l'un de ceux de la session : aucun
+// chemin venu du navigateur n'est interrogé autrement.
+func reviewTargetOf(responseWriter http.ResponseWriter, request *http.Request) (reviewTarget, bool) {
+	refuse := func() (reviewTarget, bool) {
+		writeErr(responseWriter, http.StatusBadRequest, "bad_request", L("srv.http_util.requeteInvalide"))
+		return reviewTarget{}, false
+	}
+	sessionID, found := pathID(responseWriter, request, "id")
+	if !found {
+		return reviewTarget{}, false
+	}
+	query := request.URL.Query()
+	transcriptPath, found := transcript(query.Get("dir"), sessionID)
+	if !found {
+		return refuse()
+	}
+	transcriptInfo, err := os.Stat(transcriptPath) // #nosec G703 -- chemin rendu par transcript(), confiné au dossier des sessions
+	if err != nil {
+		return refuse()
+	}
+	target := reviewTarget{transcriptPath: transcriptPath, repos: sessionReviewRepos(info(transcriptPath, transcriptInfo).Cwd)}
+	if len(target.repos) == 0 {
+		return target, true
+	}
+	target.repo = query.Get("repo")
+	if target.repo == "" {
+		target.repo = target.repos[0]
+	}
+	if !slices.Contains(target.repos, target.repo) {
+		return refuse()
+	}
+	_, upstreamErr := reviewRef(target.repo, ReviewBase{Kind: reviewBaseUpstream})
+	target.hasUpstream = upstreamErr == nil
+	target.base = ReviewBase{Kind: query.Get("base"), Commit: query.Get("commit")}
+	if target.base.Kind == "" {
+		target.base.Kind = reviewBaseHead
+		if target.hasUpstream {
+			target.base.Kind = reviewBaseUpstream
+		}
+	}
+	return target, true
+}
+
+func registerReviewRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/sessions/{id}/review", func(responseWriter http.ResponseWriter, request *http.Request) {
+		target, isValid := reviewTargetOf(responseWriter, request)
+		if !isValid {
+			return
+		}
+		files, more := []ReviewFile{}, 0
+		commits := []UnpushedCommit{}
+		if target.repo != "" {
+			var err error
+			if files, more, err = reviewFiles(target.repo, target.base); err != nil {
+				writeErr(responseWriter, http.StatusBadRequest, "bad_request", err.Error())
+				return
+			}
+			markTouched(files, target.repo, sessionTouchedPaths(target.transcriptPath))
+			commits = reviewCommits(target.repo)
+		}
+		writeJSON(responseWriter, http.StatusOK, map[string]any{
+			"repos": target.repos, "repo": target.repo, "base": target.base.Kind, "commit": target.base.Commit,
+			"bases": map[string]bool{reviewBaseUpstream: target.hasUpstream}, "commits": commits, "files": files, "more": more,
+		})
+	})
+	mux.HandleFunc("GET /v1/sessions/{id}/review/diff", func(responseWriter http.ResponseWriter, request *http.Request) {
+		target, isValid := reviewTargetOf(responseWriter, request)
+		if !isValid {
+			return
+		}
+		if target.repo == "" {
+			writeErr(responseWriter, http.StatusBadRequest, "bad_request", L("srv.http_util.requeteInvalide"))
+			return
+		}
+		fileDiff, err := reviewFileDiff(target.repo, target.base, request.URL.Query().Get("path"))
+		if err != nil {
+			writeErr(responseWriter, http.StatusBadRequest, "bad_request", err.Error())
+			return
+		}
+		writeJSON(responseWriter, http.StatusOK, fileDiff)
+	})
 }
