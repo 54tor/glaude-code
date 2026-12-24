@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react"
 import type {
+  ForkOrigin,
   Caps,
   Group,
   Hit,
@@ -61,6 +62,7 @@ export type Actions = {
   projects: Project[]
   projectActs: ProjectActions
   favs: Set<string> // sessions favorites
+  forks: Record<string, ForkOrigin> // sessions bifurquées, par identifiant de la copie
   toggleFav: (ids: string[]) => void
   inGroup: VGroup | null // groupe virtuel affiché
   groupActs: GroupActions

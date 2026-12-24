@@ -50,6 +50,7 @@ export type Data = {
   asking?: string[]
   vgroups: VGroup[]
   favs: string[]
+  forks?: Record<string, ForkOrigin>
   projects: Project[]
   providers: ProviderInfo[]
   lang?: string
@@ -432,6 +433,7 @@ export type Ls = {
 }
 // Réponse textuelle d'une action de l'API /v1 (toast).
 export type Said = { message: string }
+export type ForkOrigin = { session: string; dir: string; after: number }
 type AskOption = { label: string; description?: string }
 export type AskQuestion = {
   question: string
@@ -968,6 +970,11 @@ export const api = {
     http.del<{ text: string }>(`/sessions/${seg(id)}/queue/${seg(item)}`),
   queueRetry: (id: string, item: string) =>
     http.patch(`/sessions/${seg(id)}/queue/${seg(item)}`, { state: "queued" }),
+  sessionFork: (dir: string, id: string, afterOffset: number) =>
+    http.post<{ id: string; dir: string; title: string }>(
+      `/sessions/${seg(id)}/forks`,
+      { dir, after: afterOffset }
+    ),
   convRewind: (dir: string, id: string, afterOffset: number) =>
     http.del<{ n: number; message: string }>(
       `/sessions/${seg(id)}/conversation${qs({ dir, after: afterOffset })}`

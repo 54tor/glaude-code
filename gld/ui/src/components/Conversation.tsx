@@ -8,6 +8,7 @@ import {
   SquareChevronsDown,
   ArrowUpToLine,
   Copy,
+  GitBranch,
   Undo2,
   BarChart3,
   Bug,
@@ -61,6 +62,7 @@ import { copyText } from "@/lib/utils"
 import { Confirm, type Ask } from "./Confirm"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useActions } from "./actions"
+import { ForkedFrom, useForkFromMessage } from "./SessionFork"
 import { SessionDropdown } from "./SessionMenu"
 import { BgBadge } from "./SessionList"
 import type { Row } from "./actions"
@@ -264,6 +266,7 @@ export function Conversation({
   // Tour en cours (ou dernier tour) écrit depuis le navigateur, affiché à la suite de la conversation.
   const [chat, setChat] = useState<Turn | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const forkFromMessage = useForkFromMessage(dir, id)
   const rewind = (messageOffset: number) =>
     setAsk({
       title: t("conversation.view.rewind"),
@@ -612,6 +615,7 @@ export function Conversation({
           </code>
         </Chip>
       )}
+      <ForkedFrom id={id} />
       <LiveAgents live={live} dir={dir} id={id} />
       <LiveTasks live={live} dir={dir} id={id} />
       {gitDirs.map((repoDir) => (
@@ -908,6 +912,11 @@ export function Conversation({
                         )}
                         <ContextMenuItem onSelect={() => copy(entry.t)}>
                           <Copy /> {t("conversation.view.copyMessage")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          onSelect={() => void forkFromMessage(entry.o!)}
+                        >
+                          <GitBranch /> {t("conversation.view.fork")}
                         </ContextMenuItem>
                         <ContextMenuSeparator />
                         <ContextMenuItem

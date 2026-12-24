@@ -693,6 +693,7 @@ export function useAppActions(context: {
     rc: new Set(data?.rc),
     waiting,
     shell: new Set(data?.shell),
+    forks: data?.forks ?? {},
     asking: new Set(data?.asking),
     hit: (id) => hitMap?.get(id),
     registeredDirs: data?.dirs ?? [],

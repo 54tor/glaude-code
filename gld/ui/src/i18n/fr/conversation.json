@@ -59,6 +59,8 @@
       "copyLink": "Copier le lien",
       "copyMessage": "Copier le message",
       "copyFail": "Copie impossible",
+      "fork": "Bifurquer d'ici",
+      "forkedFrom": "bifurquée de {{title}}",
       "rewind": "Supprimer la suite de la conversation",
       "rewindBody": "Tout ce qui suit ce message est retiré du transcript : la session reprendra à partir d'ici. Les fichiers modifiés par Claude ne sont pas restaurés.",
       "loadOlder": "Charger les messages plus anciens",

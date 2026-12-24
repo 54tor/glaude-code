@@ -59,6 +59,8 @@
       "copyLink": "Copy link",
       "copyMessage": "Copy message",
       "copyFail": "Copy failed",
+      "fork": "Fork from here",
+      "forkedFrom": "forked from {{title}}",
       "rewind": "Delete the rest of the conversation",
       "rewindBody": "Everything after this message is removed from the transcript: the session will resume from here. Files changed by Claude are not restored.",
       "loadOlder": "Load older messages",
