@@ -40,6 +40,8 @@ export function useWaitingNotice(
       void showNotification(i18n.t(messageKey), {
         body: everyId.get(sessionId)?.s.title ?? sessionId,
         tag: sessionId,
+        icon: "/icons/gld-192.png",
+        badge: "/icons/gld-badge.png",
         data: { url: `/?s=${encodeURIComponent(sessionId)}` },
       })
     for (const sessionId of asking) {

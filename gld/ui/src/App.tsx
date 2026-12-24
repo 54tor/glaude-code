@@ -17,6 +17,9 @@ import { useAppData } from "@/hooks/useAppData"
 import { useSearchHits } from "@/hooks/useSearchHits"
 import { useShortcuts } from "@/hooks/useShortcuts"
 import { useWaitingNotice } from "@/hooks/useWaitingNotice"
+import { useAppBadge } from "@/hooks/useAppBadge"
+import { useOfflineNotice } from "@/hooks/useOfflineNotice"
+import { useVersionNotice } from "@/hooks/useVersionNotice"
 import { useUpdateNotice } from "@/hooks/useUpdateNotice"
 import { BanAlert } from "@/components/BanAlert"
 import { applyFont } from "@/lib/fonts"
@@ -265,7 +268,10 @@ function Shell() {
   const favoriteIds = useMemo(() => new Set(data?.favs), [data])
   const askingIds = useMemo(() => new Set(data?.asking), [data])
   useWaitingNotice(waitingIds, askingIds, allRowsById)
+  useAppBadge(waitingIds, askingIds, allRowsById, data !== undefined)
   useUpdateNotice()
+  useOfflineNotice()
+  useVersionNotice()
 
   const virtualGroupKey = (virtualGroup: VGroup) => groupKey(virtualGroup, home)
   // Listes dérivées mémoïsées : un rendu sans nouvelles données (sélection, menu, saisie) ne les recalcule pas.
