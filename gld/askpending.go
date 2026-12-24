@@ -54,20 +54,26 @@ func askTranscriptBlocks(transcriptPath string) []askTranscriptBlock {
 	return allBlocks
 }
 
-// pendingQuestion : le dernier appel d'outil du transcript, s'il est un AskUserQuestion valide et sans résultat ; nil sinon.
+// pendingQuestion : le dernier appel d'outil du transcript, s'il est un AskUserQuestion valide et le seul sans résultat ; nil sinon.
 func pendingQuestion(transcriptPath string) *pendingAsk {
 	var lastToolUse *askTranscriptBlock
-	answeredToolUses := map[string]bool{}
+	unansweredToolUses := map[string]bool{}
 	blocks := askTranscriptBlocks(transcriptPath)
 	for blockIndex := range blocks {
 		switch blocks[blockIndex].Type {
 		case "tool_use":
 			lastToolUse = &blocks[blockIndex]
+			unansweredToolUses[blocks[blockIndex].ID] = true
 		case "tool_result":
-			answeredToolUses[blocks[blockIndex].ToolUseID] = true
+			delete(unansweredToolUses, blocks[blockIndex].ToolUseID)
 		}
 	}
-	if lastToolUse == nil || lastToolUse.Name != askToolName || lastToolUse.ID == "" || answeredToolUses[lastToolUse.ID] {
+	if lastToolUse == nil || lastToolUse.Name != askToolName || lastToolUse.ID == "" {
+		return nil
+	}
+	// Un autre outil encore sans résultat peut avoir son propre dialogue (autorisation) à l'écran.
+	isOnlyUnansweredToolUse := len(unansweredToolUses) == 1 && unansweredToolUses[lastToolUse.ID]
+	if !isOnlyUnansweredToolUse {
 		return nil
 	}
 	var toolInput struct {

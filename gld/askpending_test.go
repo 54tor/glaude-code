@@ -89,3 +89,10 @@ func TestPendingQuestionNilWhenBeyondTail(t *testing.T) {
 		t.Fatalf("question hors de la fin lue rendue : %+v", valeurObtenue)
 	}
 }
+
+func TestPendingQuestionNilWhenAnotherToolIsUnanswered(t *testing.T) {
+	askLine := askFixtureLines(t, "single.jsonl")[0]
+	if valeurObtenue := pendingQuestion(writeTranscript(t, pendingBashLine, askLine)); valeurObtenue != nil {
+		t.Fatalf("question rendue alors qu'un autre outil attend encore son résultat : %+v", valeurObtenue)
+	}
+}

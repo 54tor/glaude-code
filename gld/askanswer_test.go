@@ -12,9 +12,11 @@ import (
 )
 
 const (
-	askDialogScreen = "  Ask · Couleur\n  Quelle couleur ?\n  ❯ 1. Rouge\n       chaud\n    2. Vert\n       nature\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
-	askIdleScreen   = "● Vert.\n❯ \n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
-	askRoutesQuery  = "?dir=-p"
+	askDialogScreen     = "  Ask · Couleur\n  Quelle couleur ?\n  ❯ 1. Rouge\n       chaud\n    2. Vert\n       nature\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
+	askTabsScreen       = "  Ask  Taille ✔   Jours   Animal   Submit\n  Quelle taille ?\n  Quels jours ?\n  Quel animal ?\n  ❯ 1. Petit\n    2. Grand\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
+	askPermissionScreen = "  Bash command\n  rm -rf build\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n  Esc to cancel\n"
+	askIdleScreen       = "● Vert.\n❯ \n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
+	askRoutesQuery      = "?dir=-p"
 )
 
 type askHarness struct {
@@ -24,13 +26,25 @@ type askHarness struct {
 	sentSteps      []answerStep
 	afterLastStep  func()
 	expectedSteps  int
+	screen         string
+	afterEachStep  func(sentCount int)
+}
+
+func (harness *askHarness) setScreen(screen string) {
+	harness.mutex.Lock()
+	harness.screen = screen
+	harness.mutex.Unlock()
 }
 
 func (harness *askHarness) record(step answerStep) {
 	harness.mutex.Lock()
 	harness.sentSteps = append(harness.sentSteps, step)
-	isLastStep := len(harness.sentSteps) == harness.expectedSteps
+	sentCount := len(harness.sentSteps)
+	isLastStep := sentCount == harness.expectedSteps
 	harness.mutex.Unlock()
+	if harness.afterEachStep != nil {
+		harness.afterEachStep(sentCount)
+	}
 	if isLastStep && harness.afterLastStep != nil {
 		harness.afterLastStep()
 	}
@@ -55,15 +69,20 @@ func newAskHarness(t *testing.T, fixtureName string) *askHarness {
 		t.Fatal(err)
 	}
 	previousScreen, previousKey, previousPaste := screenFn, askSendKey, askPasteText
-	previousInterval, previousWait := askKeyInterval, askResultWait
+	previousInterval, previousWait, previousGuardWait := askKeyInterval, askResultWait, askGuardWait
 	t.Cleanup(func() {
 		screenFn, askSendKey, askPasteText = previousScreen, previousKey, previousPaste
-		askKeyInterval, askResultWait = previousInterval, previousWait
+		askKeyInterval, askResultWait, askGuardWait = previousInterval, previousWait, previousGuardWait
 	})
-	screenFn = func(string) (string, error) { return askDialogScreen, nil }
+	harness.screen = askDialogScreen
+	screenFn = func(string) (string, error) {
+		harness.mutex.Lock()
+		defer harness.mutex.Unlock()
+		return harness.screen, nil
+	}
 	askSendKey = func(_, key string) error { harness.record(answerStep{Key: key}); return nil }
 	askPasteText = func(_, text string) error { harness.record(answerStep{Text: text}); return nil }
-	askKeyInterval, askResultWait = 0, 150*time.Millisecond
+	askKeyInterval, askResultWait, askGuardWait = 0, 150*time.Millisecond, 60*time.Millisecond
 	return harness
 }
 
@@ -114,6 +133,7 @@ func TestAnswersRejectInvalidReply(t *testing.T) {
 
 func TestAnswersPlaySequenceInOrder(t *testing.T) {
 	harness := newAskHarness(t, "tabs.jsonl")
+	harness.setScreen(askTabsScreen)
 	resultLine := askFixtureLines(t, "tabs.jsonl")[1]
 	valeurAttendue := append(keySteps("2", "1", "3", "Down", "Down", "Down", "Down", "Enter", "Down", "Down"),
 		answerStep{Text: "Un lama, pas un chat"}, answerStep{Key: "Enter"}, answerStep{Key: "1"})
@@ -197,5 +217,65 @@ func TestAskRoutesRefuseGuest(t *testing.T) {
 		if routeRights[pattern] != RightExec {
 			t.Errorf("%s n'exige pas le droit exec", pattern)
 		}
+	}
+}
+
+func TestQuestionRouteNullWhenScreenShowsAnotherDialog(t *testing.T) {
+	harness := newAskHarness(t, "single.jsonl")
+	harness.setScreen(askPermissionScreen)
+	_, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question"+askRoutesQuery, "")
+	if question, isPresent := response["question"]; !isPresent || question != nil {
+		t.Fatalf("question rendue alors que l'écran montre un autre dialogue : %s", raw)
+	}
+}
+
+func TestAnswersSendNothingWhenScreenShowsAnotherDialog(t *testing.T) {
+	harness := newAskHarness(t, "single.jsonl")
+	harness.setScreen(askPermissionScreen)
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[0]}]}`, 409)
+	if len(harness.sentSteps) != 0 {
+		t.Fatalf("touches envoyées dans un autre dialogue : %v", harness.sentSteps)
+	}
+}
+
+func TestAnswersAbortWhenDialogChangesMidSequence(t *testing.T) {
+	harness := newAskHarness(t, "tabs.jsonl")
+	harness.setScreen(askTabsScreen)
+	const stepsBeforeChange = 3
+	harness.afterEachStep = func(sentCount int) {
+		if sentCount == stepsBeforeChange {
+			harness.setScreen(askPermissionScreen)
+		}
+	}
+	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
+	status(t, harness.handler, "POST", askAnswersPath(), body, 409)
+	if len(harness.sentSteps) != stepsBeforeChange {
+		t.Fatalf("%d étapes jouées après le changement de dialogue, attendu %d : %v", len(harness.sentSteps), stepsBeforeChange, harness.sentSteps)
+	}
+}
+
+func TestAnswersAbortWhenResultAppearsMidSequence(t *testing.T) {
+	harness := newAskHarness(t, "tabs.jsonl")
+	harness.setScreen(askTabsScreen)
+	harness.afterEachStep = func(sentCount int) {
+		if sentCount == 1 {
+			harness.appendLine(t, askFixtureLines(t, "tabs.jsonl")[1])
+		}
+	}
+	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
+	status(t, harness.handler, "POST", askAnswersPath(), body, 409)
+	if len(harness.sentSteps) != 1 {
+		t.Fatalf("touches envoyées après la fermeture de la question : %v", harness.sentSteps)
+	}
+}
+
+func TestScreenShowsQuestionAcrossWrappedLines(t *testing.T) {
+	question := askQuestion{Question: "Quelle option retenir pour la suite du chantier en cours ?", Header: "Suite"}
+	wrappedScreen := "  Ask · Suite\n  Quelle option retenir pour la suite\n  du chantier en cours ?\n  ❯ 1. A\n    2. B\n"
+	if !screenShowsQuestion(wrappedScreen, question) {
+		t.Error("question repliée sur deux lignes non reconnue")
+	}
+	if screenShowsQuestion(askPermissionScreen, question) {
+		t.Error("question reconnue sur l'écran d'une demande d'autorisation")
 	}
 }

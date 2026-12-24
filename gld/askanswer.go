@@ -14,6 +14,7 @@ import (
 
 const (
 	askResultPoll = 250 * time.Millisecond
+	askGuardPoll  = 100 * time.Millisecond
 	askBodyMax    = 64 << 10
 )
 
@@ -22,6 +23,7 @@ var (
 	askPasteText   = pasteToSession
 	askKeyInterval = 120 * time.Millisecond
 	askResultWait  = 5 * time.Second
+	askGuardWait   = 1500 * time.Millisecond
 	askSendLocks   sync.Map
 )
 
@@ -49,36 +51,99 @@ func pasteToSession(sessionID, text string) error {
 	return nil
 }
 
-func isAskDialogOpen(sessionID string) bool {
-	screen, screenErr := screenFn(sessionID)
-	return screenErr == nil && screenAsks(screen)
+func collapseSpaces(text string) string { return strings.Join(strings.Fields(text), " ") }
+
+// screenShowsQuestion : le texte de la question est à l'écran, quel que soit son repli sur plusieurs lignes. Les touches
+// partent à l'aveugle : sans ce lien, un chiffre pourrait valider un autre dialogue (demande d'autorisation).
+func screenShowsQuestion(screen string, question askQuestion) bool {
+	questionText := collapseSpaces(question.Question)
+	return questionText != "" && strings.Contains(collapseSpaces(screen), questionText)
 }
 
-// currentQuestion : la question du transcript, seulement si un dialogue est réellement ouvert dans le terminal.
+// screenShowsSubmitTab : l'onglet final ne montre plus les questions, seulement leurs en-têtes.
+func screenShowsSubmitTab(screen string, questions []askQuestion) bool {
+	collapsedScreen := collapseSpaces(screen)
+	for _, question := range questions {
+		header := collapseSpaces(question.Header)
+		if header != "" && !strings.Contains(collapsedScreen, header) {
+			return false
+		}
+	}
+	return true
+}
+
+// currentQuestion : la question du transcript, seulement si son dialogue est réellement ouvert dans le terminal.
 func currentQuestion(dir, sessionID string) (question *pendingAsk, transcriptPath string) {
 	transcriptPath, found := transcript(dir, sessionID)
 	if !found {
 		return nil, ""
 	}
 	question = pendingQuestion(transcriptPath)
-	if question == nil || !isAskDialogOpen(sessionID) {
+	if question == nil {
+		return nil, transcriptPath
+	}
+	screen, screenErr := screenFn(sessionID)
+	if screenErr != nil || !screenAsks(screen) || !screenShowsQuestion(screen, question.Questions[0]) {
 		return nil, transcriptPath
 	}
 	return question, transcriptPath
 }
 
-func playAnswer(sessionID string, steps []answerStep) error {
-	for _, step := range steps {
-		var stepErr error
-		if step.Text != "" {
-			stepErr = askPasteText(sessionID, step.Text)
-		} else {
-			stepErr = askSendKey(sessionID, step.Key)
+// askAttempt : un envoi en cours ; isExpectedDialogShown est revérifié avant chaque étape.
+type askAttempt struct {
+	sessionID      string
+	transcriptPath string
+	question       *pendingAsk
+}
+
+func (attempt askAttempt) isExpectedDialogShown(groupIndex int) bool {
+	pending := pendingQuestion(attempt.transcriptPath)
+	if pending == nil || pending.ToolUseID != attempt.question.ToolUseID {
+		return false
+	}
+	screen, screenErr := screenFn(attempt.sessionID)
+	if screenErr != nil {
+		return false
+	}
+	isQuestionTab := groupIndex < len(attempt.question.Questions)
+	if isQuestionTab {
+		return screenShowsQuestion(screen, attempt.question.Questions[groupIndex])
+	}
+	return screenShowsSubmitTab(screen, attempt.question.Questions)
+}
+
+// awaitExpectedDialog laisse à la TUI le temps d'afficher l'onglet suivant avant de conclure que le dialogue a changé.
+func (attempt askAttempt) awaitExpectedDialog(groupIndex int) bool {
+	deadline := time.Now().Add(askGuardWait)
+	for {
+		if attempt.isExpectedDialogShown(groupIndex) {
+			return true
 		}
-		if stepErr != nil {
-			return stepErr
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return false
 		}
-		time.Sleep(askKeyInterval)
+		time.Sleep(min(askGuardPoll, remaining))
+	}
+}
+
+func (attempt askAttempt) play(stepGroups [][]answerStep) error {
+	for groupIndex, steps := range stepGroups {
+		for _, step := range steps {
+			if !attempt.awaitExpectedDialog(groupIndex) {
+				return terr("srv.askanswer.interrompu")
+			}
+			var stepErr error
+			if step.Text != "" {
+				stepErr = askPasteText(attempt.sessionID, step.Text)
+			} else {
+				stepErr = askSendKey(attempt.sessionID, step.Key)
+			}
+			if stepErr != nil {
+				return stepErr
+			}
+			time.Sleep(askKeyInterval)
+		}
 	}
 	return nil
 }
@@ -156,11 +221,12 @@ func answerQuestion(dir, sessionID, toolUseID string, replies []askReply) (outco
 	if question == nil || question.ToolUseID != toolUseID {
 		return outcome, http.StatusConflict, terr("srv.askanswer.aucuneQuestion")
 	}
-	steps, keysErr := answerKeys(question.Questions, replies)
+	stepGroups, keysErr := answerStepGroups(question.Questions, replies)
 	if keysErr != nil {
 		return outcome, http.StatusBadRequest, terr("srv.askanswer.reponseInvalide")
 	}
-	if playErr := playAnswer(sessionID, steps); playErr != nil {
+	attempt := askAttempt{sessionID: sessionID, transcriptPath: transcriptPath, question: question}
+	if playErr := attempt.play(stepGroups); playErr != nil {
 		return outcome, http.StatusConflict, playErr
 	}
 	resultText, found := awaitAskResult(transcriptPath, toolUseID, askResultWait)

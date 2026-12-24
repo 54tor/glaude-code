@@ -29,26 +29,33 @@ const (
 var errAskReply = errors.New("invalid answer")
 
 func answerKeys(questions []askQuestion, replies []askReply) ([]answerStep, error) {
+	stepGroups, err := answerStepGroups(questions, replies)
+	return slices.Concat(stepGroups...), err
+}
+
+// answerStepGroups : un groupe d'étapes par question, plus un dernier pour l'onglet de validation s'il existe ; l'indice
+// du groupe dit quel onglet doit être à l'écran pendant ses étapes.
+func answerStepGroups(questions []askQuestion, replies []askReply) ([][]answerStep, error) {
 	if len(replies) != len(questions) {
 		return nil, errAskReply
 	}
-	var steps []answerStep
+	var stepGroups [][]answerStep
 	for questionIndex, question := range questions {
 		reply := replies[questionIndex]
 		if !isAskReplyValid(question, reply) {
 			return nil, errAskReply
 		}
 		if question.MultiSelect {
-			steps = append(steps, multiSelectSteps(question, reply)...)
+			stepGroups = append(stepGroups, multiSelectSteps(question, reply))
 		} else {
-			steps = append(steps, singleSelectSteps(question, reply)...)
+			stepGroups = append(stepGroups, singleSelectSteps(question, reply))
 		}
 	}
 	hasSubmitTab := len(questions) > 1
 	if hasSubmitTab {
-		steps = append(steps, answerStep{Key: askSubmitAnswersKey})
+		stepGroups = append(stepGroups, []answerStep{{Key: askSubmitAnswersKey}})
 	}
-	return steps, nil
+	return stepGroups, nil
 }
 
 func isAskReplyValid(question askQuestion, reply askReply) bool {
