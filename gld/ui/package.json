@@ -61,7 +61,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "fast-check": "^4.11.1",
     "globals": "^17",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "knip": "^6.58.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
