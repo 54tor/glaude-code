@@ -2,9 +2,11 @@ import { useState } from "react"
 import { NotificationDialog } from "./NotificationDialog"
 import { NotificationBubble } from "./NotificationBubble"
 import { StatusBar } from "./StatusBar"
+import { useOfflineNotice } from "@/hooks/useOfflineNotice"
 
 export function NotificationHost() {
   const [target, setTarget] = useState<string | null | undefined>(undefined)
+  useOfflineNotice()
   return (
     <>
       <StatusBar onOpen={setTarget} />

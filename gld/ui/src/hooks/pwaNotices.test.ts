@@ -5,11 +5,7 @@ import { getNotifications, resetNotifications } from "@/lib/notify"
 import type { Row } from "@/components/actions"
 import { useAppBadge } from "./useAppBadge"
 import { useOfflineNotice } from "./useOfflineNotice"
-import { useVersionNotice } from "./useVersionNotice"
 
-const CURRENT_SCRIPT = "/assets/app-AAAA.js"
-const pageServie = (script: string) =>
-  `<html><head><script type="module" crossorigin src="${script}"></script></head></html>`
 const lignesConnues = (...sessionIds: string[]) =>
   new Map(sessionIds.map((sessionId) => [sessionId, {} as Row]))
 const idsVisibles = () =>
@@ -23,7 +19,6 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "setAppBadge")
   Reflect.deleteProperty(navigator, "clearAppBadge")
   Reflect.deleteProperty(navigator, "onLine")
-  document.head.innerHTML = ""
 })
 
 function installerPastille() {
@@ -150,88 +145,5 @@ describe("useOfflineNotice", () => {
     renderHook(() => useOfflineNotice())
 
     await waitFor(() => expect(idsVisibles()).toEqual(["offline"]))
-  })
-})
-
-describe("useVersionNotice", () => {
-  function installerPageCourante() {
-    const script = document.createElement("script")
-    script.type = "module"
-    script.setAttribute("src", CURRENT_SCRIPT)
-    document.head.append(script)
-  }
-  const revenirAuPremierPlan = () =>
-    document.dispatchEvent(new Event("visibilitychange"))
-
-  it("annonce une nouvelle version quand le script servi a changé", async () => {
-    installerPageCourante()
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(pageServie("/assets/app-BBBB.js")))
-    )
-
-    renderHook(() => useVersionNotice(true))
-    revenirAuPremierPlan()
-
-    await waitFor(() => expect(idsVisibles()).toEqual(["app-version"]))
-  })
-
-  it("ne dit rien quand la version servie est la même", async () => {
-    installerPageCourante()
-    const fauxFetch = vi.fn(
-      async () => new Response(pageServie(CURRENT_SCRIPT))
-    )
-    vi.stubGlobal("fetch", fauxFetch)
-
-    renderHook(() => useVersionNotice(true))
-    revenirAuPremierPlan()
-
-    await waitFor(() => expect(fauxFetch).toHaveBeenCalled())
-    expect(idsVisibles()).toEqual([])
-  })
-
-  it("ne dit rien sur la page de saisie du jeton ni sans réseau", async () => {
-    installerPageCourante()
-    const fauxFetch = vi
-      .fn()
-      .mockResolvedValueOnce(new Response("<html><form></form></html>"))
-      .mockRejectedValueOnce(new TypeError("hors ligne"))
-    vi.stubGlobal("fetch", fauxFetch)
-
-    const { unmount } = renderHook(() => useVersionNotice(true))
-    revenirAuPremierPlan()
-    await waitFor(() => expect(fauxFetch).toHaveBeenCalledTimes(1))
-    unmount()
-    renderHook(() => useVersionNotice(true))
-    revenirAuPremierPlan()
-    await waitFor(() => expect(fauxFetch).toHaveBeenCalledTimes(2))
-
-    expect(idsVisibles()).toEqual([])
-  })
-
-  it("ne vérifie pas plus d'une fois par intervalle", async () => {
-    installerPageCourante()
-    const fauxFetch = vi.fn(
-      async () => new Response(pageServie(CURRENT_SCRIPT))
-    )
-    vi.stubGlobal("fetch", fauxFetch)
-
-    renderHook(() => useVersionNotice(true))
-    revenirAuPremierPlan()
-    revenirAuPremierPlan()
-    await waitFor(() => expect(fauxFetch).toHaveBeenCalled())
-
-    expect(fauxFetch).toHaveBeenCalledTimes(1)
-  })
-
-  it("reste inactif hors build de production", async () => {
-    const fauxFetch = vi.fn()
-    vi.stubGlobal("fetch", fauxFetch)
-
-    renderHook(() => useVersionNotice(false))
-    revenirAuPremierPlan()
-    await Promise.resolve()
-
-    expect(fauxFetch).not.toHaveBeenCalled()
   })
 })

@@ -8,7 +8,6 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Application installée : bouton « Installer l'application » dans la fenêtre des notifications (Chrome, Edge), marche à suivre sur iPhone et iPad ; raccourcis « Sessions en cours » et « Toutes les sessions » sur l'icône ; icône adaptée aux formes d'Android.
 - Application installée : l'icône porte le nombre de sessions qui posent une question ou attendent un message.
 - Sans réseau, l'interface s'ouvre quand même et affiche « Hors ligne ».
-- Une application restée ouverte signale, au retour au premier plan, qu'une nouvelle version de l'interface est installée et propose de recharger.
 - Notifications push : icône de gld, boutons « Ouvrir » et « Ignorer » (hors iOS).
 - Notifications push : quand le navigateur renouvelle l'abonnement, le nouveau reprend les réglages de l'ancien. API : champ `replaces` de `PUT /v1/push/subscriptions`.
 

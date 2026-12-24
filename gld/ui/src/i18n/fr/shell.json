@@ -29,8 +29,6 @@
       "updateAvailable": "Nouvelle version disponible : {{latest}} (vous avez {{current}})",
       "updateOpen": "Voir",
       "offline": "Hors ligne : l'interface reste affichée, les sessions reviendront avec le réseau.",
-      "newVersion": "Une nouvelle version de l'interface est installée.",
-      "reload": "Recharger",
       "claudeOutdated": "Claude Code {{current}} n'est pas à jour ({{latest}} disponible). Lancez « claude update » ; les règles gld et d'autres fonctions en dépendent.",
       "noMoreWaiting": "Plus aucune session en attente",
       "snippetSession": "Nouvelle session avec ce snippet",

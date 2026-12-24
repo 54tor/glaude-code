@@ -286,8 +286,7 @@ nouvel abonnement reprend les réglages de l'ancien.
 **Application installée** : la même fenêtre propose « Installer l'application » quand le navigateur le permet (Chrome, Edge) et
 donne la marche à suivre sur iPhone et iPad. L'icône de l'application installée porte le nombre de sessions qui posent une question
 ou attendent un message. Sans réseau, l'interface s'ouvre quand même et affiche « Hors ligne » ; les sessions reviennent avec le
-réseau. Quand une nouvelle version de l'interface est installée sur la passerelle, l'application restée ouverte le signale au
-retour au premier plan et propose de recharger.
+réseau.
 
 ## Raccourcis clavier
 
