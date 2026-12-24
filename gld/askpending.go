@@ -12,6 +12,8 @@ const (
 	askTailBytes    = 1 << 20
 	askMaxQuestions = 4
 	askToolName     = "AskUserQuestion"
+	// askAnswerSeparator : entre les cases cochées d'une même réponse, tel que Claude Code l'enregistre.
+	askAnswerSeparator = ", "
 )
 
 type askOption struct {

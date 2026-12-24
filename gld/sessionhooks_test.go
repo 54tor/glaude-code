@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,7 +26,7 @@ func TestSyncSessionHooksInstallsAndRemovesOnlyGldEntries(t *testing.T) {
 		t.Fatalf("installation : changed=%v err=%v", changed, err)
 	}
 	installed, _ := os.ReadFile(settingsPath)
-	if strings.Count(string(installed), gldEventCommandEscaped()) != len(gldEventHookEvents) || !strings.Contains(string(installed), "echo mien") {
+	if strings.Count(string(installed), gldEventCommandEscaped()) != len(gldEventHookEvents)+len(gldAskHookEvents) || !strings.Contains(string(installed), "echo mien") {
 		t.Fatalf("hooks de gld absents ou hook de l'utilisateur perdu :\n%s", installed)
 	}
 	if changed, _ := syncSessionHooks(true); changed {
@@ -65,4 +66,64 @@ func TestSyncSessionHooksUninstallWithoutSettingsCreatesNothing(t *testing.T) {
 
 func gldEventCommandEscaped() string {
 	return strings.ReplaceAll(gldEventCommand, `"`, `\"`)
+}
+
+type settingsHookGroup struct {
+	Matcher string `json:"matcher"`
+	Hooks   []struct {
+		Command string `json:"command"`
+	} `json:"hooks"`
+}
+
+func readHookGroups(t *testing.T, settingsPath string) map[string][]settingsHookGroup {
+	t.Helper()
+	content, err := os.ReadFile(settingsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var settings struct {
+		Hooks map[string][]settingsHookGroup `json:"hooks"`
+	}
+	if err := json.Unmarshal(content, &settings); err != nil {
+		t.Fatal(err)
+	}
+	return settings.Hooks
+}
+
+// Sans filtre, le hook de gld tournerait à chaque appel d'outil de chaque session.
+func TestSyncSessionHooksLimitsToolHooksToAskUserQuestion(t *testing.T) {
+	settingsPath := useTempConfigDir(t)
+	userSettings := `{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"echo garde"}]}]}}`
+	os.MkdirAll(filepath.Dir(settingsPath), 0o755)
+	os.WriteFile(settingsPath, []byte(userSettings), 0o600)
+	if _, err := syncSessionHooks(true); err != nil {
+		t.Fatal(err)
+	}
+	hookGroups := readHookGroups(t, settingsPath)
+	for _, eventName := range []string{"PreToolUse", "PostToolUse"} {
+		gldGroupCount := 0
+		for _, group := range hookGroups[eventName] {
+			isGldGroup := len(group.Hooks) == 1 && group.Hooks[0].Command == gldEventCommand
+			if !isGldGroup {
+				continue
+			}
+			gldGroupCount++
+			if group.Matcher != "AskUserQuestion" {
+				t.Errorf("%s : hook de gld avec le filtre %q, attendu AskUserQuestion", eventName, group.Matcher)
+			}
+		}
+		if gldGroupCount != 1 {
+			t.Errorf("%s : %d hook(s) de gld, attendu 1", eventName, gldGroupCount)
+		}
+	}
+	if userGroup := hookGroups["PreToolUse"][0]; userGroup.Matcher != "Bash" || userGroup.Hooks[0].Command != "echo garde" {
+		t.Errorf("hook de l'utilisateur modifié : %+v", userGroup)
+	}
+	if _, err := syncSessionHooks(false); err != nil {
+		t.Fatal(err)
+	}
+	afterRemoval := readHookGroups(t, settingsPath)
+	if len(afterRemoval["PreToolUse"]) != 1 || len(afterRemoval["PostToolUse"]) != 0 {
+		t.Errorf("désinstallation incomplète : %+v", afterRemoval)
+	}
 }

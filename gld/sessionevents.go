@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -19,6 +20,10 @@ type stateEvent struct {
 	Event     string `json:"event"`
 	Agent     string `json:"agent,omitempty"`
 	Subagents int    `json:"subagents"` // sous-agents en cours d'après background_tasks ; -1 si l'événement ne le dit pas
+	// AskUserQuestion : la question posée (PreToolUse), puis ses réponses par texte de question (PostToolUse).
+	ToolUseID string            `json:"toolUseId,omitempty"`
+	Questions []askQuestion     `json:"questions,omitempty"`
+	Answers   map[string]string `json:"answers,omitempty"`
 }
 
 const (
@@ -45,11 +50,28 @@ func runEvent(input io.Reader) int {
 			Type   string `json:"type"`
 			Status string `json:"status"`
 		} `json:"background_tasks"`
+		ToolName  string `json:"tool_name"`
+		ToolUseID string `json:"tool_use_id"`
+		ToolInput struct {
+			Questions []askQuestion `json:"questions"`
+		} `json:"tool_input"`
+		ToolResponse struct {
+			Answers map[string]json.RawMessage `json:"answers"`
+		} `json:"tool_response"`
 	}
 	if json.NewDecoder(io.LimitReader(input, stateEventsInputMax)).Decode(&hookInput) != nil || hookInput.Session == "" || hookInput.Event == "" {
 		return 0
 	}
+	isToolEvent := hookInput.Event == "PreToolUse" || hookInput.Event == "PostToolUse"
+	if isToolEvent && hookInput.ToolName != askToolName {
+		return 0
+	}
 	event := stateEvent{At: time.Now().Unix(), Session: hookInput.Session, Event: hookInput.Event, Agent: hookInput.Agent, Subagents: unknownSubCount}
+	if isToolEvent {
+		event.ToolUseID = hookInput.ToolUseID
+		event.Questions = hookInput.ToolInput.Questions
+		event.Answers = askAnswerTexts(hookInput.ToolResponse.Answers)
+	}
 	if hookInput.BackgroundTasks != nil {
 		event.Subagents = 0
 		for _, task := range *hookInput.BackgroundTasks {
@@ -130,4 +152,23 @@ func subagentsFromEvents(events []stateEvent, sessionID string) (running, known 
 		}
 	}
 	return len(started) > 0, known
+}
+
+// askAnswerTexts : chaque réponse en texte ; une liste (choix multiple) est jointe comme la CLI l'affiche.
+func askAnswerTexts(rawAnswers map[string]json.RawMessage) map[string]string {
+	if len(rawAnswers) == 0 {
+		return nil
+	}
+	answers := make(map[string]string, len(rawAnswers))
+	for questionText, rawAnswer := range rawAnswers {
+		var singleAnswer string
+		var answerList []string
+		switch {
+		case json.Unmarshal(rawAnswer, &singleAnswer) == nil:
+			answers[questionText] = singleAnswer
+		case json.Unmarshal(rawAnswer, &answerList) == nil:
+			answers[questionText] = strings.Join(answerList, askAnswerSeparator)
+		}
+	}
+	return answers
 }

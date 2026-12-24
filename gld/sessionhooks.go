@@ -22,6 +22,9 @@ const (
 
 var gldEventHookEvents = []string{"SessionStart", "SessionEnd", "Stop", "SubagentStart", "SubagentStop"}
 
+// gldAskHookEvents : posés avec un filtre sur AskUserQuestion, pour connaître la question affichée puis ses réponses.
+var gldAskHookEvents = []string{"PreToolUse", "PostToolUse"}
+
 func sessionHooksFlagFile() string { return filepath.Join(cfgDir(), "gld-web-hooks.json") }
 
 // sessionHooksOn : vrai tant que l'utilisateur n'a pas coupé les hooks.
@@ -76,6 +79,26 @@ func gldEventGroup() map[string]any {
 	return map[string]any{"hooks": []any{map[string]any{"type": "command", "async": true, "timeout": gldEventTimeout, "command": gldEventCommand}}}
 }
 
+func gldAskGroup() map[string]any {
+	group := gldEventGroup()
+	group["matcher"] = askToolName
+	return group
+}
+
+// syncHookEvent retire les entrées de gld d'un événement, puis y pose newGroup à l'installation.
+func syncHookEvent(hooks map[string]any, eventName string, enabled bool, newGroup map[string]any) {
+	existing, _ := hooks[eventName].([]any)
+	updated := withoutGldEventHooks(existing)
+	if enabled {
+		updated = append(updated, newGroup)
+	}
+	if len(updated) == 0 {
+		delete(hooks, eventName)
+		return
+	}
+	hooks[eventName] = updated
+}
+
 // syncSessionHooks pose ou retire les hooks de gld dans settings.json ; renvoie vrai si le fichier a changé. Un fichier
 // absent est créé à l'installation, un fichier illisible n'est jamais écrasé.
 func syncSessionHooks(enabled bool) (bool, error) {
@@ -99,16 +122,10 @@ func syncSessionHooks(enabled bool) (bool, error) {
 		hooks = map[string]any{}
 	}
 	for _, eventName := range gldEventHookEvents {
-		existing, _ := hooks[eventName].([]any)
-		updated := withoutGldEventHooks(existing)
-		if enabled {
-			updated = append(updated, gldEventGroup())
-		}
-		if len(updated) == 0 {
-			delete(hooks, eventName)
-		} else {
-			hooks[eventName] = updated
-		}
+		syncHookEvent(hooks, eventName, enabled, gldEventGroup())
+	}
+	for _, eventName := range gldAskHookEvents {
+		syncHookEvent(hooks, eventName, enabled, gldAskGroup())
 	}
 	if len(hooks) == 0 {
 		delete(settings, "hooks")
