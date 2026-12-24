@@ -303,7 +303,7 @@ func hasNoSymlink(dir string) bool {
 	if _, rootErr := os.Lstat(dir); errors.Is(rootErr, fs.ErrNotExist) { // #nosec G703 -- chemin construit sous un dossier git déjà résolu
 		return true
 	}
-	walkErr := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, entryErr error) error {
+	walkErr := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, entryErr error) error { // #nosec G703 -- chemin construit sous un dossier git déjà résolu
 		if entryErr != nil {
 			return entryErr
 		}
