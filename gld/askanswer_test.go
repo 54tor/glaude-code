@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -12,12 +13,40 @@ import (
 )
 
 const (
-	askDialogScreen     = "  Ask · Couleur\n  Quelle couleur ?\n  ❯ 1. Rouge\n       chaud\n    2. Vert\n       nature\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
-	askTabsScreen       = "  Ask  Taille ✔   Jours   Animal   Submit\n  Quelle taille ?\n  Quels jours ?\n  Quel animal ?\n  ❯ 1. Petit\n    2. Grand\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
-	askPermissionScreen = "  Bash command\n  rm -rf build\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n  Esc to cancel\n"
-	askIdleScreen       = "● Vert.\n❯ \n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
+	askRuleLine         = "────────────────────────────────────────"
+	askPermissionScreen = "● Je lance la commande.\n" + askRuleLine + "\n  Bash command\n  rm -rf build\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n  Esc to cancel\n"
+	askIdleScreen       = "● Vert.\n" + askRuleLine + "\n❯ \n" + askRuleLine + "\n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
 	askRoutesQuery      = "?dir=-p"
 )
+
+// askTabScreen : l'écran du dialogue tel que la CLI le dessine (testdata/ask/README.md), sur l'onglet tabIndex ; l'indice
+// len(questions) désigne l'onglet final de validation.
+func askTabScreen(questions []askQuestion, tabIndex int) string {
+	var screen strings.Builder
+	screen.WriteString("● Un message de Claude plus haut.\n" + askRuleLine + "\n  Ask")
+	for _, question := range questions {
+		screen.WriteString("  " + question.Header)
+	}
+	screen.WriteString("  Submit\n")
+	if tabIndex >= len(questions) {
+		screen.WriteString("  ❯ 1. Submit answers\n    2. Cancel\n  ↑/↓ to navigate · enter to select · esc to cancel\n")
+		return screen.String()
+	}
+	question := questions[tabIndex]
+	screen.WriteString("  " + question.Question + "\n")
+	for optionIndex, option := range question.Options {
+		cursor, box := "  ", ""
+		if optionIndex == 0 {
+			cursor = "❯ "
+		}
+		if question.MultiSelect {
+			box = "[ ] "
+		}
+		screen.WriteString("  " + cursor + strconv.Itoa(optionIndex+1) + ". " + box + option.Label + "\n       " + option.Description + "\n")
+	}
+	screen.WriteString("    " + strconv.Itoa(len(question.Options)+1) + ". Type something else\n  ↑/↓ to navigate · enter to select · esc to cancel\n")
+	return screen.String()
+}
 
 type askHarness struct {
 	handler        http.Handler
@@ -26,13 +55,43 @@ type askHarness struct {
 	sentSteps      []answerStep
 	afterLastStep  func()
 	expectedSteps  int
-	screen         string
+	screenOverride string
 	afterEachStep  func(sentCount int)
+	questions      []askQuestion
+	groupSizes     []int
+}
+
+// planReplies : l'écran simulé change d'onglet quand toutes les étapes d'une question ont été jouées.
+func (harness *askHarness) planReplies(t *testing.T, replies []askReply) {
+	t.Helper()
+	stepGroups, err := answerStepGroups(harness.questions, replies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, steps := range stepGroups {
+		harness.groupSizes = append(harness.groupSizes, len(steps))
+	}
+}
+
+func (harness *askHarness) currentScreen() string {
+	harness.mutex.Lock()
+	defer harness.mutex.Unlock()
+	if harness.screenOverride != "" {
+		return harness.screenOverride
+	}
+	tabIndex, stepsBeforeNextTab := 0, 0
+	for _, groupSize := range harness.groupSizes {
+		stepsBeforeNextTab += groupSize
+		if len(harness.sentSteps) >= stepsBeforeNextTab {
+			tabIndex++
+		}
+	}
+	return askTabScreen(harness.questions, min(tabIndex, len(harness.questions)))
 }
 
 func (harness *askHarness) setScreen(screen string) {
 	harness.mutex.Lock()
-	harness.screen = screen
+	harness.screenOverride = screen
 	harness.mutex.Unlock()
 }
 
@@ -74,12 +133,8 @@ func newAskHarness(t *testing.T, fixtureName string) *askHarness {
 		screenFn, askSendKey, askPasteText = previousScreen, previousKey, previousPaste
 		askKeyInterval, askResultWait, askGuardWait = previousInterval, previousWait, previousGuardWait
 	})
-	harness.screen = askDialogScreen
-	screenFn = func(string) (string, error) {
-		harness.mutex.Lock()
-		defer harness.mutex.Unlock()
-		return harness.screen, nil
-	}
+	harness.questions = pendingQuestion(harness.transcriptPath).Questions
+	screenFn = func(string) (string, error) { return harness.currentScreen(), nil }
 	askSendKey = func(_, key string) error { harness.record(answerStep{Key: key}); return nil }
 	askPasteText = func(_, text string) error { harness.record(answerStep{Text: text}); return nil }
 	askKeyInterval, askResultWait, askGuardWait = 0, 150*time.Millisecond, 60*time.Millisecond
@@ -99,7 +154,7 @@ func TestQuestionRouteReturnsPendingQuestion(t *testing.T) {
 
 func TestQuestionRouteNullWithoutDialog(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
-	screenFn = func(string) (string, error) { return askIdleScreen, nil }
+	harness.setScreen(askIdleScreen)
 	statusCode, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question"+askRoutesQuery, "")
 	if question, isPresent := response["question"]; statusCode != 200 || !isPresent || question != nil {
 		t.Fatalf("question nulle attendue, réponse %d : %s", statusCode, raw)
@@ -116,7 +171,7 @@ func TestAnswersRejectStaleToolUse(t *testing.T) {
 
 func TestAnswersRejectWhenNoDialogIsOpen(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
-	screenFn = func(string) (string, error) { return askIdleScreen, nil }
+	harness.setScreen(askIdleScreen)
 	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[1]}]}`, 409)
 	if len(harness.sentSteps) != 0 {
 		t.Fatalf("touches envoyées sans dialogue : %v", harness.sentSteps)
@@ -133,13 +188,13 @@ func TestAnswersRejectInvalidReply(t *testing.T) {
 
 func TestAnswersPlaySequenceInOrder(t *testing.T) {
 	harness := newAskHarness(t, "tabs.jsonl")
-	harness.setScreen(askTabsScreen)
 	resultLine := askFixtureLines(t, "tabs.jsonl")[1]
 	valeurAttendue := append(keySteps("2", "1", "3", "Down", "Down", "Down", "Down", "Enter", "Down", "Down"),
 		answerStep{Text: "Un lama, pas un chat"}, answerStep{Key: "Enter"}, answerStep{Key: "1"})
 	harness.expectedSteps = len(valeurAttendue)
 	harness.afterLastStep = func() { harness.appendLine(t, resultLine) }
 	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[],"other":"Un lama, pas un chat"}]}`
+	harness.planReplies(t, []askReply{{Selected: []int{1}}, {Selected: []int{0, 2}}, {Other: "Un lama, pas un chat"}})
 	response := status(t, harness.handler, "POST", askAnswersPath(), body, 201)
 	if !reflect.DeepEqual(harness.sentSteps, valeurAttendue) {
 		t.Fatalf("étapes jouées %v, attendues %v", harness.sentSteps, valeurAttendue)
@@ -240,13 +295,13 @@ func TestAnswersSendNothingWhenScreenShowsAnotherDialog(t *testing.T) {
 
 func TestAnswersAbortWhenDialogChangesMidSequence(t *testing.T) {
 	harness := newAskHarness(t, "tabs.jsonl")
-	harness.setScreen(askTabsScreen)
 	const stepsBeforeChange = 3
 	harness.afterEachStep = func(sentCount int) {
 		if sentCount == stepsBeforeChange {
 			harness.setScreen(askPermissionScreen)
 		}
 	}
+	harness.planReplies(t, []askReply{{Selected: []int{1}}, {Selected: []int{0, 2}}, {Selected: []int{0}}})
 	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
 	status(t, harness.handler, "POST", askAnswersPath(), body, 409)
 	if len(harness.sentSteps) != stepsBeforeChange {
@@ -256,12 +311,12 @@ func TestAnswersAbortWhenDialogChangesMidSequence(t *testing.T) {
 
 func TestAnswersAbortWhenResultAppearsMidSequence(t *testing.T) {
 	harness := newAskHarness(t, "tabs.jsonl")
-	harness.setScreen(askTabsScreen)
 	harness.afterEachStep = func(sentCount int) {
 		if sentCount == 1 {
 			harness.appendLine(t, askFixtureLines(t, "tabs.jsonl")[1])
 		}
 	}
+	harness.planReplies(t, []askReply{{Selected: []int{1}}, {Selected: []int{0, 2}}, {Selected: []int{0}}})
 	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
 	status(t, harness.handler, "POST", askAnswersPath(), body, 409)
 	if len(harness.sentSteps) != 1 {
@@ -270,12 +325,60 @@ func TestAnswersAbortWhenResultAppearsMidSequence(t *testing.T) {
 }
 
 func TestScreenShowsQuestionAcrossWrappedLines(t *testing.T) {
-	question := askQuestion{Question: "Quelle option retenir pour la suite du chantier en cours ?", Header: "Suite"}
-	wrappedScreen := "  Ask · Suite\n  Quelle option retenir pour la suite\n  du chantier en cours ?\n  ❯ 1. A\n    2. B\n"
+	question := askQuestion{Question: "Quelle option retenir pour la suite du chantier en cours ?", Header: "Suite", Options: optionsNamed("Garder le plan actuel tel quel", "B")}
+	wrappedScreen := askRuleLine + "\n  Ask · Suite\n  Quelle option retenir pour la suite\n  du chantier en cours ?\n  ❯ 1. Garder le plan actuel\n       tel quel\n    2. B\n"
 	if !screenShowsQuestion(wrappedScreen, question) {
 		t.Error("question repliée sur deux lignes non reconnue")
 	}
+}
+
+func TestScreenShowsQuestionIgnoresScrollbackAboveAnotherDialog(t *testing.T) {
+	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
+	scrollbackThenPermission := "  Quelle couleur ?\n  1. Rouge\n  2. Vert\n" + askPermissionScreen
+	if screenShowsQuestion(scrollbackThenPermission, question) {
+		t.Error("question de l'historique prise pour le dialogue actif")
+	}
+}
+
+func TestScreenShowsQuestionRequiresItsOptionsInOrder(t *testing.T) {
+	question := askQuestion{Question: "Do you want to proceed?", Options: optionsNamed("Plus tard", "Jamais")}
 	if screenShowsQuestion(askPermissionScreen, question) {
-		t.Error("question reconnue sur l'écran d'une demande d'autorisation")
+		t.Error("dialogue reconnu alors que ses options ne sont pas celles de la question")
+	}
+	swappedOptions := askRuleLine + "\n  Do you want to proceed?\n  ❯ 1. Jamais\n    2. Plus tard\n"
+	if screenShowsQuestion(swappedOptions, question) {
+		t.Error("dialogue reconnu alors que les options sont dans un autre ordre")
+	}
+}
+
+func TestScreenShowsQuestionFailsClosedWithoutDialogBlock(t *testing.T) {
+	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
+	if screenShowsQuestion("  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n", question) {
+		t.Error("dialogue reconnu sans le filet qui délimite le bloc actif")
+	}
+}
+
+func TestScreenShowsSubmitTabRequiresSubmitUnderCursor(t *testing.T) {
+	questions := []askQuestion{
+		{Question: "Quelle taille ?", Header: "Taille", Options: optionsNamed("Petit", "Grand")},
+		{Question: "Quel animal ?", Header: "Animal", Options: optionsNamed("Chat", "Chien")},
+	}
+	if !screenShowsSubmitTab(askTabScreen(questions, len(questions)), questions) {
+		t.Error("onglet final non reconnu")
+	}
+	ecransRefuses := map[string]string{
+		"onglet d'une question":            askTabScreen(questions, 0),
+		"demande d'autorisation":           askPermissionScreen,
+		"autorisation citant les en-têtes": "● Taille Animal\n" + askRuleLine + "\n  Taille Animal\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n",
+		"curseur sur Cancel":               askRuleLine + "\n  Ask  Taille  Animal  Submit\n    1. Submit answers\n  ❯ 2. Cancel\n",
+	}
+	for nomDuCas, screen := range ecransRefuses {
+		if screenShowsSubmitTab(screen, questions) {
+			t.Errorf("%s : pris pour l'onglet final", nomDuCas)
+		}
+	}
+	questions[1].Header = ""
+	if screenShowsSubmitTab(askTabScreen(questions, len(questions)), questions) {
+		t.Error("onglet final accepté alors qu'un en-tête est vide")
 	}
 }

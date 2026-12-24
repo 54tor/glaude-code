@@ -3,7 +3,10 @@ package main
 // Question AskUserQuestion en attente d'une session, lue dans son transcript : l'appel est écrit avant la réponse, ce qui
 // donne son contenu sans le déchiffrer sur l'écran du terminal.
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 const (
 	askTailBytes    = 1 << 20
@@ -89,8 +92,11 @@ func areAskQuestionsValid(questions []askQuestion) bool {
 	if len(questions) == 0 || len(questions) > askMaxQuestions {
 		return false
 	}
+	hasSubmitTab := len(questions) > 1
 	for _, question := range questions {
-		if len(question.Options) == 0 {
+		// L'onglet final ne se reconnaît qu'à ses en-têtes : sans eux, aucune touche ne peut y être envoyée sûrement.
+		isHeaderMissing := hasSubmitTab && strings.TrimSpace(question.Header) == ""
+		if len(question.Options) == 0 || len(question.Options) > askMaxDigitOptions || isHeaderMissing {
 			return false
 		}
 	}

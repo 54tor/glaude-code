@@ -96,3 +96,10 @@ func TestPendingQuestionNilWhenAnotherToolIsUnanswered(t *testing.T) {
 		t.Fatalf("question rendue alors qu'un autre outil attend encore son résultat : %+v", valeurObtenue)
 	}
 }
+
+func TestPendingQuestionNilWhenMultiQuestionLacksHeader(t *testing.T) {
+	askLine := strings.Replace(askFixtureLines(t, "tabs.jsonl")[0], `"header":"Jours"`, `"header":""`, 1)
+	if valeurObtenue := pendingQuestion(writeTranscript(t, askLine)); valeurObtenue != nil {
+		t.Fatalf("question à onglets sans en-tête rendue : %+v", valeurObtenue)
+	}
+}

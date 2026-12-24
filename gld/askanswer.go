@@ -6,6 +6,7 @@ package main
 import (
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,23 +54,76 @@ func pasteToSession(sessionID, text string) error {
 
 func collapseSpaces(text string) string { return strings.Join(strings.Fields(text), " ") }
 
-// screenShowsQuestion : le texte de la question est à l'écran, quel que soit son repli sur plusieurs lignes. Les touches
-// partent à l'aveugle : sans ce lien, un chiffre pourrait valider un autre dialogue (demande d'autorisation).
-func screenShowsQuestion(screen string, question askQuestion) bool {
-	questionText := collapseSpaces(question.Question)
-	return questionText != "" && strings.Contains(collapseSpaces(screen), questionText)
+var (
+	askDialogRule     = regexp.MustCompile(`^\s*[─━]{8,}\s*$`)
+	askNumberedLine   = regexp.MustCompile(`^\s*(?:[❯>›]\s*)?([1-9])[.)]\s+(?:\[.\]\s+)?(\S.*?)\s*$`)
+	askSubmitAtCursor = regexp.MustCompile(`^\s*[❯>›]\s*1[.)]\s+Submit\b`)
+)
+
+// askDialogBlock : les lignes sous le dernier filet horizontal, là où la CLI dessine le dialogue actif. La capture contient
+// aussi l'historique : chercher plus haut ferait prendre une ancienne question pour le dialogue en cours.
+func askDialogBlock(screen string) (blockLines []string, found bool) {
+	lines := strings.Split(screen, "\n")
+	for lineIndex := len(lines) - 1; lineIndex >= 0; lineIndex-- {
+		if askDialogRule.MatchString(lines[lineIndex]) {
+			return lines[lineIndex+1:], true
+		}
+	}
+	return nil, false
 }
 
-// screenShowsSubmitTab : l'onglet final ne montre plus les questions, seulement leurs en-têtes.
-func screenShowsSubmitTab(screen string, questions []askQuestion) bool {
-	collapsedScreen := collapseSpaces(screen)
-	for _, question := range questions {
-		header := collapseSpaces(question.Header)
-		if header != "" && !strings.Contains(collapsedScreen, header) {
+// areOptionsShownInOrder : la ligne numérotée N porte le début du libellé de l'option N (un libellé long est replié).
+func areOptionsShownInOrder(blockLines []string, options []askOption) bool {
+	shownByNumber := map[int]string{}
+	for _, line := range blockLines {
+		numbered := askNumberedLine.FindStringSubmatch(line)
+		if numbered == nil {
+			continue
+		}
+		optionNumber := int(numbered[1][0] - '0')
+		if _, alreadySeen := shownByNumber[optionNumber]; !alreadySeen {
+			shownByNumber[optionNumber] = collapseSpaces(numbered[2])
+		}
+	}
+	for optionIndex, option := range options {
+		shownLabel := shownByNumber[optionIndex+1]
+		if shownLabel == "" || !strings.HasPrefix(collapseSpaces(option.Label), shownLabel) {
 			return false
 		}
 	}
 	return true
+}
+
+// screenShowsQuestion : le dialogue actif est bien cette question, avec ses options dans l'ordre. Les touches partent à
+// l'aveugle : sans ce lien, un chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent).
+func screenShowsQuestion(screen string, question askQuestion) bool {
+	blockLines, found := askDialogBlock(screen)
+	questionText := collapseSpaces(question.Question)
+	if !found || questionText == "" {
+		return false
+	}
+	isQuestionShown := strings.Contains(collapseSpaces(strings.Join(blockLines, " ")), questionText)
+	return isQuestionShown && areOptionsShownInOrder(blockLines, question.Options)
+}
+
+// screenShowsSubmitTab : l'onglet final, reconnu par « 1. Submit… » sous le curseur et tous les en-têtes de la question.
+func screenShowsSubmitTab(screen string, questions []askQuestion) bool {
+	blockLines, found := askDialogBlock(screen)
+	if !found {
+		return false
+	}
+	isSubmitUnderCursor := false
+	for _, line := range blockLines {
+		isSubmitUnderCursor = isSubmitUnderCursor || askSubmitAtCursor.MatchString(line)
+	}
+	collapsedBlock := collapseSpaces(strings.Join(blockLines, " "))
+	for _, question := range questions {
+		header := collapseSpaces(question.Header)
+		if header == "" || !strings.Contains(collapsedBlock, header) {
+			return false
+		}
+	}
+	return isSubmitUnderCursor
 }
 
 // currentQuestion : la question du transcript, seulement si son dialogue est réellement ouvert dans le terminal.
