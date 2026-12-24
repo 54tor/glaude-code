@@ -1,0 +1,31 @@
+x-gld: &gld
+  init: true
+  restart: unless-stopped
+  ports:
+    - "127.0.0.1:${GLD_WEB_PORT:-8799}:8799"
+  environment:
+    HOME: ${HOME}
+    GLD_UID: ${GLD_UID:-1000}
+    GLD_GID: ${GLD_GID:-1000}
+    GLD_WEB_TOKEN: ${GLD_WEB_TOKEN:-}
+  # Mêmes chemins que sur l'hôte : les sessions sont indexées par dossier de travail.
+  volumes:
+    - ${HOME}/.claude:${HOME}/.claude
+    - ${HOME}/.claude.json:${HOME}/.claude.json
+    - ${HOME}/.config/gld:${HOME}/.config/gld
+    - ${GLD_PROJECTS:?dossier des projets à monter}:${GLD_PROJECTS}
+    - ./docker/deps:/deps:ro
+
+services:
+  gld-debian:
+    <<: *gld
+    profiles: [debian]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.debian
+  gld-alpine:
+    <<: *gld
+    profiles: [alpine]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.alpine

@@ -74,6 +74,27 @@ gld
 
 Au démarrage du serveur, elle télécharge la dernière release dans `~/.local/share/gld-wrapper/`, la contrôle avec `SHA256SUMS` et la remplace si elle a changé ; sans réseau, la version en place est lancée. `SHA256SUMS` détecte un téléchargement corrompu, pas une release compromise : pour vérifier l'attestation de provenance, utilisez le binaire ci-dessus. Claude Code s'installe à part.
 
+### Docker
+
+`compose.yaml` construit gld depuis les sources, avec Claude Code et tmux, sur Debian (profil `debian`) ou Alpine (profil `alpine`). `~/.claude.json` doit déjà exister (Claude Code lancé au moins une fois), et `~/.config/gld` aussi.
+
+```sh
+mkdir -p ~/.config/gld
+export GLD_UID=$(id -u) GLD_GID=$(id -g) GLD_PROJECTS="$HOME/projets"
+docker compose --profile debian up -d --build
+docker compose --profile debian logs
+```
+
+Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le jeton. Fixez-le avec `GLD_WEB_TOKEN`, sinon il est généré et conservé dans `~/.config/gld/web.token`. Le port n'est publié que sur la machine.
+
+**Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`) ; réservez ce dossier à vous seul.
+
+Limites :
+
+- les sessions tmux de la machine sont invisibles depuis le conteneur, et inversement : reprendre ici une session ouverte sur la machine la lance en double ;
+- `~/.claude` est partagé : les hooks et serveurs MCP qui appellent des outils de la machine doivent les trouver dans le conteneur, et les « Hooks de suivi des sessions » activés depuis le conteneur y pointent vers son propre `gld` ;
+- les paquets sont réinstallés à chaque recréation du conteneur, avec accès au réseau.
+
 ### Depuis les sources
 
 Il faut [Go](https://go.dev/dl/) 1.25 ou plus récent, [Node.js](https://nodejs.org/) et Claude Code déjà installé.
