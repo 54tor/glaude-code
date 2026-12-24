@@ -8,10 +8,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Debian 13 : paquet `gld-wrapper` joint à la release, qui télécharge `gld` et le met à jour au démarrage.
 
 ### Modifié
-- Dépendances de l’interface : dompurify 3.5.2.
+- Dépendances de l’interface : dompurify 3.5.2, radix-ui 1.9.1, lucide-react 1.96.0, i18next 27.2.16, react-i18next 18.0.4.
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
+- Vue invité : la conversation reste collée à la fin quand la barre d’état change de hauteur.
 - Dossier neuf : la question de confiance de Claude Code 2.1.357 (« Trust this folder? ») reçoit de nouveau la réponse donnée dans l’interface.
 - Conversation : après « Aller à la fin », la vue suit de nouveau les nouveaux messages et le bouton disparaît.
 - Longue conversation sur iPhone : les hauteurs des messages ne sont plus estimées, pour que « Aller à la fin » vise la vraie fin.

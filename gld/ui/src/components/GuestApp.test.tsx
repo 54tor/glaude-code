@@ -70,6 +70,17 @@ let all: Msg[]
 let rich: boolean
 const msg = (index: number): Msg => ({ r: "assistant", t: `m${index}` })
 
+// jsdom n'a pas ResizeObserver : le stub garde les rappels pour simuler un changement de hauteur.
+let resizeCallbacks: ResizeObserverCallback[]
+class ResizeObserverStub {
+  constructor(callback: ResizeObserverCallback) {
+    resizeCallbacks.push(callback)
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   mode = "rw"
@@ -85,6 +96,8 @@ beforeEach(() => {
   title = "Ma session"
   setAuth({ share: undefined, csrf: "" })
   go(`/guest/${H}`)
+  resizeCallbacks = []
+  vi.stubGlobal("ResizeObserver", ResizeObserverStub)
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -456,6 +469,20 @@ describe("GuestApp", () => {
     } finally {
       delete proto.scrollIntoView
     }
+  })
+
+  it("la bande d'état change de hauteur : la vue reste collée à la fin", async () => {
+    await mount()
+    const viewport = document.querySelector<HTMLElement>(
+      '[data-slot="scroll-area-viewport"]'
+    )!
+    const valeurAttendue = 500
+    Object.defineProperty(viewport, "scrollHeight", { value: valeurAttendue })
+    act(() =>
+      resizeCallbacks.forEach((callback) => callback([], {} as ResizeObserver))
+    )
+    const valeurObtenue = viewport.scrollTop
+    expect(valeurObtenue).toBe(valeurAttendue)
   })
 
   it("double Entrée rapide : un seul envoi", async () => {
