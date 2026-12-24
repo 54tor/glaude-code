@@ -31,7 +31,7 @@ Autres écrans : [permissions](docs/screenshots/bureau-permissions.png), [mémoi
 | Montrer une session à quelqu'un | Copier-coller | Pas de partage en Remote Control ; lien en session cloud (privé, équipe ou public), instantané sans mise à jour en direct | **Lien d'invitation** à usage unique, suivi en direct, lecture seule ou écriture, révocable, file d'envoi, jusqu'à 10 invités par session |
 | Mémoire, règles, `CLAUDE.md` | Fichiers à la main | Pas d'édition documentée | Page Mémoire : tokens coûtés par fichier, liens cassés, doublons, contradictions, corbeille, export/import |
 | Skills, snippets, permissions, réglages | `settings.json` à la main | `/config clé=valeur` | Interface dédiée : cases à cocher, aperçu du changement, sauvegarde avant chaque écriture, skills et snippets |
-| Relire et corriger le code | Éditeur externe | Vue des changements avec commentaires par ligne (cloud) ; pas d'édition manuelle | Espace de travail : arborescence git, éditeur Monaco, enregistrement, terminal lecture seule |
+| Relire et corriger le code | Éditeur externe | Vue des changements avec commentaires par ligne (cloud) ; pas d'édition manuelle | Espace de travail : arborescence git, éditeur Monaco, enregistrement, terminal lecture seule ; revue des changements d'une session avec commentaires par ligne |
 | Coûts et quotas | `/usage` | `/usage` depuis le mobile et le web | Limites d'usage, consommation sur 14 jours, coût d'un envoi sur session froide annoncé |
 | Équipe | Un utilisateur | Activation par un propriétaire d'organisation, appareils de confiance ; pas de droits par projet | Multi-utilisateur : neuf droits indépendants par compte et par home Claude (mémoire, sessions, chat, réglages, fichiers…), mot de passe et second facteur obligatoire (TOTP ou clé de sécurité) |
 | Où vivent vos données | Chez vous | Transcript sur les serveurs Anthropic pendant la connexion | Chez vous : Glaude Code lit `~/.claude` |
@@ -142,6 +142,13 @@ Puis ouvrez **http://127.0.0.1:8799** dans votre navigateur. C'est tout.
   coûte moins cher.
 
 ### Écrire à une session sans ouvrir de terminal
+
+Le bouton **Changements** du lecteur ouvre la revue de la session : le diff git de son dépôt, comparé au remote, à
+l'état non commité ou à un commit choisi. Un filtre, coché par défaut, garde les fichiers que la session ou ses
+sous-agents ont édités ; ce qu'une commande Bash a modifié n'est pas attribué, décochez-le pour tout voir. Commentez une
+ligne, puis **Envoyer la revue** : le texte arrive dans le champ de message, vous le relisez et l'envoyez. Les
+commentaires en attente sont gardés sur le serveur : une revue commencée sur un poste se termine sur un autre. Les
+sous-modules ne sont pas montrés, et les filtres git (git-lfs, par exemple) sont désactivés pendant la lecture.
 
 Un clic droit sur un message du lecteur propose « Bifurquer d'ici » : gld crée une copie de la session arrêtée à ce
 message et l'ouvre, sans toucher à l'originale, même ouverte. La copie se reprend comme toute session fermée ; son en-tête
