@@ -89,11 +89,11 @@ Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le je
 
 gld et Claude tournent sous le propriétaire de votre dossier personnel.
 
-**Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`). Relisez-les, puis donnez chacun à root :
+**Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`), avec `HOME=/root`. Écrivez votre version ailleurs, installez-la au nom de root, puis relisez la copie avant de redémarrer :
 
 ```sh
-sudo chown root:root docker/deps/setup.sh
-sudo chmod 644 docker/deps/setup.sh
+sudo install -m 644 mon-setup.sh docker/deps/setup.sh
+cat docker/deps/setup.sh
 ```
 
 Un fichier modifiable par un autre compte est refusé et le conteneur ne démarre pas : si ce dépôt est dans votre dossier personnel, Claude dans le conteneur pourrait l'écrire et obtenir root. Pour la même raison, `setup.sh` ne doit exécuter aucun autre fichier de votre dossier personnel.

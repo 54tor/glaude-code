@@ -50,7 +50,8 @@ chmod 700 "$home/.config/gld"
 echo '{}' >"$home/.claude.json"
 printf '# commentaire\n\njq\r\n' >"$work/deps/packages.apt"
 cp "$work/deps/packages.apt" "$work/deps/packages.apk"
-echo 'touch /setup-ran' >"$work/deps/setup.sh"
+# shellcheck disable=SC2016 # $HOME est développé par setup.sh
+echo 'echo "$HOME" >/setup-ran' >"$work/deps/setup.sh"
 as_root "chown -R $uid:$uid /work/home && chown root:root /work/deps/* && chmod 644 /work/deps/*"
 
 docker run -d --name "$container" -p 127.0.0.1::8799 "${run_args[@]}" "$image" >/dev/null
@@ -69,7 +70,7 @@ done
 [ "$(status "http://$address/v1/state")" = 401 ] || fail "API servie sans jeton"
 [ "$(status -L -c "$work/jar" -b "$work/jar" "http://$address/?token=$token")" = 200 ] && [ "$(status -b "$work/jar" "http://$address/v1/state")" = 200 ] || fail "jeton refusé"
 docker exec "$container" jq --version || fail "paquet de la liste absent"
-docker exec "$container" test -e /setup-ran || fail "setup.sh non exécuté"
+[ "$(docker exec "$container" cat /setup-ran)" = /root ] || fail "setup.sh non exécuté, ou avec la configuration de l'utilisateur"
 docker exec "$container" tmux -V || fail "tmux absent"
 grep -q 'Claude Code' <<<"$(docker exec "$container" claude --version)" || fail "claude absent"
 [ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "gld ne tourne pas avec l'UID du montage"

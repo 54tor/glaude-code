@@ -17,8 +17,9 @@ take_root_file() {
 	"0 -"????-??-*) only_root_writes=yes ;;
 	*) only_root_writes=no ;;
 	esac
+	# « install » crée un nouveau fichier : un chown laisserait écrire un processus qui a déjà ouvert l'ancien.
 	if [ -L "$deps/$1" ] || [ "$only_root_writes" = no ]; then
-		echo "entrypoint: docker/deps/$1 refusé, il serait exécuté en root. Relisez-le, puis : sudo chown root:root docker/deps/$1 && sudo chmod 644 docker/deps/$1" >&2
+		echo "entrypoint: docker/deps/$1 refusé, il serait exécuté en root. Lancez « sudo install -m 644 <votre fichier> docker/deps/$1 », puis relisez docker/deps/$1 avant de redémarrer" >&2
 		exit 1
 	fi
 	cat <&3 >"$trusted/$1"
@@ -49,8 +50,12 @@ install_packages() {
 for deps_file in packages.apt packages.apk setup.sh; do
 	take_root_file "$deps_file"
 done
+# HOME de root : git, npm ou pip liraient sinon, en root, la configuration écrite par l'utilisateur.
+user_home=$HOME
+export HOME=/root
 install_packages
 [ ! -f "$trusted/setup.sh" ] || sh "$trusted/setup.sh"
+export HOME="$user_home"
 
 # claude et ssh exigent une entrée passwd pour l'UID.
 getent group "$gid" >/dev/null || groupadd -g "$gid" gld
