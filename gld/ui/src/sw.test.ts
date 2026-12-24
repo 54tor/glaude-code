@@ -1,16 +1,11 @@
-import { readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
 import { describe, expect, it, vi } from "vitest"
+import sourceDuServiceWorker from "../public/sw.js?raw"
 
 const ORIGIN = "https://gld.example.com"
 const SHELL_HTML = '<html><body><div id="root"></div></body></html>'
 const TOKEN_PAGE_HTML = "<html><body><form>jeton</form></body></html>"
 const APPLE_ENDPOINT = "https://web.push.apple.com/abc"
 const CHROME_ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc"
-const sourceDuServiceWorker = readFileSync(
-  fileURLToPath(new URL("../public/sw.js", import.meta.url)),
-  "utf8"
-)
 
 type Ecouteur = (evenement: Record<string, unknown>) => void
 
