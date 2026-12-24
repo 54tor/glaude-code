@@ -3,6 +3,10 @@ package main
 // Revue des changements d'une session : ce que git voit de changé dans un dépôt de la session, par rapport à une base.
 
 import (
+	"context"
+	"errors"
+	"io"
+	"os/exec"
 	"regexp"
 	"slices"
 	"sort"
@@ -16,6 +20,9 @@ const (
 	reviewBaseCommit   = "commit"
 	reviewCommitsMax   = 30
 	reviewUntracked    = "?"
+	reviewDiffLinesMax = 2000
+	reviewDiffBytesMax = 4 << 20
+	gitBinaryMarker    = "Binary files "
 )
 
 var (
@@ -110,4 +117,73 @@ func reviewFiles(repo string, base ReviewBase) (files []ReviewFile, more int, er
 		files = files[:maxChanges]
 	}
 	return files, max(more, 0), nil
+}
+
+type ReviewDiff struct {
+	Diff      string `json:"diff"`
+	Binary    bool   `json:"binary"`
+	Truncated bool   `json:"truncated"`
+}
+
+// gitOutCapped : la sortie d'une commande git, coupée à limit octets (un fichier non suivi peut peser des gigaoctets).
+// Le code de sortie 1 de `git diff` (« il y a des différences ») n'est pas une erreur.
+func gitOutCapped(dir string, limit int64, args ...string) (output string, isCapped bool, err error) {
+	commandContext, cancel := context.WithTimeout(context.Background(), cmdTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(commandContext, "git", append([]string{"-C", dir}, args...)...) // #nosec G204 G702 -- exécutable fixe, arguments en tableau, sans shell
+	cmd.Env = environNoAuth()
+	applyRunAs(cmd)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return "", false, err
+	}
+	if err := cmd.Start(); err != nil {
+		return "", false, err
+	}
+	content, _ := io.ReadAll(io.LimitReader(stdout, limit+1))
+	if isCapped = int64(len(content)) > limit; isCapped {
+		content = content[:limit]
+		cancel()
+	}
+	waitErr := cmd.Wait()
+	var exitErr *exec.ExitError
+	hasDifferences := errors.As(waitErr, &exitErr) && exitErr.ExitCode() == 1
+	if waitErr != nil && !isCapped && !hasDifferences {
+		return "", false, waitErr
+	}
+	return strings.TrimRight(string(content), "\n"), isCapped, nil
+}
+
+// reviewFileDiff : le diff unifié d'un fichier de la liste. Un chemin qui n'en fait pas partie n'atteint jamais git.
+func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, error) {
+	files, _, err := reviewFiles(repo, base)
+	if err != nil {
+		return ReviewDiff{}, err
+	}
+	fileIndex := slices.IndexFunc(files, func(file ReviewFile) bool { return file.Path == path })
+	if fileIndex < 0 {
+		return ReviewDiff{}, terr("srv.http_util.requeteInvalide")
+	}
+	file := files[fileIndex]
+	diffArgs := []string{"diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", file.Path}
+	if file.Status != reviewUntracked {
+		ref, _ := reviewRef(repo, base)
+		diffArgs = []string{"diff", "--no-color", "--no-ext-diff", "-M", "--relative", ref, "--", file.Path}
+		if file.From != "" {
+			diffArgs = append(diffArgs, file.From)
+		}
+	}
+	diffOutput, isCapped, err := gitOutCapped(repo, reviewDiffBytesMax, diffArgs...)
+	if err != nil {
+		return ReviewDiff{}, err
+	}
+	diffLines := strings.Split(diffOutput, "\n")
+	isBinary := !strings.Contains(diffOutput, "\n@@") && slices.ContainsFunc(diffLines, func(line string) bool { return strings.HasPrefix(line, gitBinaryMarker) })
+	if isBinary {
+		return ReviewDiff{Binary: true}, nil
+	}
+	if len(diffLines) > reviewDiffLinesMax {
+		diffLines, isCapped = diffLines[:reviewDiffLinesMax], true
+	}
+	return ReviewDiff{Diff: strings.Join(diffLines, "\n"), Truncated: isCapped}, nil
 }

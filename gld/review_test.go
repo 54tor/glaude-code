@@ -156,3 +156,51 @@ func TestParseNameStatusReadsRenamesAndPlainEntries(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewFileDiffOfAModifiedAndARenamedFile(t *testing.T) {
+	repo := reviewRepo(t)
+	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
+	git(t, repo, "mv", "ancien.txt", "nouveau.txt")
+	writeReviewFile(t, repo, "nouveau.txt", strings.Repeat("ligne stable\n", 20)+"ajout\n")
+
+	modified, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, "garde.txt")
+	hasExpectedLines := strings.Contains(modified.Diff, "@@") && strings.Contains(modified.Diff, "\n-deux") && strings.Contains(modified.Diff, "\n+DEUX")
+	if err != nil || !hasExpectedLines || modified.Binary || modified.Truncated {
+		t.Fatalf("diff modifié (%v) : %+v", err, modified)
+	}
+	renamed, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, "nouveau.txt")
+	if err != nil || !strings.Contains(renamed.Diff, "rename from ancien.txt") || !strings.Contains(renamed.Diff, "\n+ajout") {
+		t.Fatalf("diff renommé (%v) : %+v", err, renamed)
+	}
+}
+
+func TestReviewFileDiffOfUntrackedBinaryAndLongFiles(t *testing.T) {
+	repo := reviewRepo(t)
+	writeReviewFile(t, repo, "-tiret.txt", "alpha\nbeta\n")
+	writeReviewFile(t, repo, "image.bin", "\x00\x01\x02binaire\x00")
+	writeReviewFile(t, repo, "long.txt", strings.Repeat("ligne\n", 2500))
+
+	untracked, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, "-tiret.txt")
+	if err != nil || !strings.HasSuffix(untracked.Diff, "@@ -0,0 +1,2 @@\n+alpha\n+beta") {
+		t.Fatalf("diff non suivi (%v) : %+v", err, untracked)
+	}
+	binary, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, "image.bin")
+	if err != nil || !binary.Binary || binary.Diff != "" {
+		t.Fatalf("diff binaire (%v) : %+v", err, binary)
+	}
+	long, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, "long.txt")
+	valeurAttendue := reviewDiffLinesMax
+	if valeurObtenue := strings.Count(long.Diff, "\n") + 1; err != nil || !long.Truncated || valeurObtenue != valeurAttendue {
+		t.Fatalf("diff long (%v) : %d lignes, tronqué %v, attendu %d", err, valeurObtenue, long.Truncated, valeurAttendue)
+	}
+}
+
+func TestReviewFileDiffRefusesAPathOutsideTheChangedFiles(t *testing.T) {
+	repo := reviewRepo(t)
+	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
+	for _, refusedPath := range []string{"../secret", "/etc/passwd", "ancien.txt", "", "--output=x"} {
+		if _, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, refusedPath); err == nil {
+			t.Errorf("%q : diff accepté", refusedPath)
+		}
+	}
+}
