@@ -69,3 +69,24 @@ func TestPushOutputTailKeepsJournalBeyondOneReadChunk(t *testing.T) {
 		t.Errorf("début ou fin du journal perdus (longueur %d sur %d)", len(valeurObtenue), len(journal))
 	}
 }
+
+func TestPushReportIsQueuedForAnOpenSession(t *testing.T) {
+	use(t.TempDir())
+	previousQueue, previousWaiting := queueSt, waitingKnown
+	t.Cleanup(func() { queueSt, waitingKnown = previousQueue, previousWaiting })
+	openAndIdle(t, id1)
+	waitingKnown = func() ([]string, bool) { return []string{id1}, true } // compte aussi une session arrêtée sur une demande d'autorisation
+	queue, err := openQueue(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	queueSt = queue
+	exitCode := 1
+	status := PushRunStatus{ID: "reportrun03", Dir: "/depot", Branch: "main", Session: id1, Done: true, Remotes: []PushRemoteState{{Name: "origin", State: pushStateFailed, Exit: &exitCode}}}
+	if deliveryErr := deliverPushReport(status); deliveryErr != nil {
+		t.Fatal(deliveryErr)
+	}
+	if valeurObtenue := len(queue.List(id1)); valeurObtenue != 1 {
+		t.Fatalf("valeurObtenue=%d message en file, valeurAttendue=1", valeurObtenue)
+	}
+}

@@ -75,7 +75,7 @@ func deliverPushReport(status PushRunStatus) error {
 		return err
 	}
 	if liveSessions()[status.Session] {
-		if waitingIDs, _ := waitingKnown(); slices.Contains(waitingIDs, status.Session) || queueSt == nil {
+		if queueSt == nil {
 			return sendToSession(status.Session, text)
 		}
 		_, err := queueSt.Add(status.Session, "host", "", text)

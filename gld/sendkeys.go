@@ -277,10 +277,18 @@ func sendToSession(sessionID, text string) error {
 	return sendToPane(pane, text)
 }
 
-// sendToPane colle le texte dans le panneau puis valide (le texte est déjà contrôlé par l'appelant).
+// sendToPane colle le texte dans le panneau puis valide (le texte est déjà contrôlé par l'appelant). errAsking, rien n'est parti :
+// un dialogue est ouvert, et l'Entrée finale y validerait l'option sous le curseur (une demande d'autorisation, par exemple).
 func sendToPane(pane, text string) error {
+	screen, captureErr := capturePane(pane)
+	if captureErr != nil {
+		return terr("srv.sendkeys.tmuxInutilisable", "W1", captureErr)
+	}
+	if screenAsks(screen) {
+		return errAsking
+	}
 	// La surcouche de /btw intercepte les touches jusqu'à Échap : sans elle, le texte ne parviendrait pas au prompt.
-	if screen, captureErr := capturePane(pane); captureErr == nil && btwOpen(screen) {
+	if btwOpen(screen) {
 		tmuxRun("", "send-keys", "-t", pane, "Escape")
 		time.Sleep(150 * time.Millisecond)
 	}

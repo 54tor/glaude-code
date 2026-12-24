@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -320,5 +321,47 @@ func TestLeaveCopyModeAjouteLaSortieAvantCaptureEtTouches(t *testing.T) {
 	argumentsSansPanneau := []string{"list-panes", "-a"}
 	if !slices.Equal(leaveCopyMode(argumentsSansPanneau), argumentsSansPanneau) {
 		t.Fatal("list-panes ne doit pas être modifié")
+	}
+}
+
+// Un Entrée envoyé pendant un dialogue validerait l'option sous le curseur, donc une demande d'autorisation.
+func TestSendRefusedWhileADialogIsOpen(t *testing.T) {
+	calls := fakeTmux(t, "%3 100\n")
+	answerWithoutScreen := tmuxRun
+	tmuxRun = func(stdin string, args ...string) (string, error) {
+		output, err := answerWithoutScreen(stdin, args...)
+		if args[0] == "capture-pane" {
+			return " Do you want to proceed?\n ❯ 1. Yes\n   2. No\n", nil
+		}
+		return output, err
+	}
+	valeurObtenue := sendToSession(sid, pingPrompt)
+	if !errors.Is(valeurObtenue, errAsking) {
+		t.Fatalf("valeurObtenue=%v, valeurAttendue=%v", valeurObtenue, errAsking)
+	}
+	for _, call := range *calls {
+		if call[1] == "paste-buffer" || call[1] == "send-keys" {
+			t.Fatalf("touche ou collage envoyé dans le dialogue : %v", call)
+		}
+	}
+}
+
+func TestSendRefusedWhenTheScreenCannotBeRead(t *testing.T) {
+	calls := fakeTmux(t, "%3 100\n")
+	answerWithoutScreen := tmuxRun
+	tmuxRun = func(stdin string, args ...string) (string, error) {
+		output, err := answerWithoutScreen(stdin, args...)
+		if args[0] == "capture-pane" {
+			return "", errors.New("capture impossible")
+		}
+		return output, err
+	}
+	if sendToSession(sid, "bonjour") == nil {
+		t.Fatal("envoi accepté sans savoir si un dialogue est ouvert")
+	}
+	for _, call := range *calls {
+		if call[1] == "paste-buffer" {
+			t.Fatal("texte collé sans avoir lu l'écran")
+		}
 	}
 }
