@@ -48,7 +48,16 @@ import { ModelPicker } from "./ModelPicker"
 import { useMention } from "./Mention"
 import { Choose } from "./Choose"
 import { SlashDialog } from "./SlashDialog"
-import { api, type Msg, type QItem, type SlashReportName } from "@/lib/api"
+import {
+  api,
+  type AskOutcome,
+  type AskReply,
+  type Msg,
+  type PendingAsk,
+  type QItem,
+  type SlashReportName,
+} from "@/lib/api"
+import { QuestionCard } from "./QuestionCard"
 import { errMsg } from "@/lib/apiError"
 import { useActions } from "./actions"
 import { AttachButton, ImageChips, useImages } from "@/hooks/useImages"
@@ -724,6 +733,7 @@ function LiveSend({
       <div className="mx-auto max-w-page space-y-2">
         <TerminalPanel
           id={id}
+          dir={dir}
           onAsk={(isAsking) => {
             setAsking(isAsking)
             onAsk?.(isAsking)
@@ -1071,12 +1081,14 @@ function LiveModeButton({ id, disabled }: { id: string; disabled: boolean }) {
 // L'écran du terminal de la session (tmux) relu toutes les 1,5 s, pour proposer en boutons les options détectées.
 function TerminalPanel({
   id,
+  dir,
   onAsk,
   onLead,
   onSent,
   extra,
 }: {
   id: string
+  dir: string
   onAsk?: (asking: boolean) => void
   onLead?: (lead: string | null) => void
   onSent: () => void
@@ -1084,11 +1096,21 @@ function TerminalPanel({
 }) {
   const { t } = useTranslation()
   const [screen, setScreen] = useState("")
+  const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null) // question lue dans le transcript : elle remplace la carte tirée de l'écran
+  const [askOutcome, setAskOutcome] = useState<AskOutcome | null>(null)
   const busy = useRef(false) // une touche vient d'être envoyée : l'écran affiché peut être périmé
   useEffect(() => {
     let isMounted = true
     const load = () => {
       if (busy.current) return
+      api.sessionQuestion(dir, id).then(
+        (pending) => {
+          if (isMounted && !busy.current) setPendingAsk(pending.question)
+        },
+        () => {
+          if (isMounted) setPendingAsk(null)
+        }
+      )
       api.screen(id).then(
         (terminalScreen) => {
           if (isMounted && !busy.current) setScreen(terminalScreen.text)
@@ -1104,7 +1126,7 @@ function TerminalPanel({
       isMounted = false
       clearInterval(pollTimer)
     }
-  }, [id])
+  }, [id, dir])
   // Une ou plusieurs touches, l'une après l'autre (déplacer la sélection puis valider). Les boutons restent bloqués tant que l'écran
   // n'a pas changé (ou 4 s) : cliquer sur une question déjà quittée désynchroniserait la sélection.
   const [pressing, setPressing] = useState(false)
@@ -1131,6 +1153,32 @@ function TerminalPanel({
         if (terminalScreen.text === before) continue
         if (!parsePrompt(terminalScreen.text)) onSent() // dialogue terminé : la suite arrive, on la suit tout de suite
         break
+      }
+    } catch (error) {
+      toast.error(errMsg(error))
+    } finally {
+      busy.current = false
+      setPressing(false)
+    }
+  }
+  const submitAnswers = async (answers: AskReply[]) => {
+    if (!pendingAsk || busy.current) return
+    busy.current = true
+    setPressing(true)
+    try {
+      const outcome = await api.sessionAnswers(
+        dir,
+        id,
+        pendingAsk.toolUseId,
+        answers
+      )
+      setPendingAsk(null)
+      if (outcome.mismatch) {
+        setAskOutcome(outcome)
+        setDebug(true)
+      } else {
+        setAskOutcome(null)
+        onSent()
       }
     } catch (error) {
       toast.error(errMsg(error))
@@ -1217,7 +1265,7 @@ function TerminalPanel({
       () => toast.success(t("conversation.composer.screenCopied")),
       () => toast.error(t("conversation.composer.copyFailed"))
     )
-  const asking = !!prompt || !!login
+  const asking = !!prompt || !!login || !!pendingAsk
   const [questionCollapsed, setQuestionCollapsed] = useState(false)
   const questionKey = prompt?.question ?? ""
   const [lastQuestionKey, setLastQuestionKey] = useState(questionKey)
@@ -1252,7 +1300,49 @@ function TerminalPanel({
   }, [leadMarkdown])
   return (
     <div className="space-y-2">
-      {prompt && !debug && questionCollapsed && (
+      {askOutcome && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm"
+        >
+          <p className="font-medium">
+            {askOutcome.recorded.length > 0
+              ? t("conversation.composer.answerMismatch")
+              : t("conversation.composer.answerNotRecorded")}
+          </p>
+          {askOutcome.recorded.length > 0 && (
+            <ul
+              className="mt-1 list-disc pl-5"
+              aria-label={t("conversation.composer.answerRecorded")}
+            >
+              {askOutcome.recorded.map((recordedAnswer) => (
+                <li key={recordedAnswer.q}>
+                  {recordedAnswer.q} : {recordedAnswer.a}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {pendingAsk && !debug && (
+        <div className="max-h-[min(65dvh,36rem)] overflow-y-auto overscroll-contain rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm max-md:max-h-[52dvh]">
+          <QuestionCard
+            ask={pendingAsk}
+            busy={pressing}
+            onSubmit={submitAnswers}
+          />
+          <Button
+            size="sm"
+            disabled={pressing}
+            variant="ghost"
+            className="mt-1.5 justify-start"
+            onClick={() => press("Escape")}
+          >
+            {t("conversation.composer.escape")}
+          </Button>
+        </div>
+      )}
+      {prompt && !pendingAsk && !debug && questionCollapsed && (
         <button
           type="button"
           onClick={() => setQuestionCollapsed(false)}
@@ -1266,7 +1356,7 @@ function TerminalPanel({
           </span>
         </button>
       )}
-      {prompt && !debug && !questionCollapsed && (
+      {prompt && !pendingAsk && !debug && !questionCollapsed && (
         <div className="max-h-[min(65dvh,36rem)] overflow-y-auto overscroll-contain rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm max-md:max-h-[52dvh]">
           {prompt.tabs && prompt.tabs.length > 1 && (
             <p

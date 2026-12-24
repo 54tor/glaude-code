@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { toast } from "@/lib/notify"
 import { i18n } from "@/i18n"
-import { api, type QItem } from "@/lib/api"
+import { api, type PendingAsk, type QItem } from "@/lib/api"
 import { ApiError } from "@/lib/apiError"
 import { setAuth } from "@/lib/auth"
 import { draftOf, setDraft } from "@/hooks/useDraft"
@@ -42,7 +42,13 @@ const item = (qItem: Partial<QItem>): QItem => ({
 const rmOk = (text: string) =>
   ({ text }) as Awaited<ReturnType<typeof api.queueRm>>
 
-function mount(items: QItem[], thinking = false, screenText = "") {
+function mount(
+  items: QItem[],
+  thinking = false,
+  screenText = "",
+  pendingAsk: PendingAsk | null = null
+) {
+  vi.spyOn(api, "sessionQuestion").mockResolvedValue({ question: pendingAsk })
   vi.spyOn(api, "queue").mockResolvedValue({ items })
   vi.spyOn(api, "sendInfo").mockResolvedValue({ ids: ["s1"], why: "" })
   vi.spyOn(api, "slashCommands").mockResolvedValue({ commands: [] })
@@ -448,5 +454,96 @@ describe("Composer, mode écran brut", () => {
       })
     )
     await screen.findByRole("button", { name: /Rouge/ })
+  })
+})
+
+describe("Composer, carte de question lue dans le transcript", () => {
+  const ECRAN_COULEUR = [
+    "  Ask · Couleur",
+    "  Quelle couleur ?",
+    "  ❯ 1. Rouge",
+    "    2. Vert",
+    "    3. Type something else",
+    "  ↑/↓ to navigate · enter to select · esc to cancel",
+  ].join("\n")
+  const questionCouleur: PendingAsk = {
+    toolUseId: "toolu_1",
+    questions: [
+      {
+        question: "Quelle couleur ?",
+        header: "Couleur",
+        multiSelect: false,
+        options: [{ label: "Rouge" }, { label: "Vert" }],
+      },
+    ],
+  }
+  const validate = () =>
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: i18n.t("conversation.composer.validate"),
+      })
+    )
+
+  it("remplace la carte lue à l'écran quand le serveur donne la question", async () => {
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    await screen.findByRole("radio", { name: /Vert/ })
+    expect(screen.queryByRole("button", { name: /Vert/ })).toBeNull()
+  })
+
+  it("garde la carte lue à l'écran quand le serveur ne donne pas de question", async () => {
+    mount([], false, ECRAN_COULEUR, null)
+    await screen.findByRole("button", { name: /Vert/ })
+    expect(screen.queryByRole("radio")).toBeNull()
+  })
+
+  it("envoie toutes les réponses à la validation", async () => {
+    const sendAnswers = vi
+      .spyOn(api, "sessionAnswers")
+      .mockResolvedValue({ recorded: [], mismatch: false })
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await waitFor(() =>
+      expect(sendAnswers).toHaveBeenCalledWith("/d", "s1", "toolu_1", [
+        { selected: [1] },
+      ])
+    )
+    expect(
+      screen.queryByText(i18n.t("conversation.composer.answerMismatch"))
+    ).toBeNull()
+  })
+
+  it("signale l'écart et montre la réponse réellement enregistrée", async () => {
+    vi.spyOn(api, "sessionAnswers").mockResolvedValue({
+      recorded: [{ q: "Quelle couleur ?", a: "Rouge" }],
+      mismatch: true,
+    })
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await screen.findByText(i18n.t("conversation.composer.answerMismatch"))
+    expect(screen.getByText(/Quelle couleur \? : Rouge/)).toBeTruthy()
+  })
+
+  it("signale l'absence de réponse enregistrée", async () => {
+    vi.spyOn(api, "sessionAnswers").mockResolvedValue({
+      recorded: [],
+      mismatch: true,
+    })
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await screen.findByText(i18n.t("conversation.composer.answerNotRecorded"))
+  })
+
+  it("affiche le refus du serveur", async () => {
+    const showError = vi.spyOn(toast, "error")
+    vi.spyOn(api, "sessionAnswers").mockRejectedValue(
+      new Error("question plus en attente")
+    )
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await waitFor(() => expect(showError).toHaveBeenCalled())
   })
 })

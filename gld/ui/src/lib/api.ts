@@ -430,6 +430,21 @@ export type Ls = {
 }
 // Réponse textuelle d'une action de l'API /v1 (toast).
 export type Said = { message: string }
+export type AskOption = { label: string; description?: string }
+export type AskQuestion = {
+  question: string
+  header?: string
+  multiSelect: boolean
+  options: AskOption[]
+}
+export type PendingAsk = { toolUseId: string; questions: AskQuestion[] }
+export type AskReply = { selected: number[]; other?: string }
+export type AskOutcome = {
+  recorded: { q: string; a: string }[]
+  mismatch: boolean
+}
+// La suite de touches est jouée côté serveur, puis le transcript est attendu : plus long qu'un appel ordinaire.
+const ANSWERS_TIMEOUT_MS = 60_000
 export type SentNote = { id: string; at: number; text: string; to: string }
 // Le serveur plafonne une requête multiple à 100 éléments ; les ?item= restent sous ~6 Ko d'URL pour les proxys.
 const BULK_MAX = 100
@@ -963,6 +978,21 @@ export const api = {
     ),
   sessionKey: (id: string, key: string) =>
     http.post<Said>(`/sessions/${seg(id)}/keystrokes`, { key }),
+  sessionQuestion: (dir: string, id: string) =>
+    http.get<{ question: PendingAsk | null }>(
+      `/sessions/${seg(id)}/question${qs({ dir })}`
+    ),
+  sessionAnswers: (
+    dir: string,
+    id: string,
+    toolUseId: string,
+    answers: AskReply[]
+  ) =>
+    http.post<AskOutcome>(
+      `/sessions/${seg(id)}/answers${qs({ dir })}`,
+      { toolUseId, answers },
+      ANSWERS_TIMEOUT_MS
+    ),
   sessionClose: (id: string) => http.del<Said>(`/sessions/${seg(id)}/process`),
   open: (target: {
     dir: string
