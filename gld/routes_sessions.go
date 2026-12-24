@@ -240,6 +240,7 @@ func routesSessions(mux *http.ServeMux) {
 		}
 		writeJSON(responseWriter, 201, map[string]any{"message": L("srv.routes_sessions.toucheEnvoyee")})
 	})
+	registerAskRoutes(mux)
 	mux.HandleFunc("POST /v1/sessions/{id}/messages", func(responseWriter http.ResponseWriter, request *http.Request) {
 		sessionID, found := pathID(responseWriter, request, "id")
 		if !found {

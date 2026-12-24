@@ -34,12 +34,11 @@ type askTranscriptBlock struct {
 	Name      string          `json:"name"`
 	ToolUseID string          `json:"tool_use_id"`
 	Input     json.RawMessage `json:"input"`
+	Content   json.RawMessage `json:"content"`
 }
 
-// pendingQuestion : le dernier appel d'outil du transcript, s'il est un AskUserQuestion valide et sans résultat ; nil sinon.
-func pendingQuestion(transcriptPath string) *pendingAsk {
-	var lastToolUse *askTranscriptBlock
-	answeredToolUses := map[string]bool{}
+func askTranscriptBlocks(transcriptPath string) []askTranscriptBlock {
+	var allBlocks []askTranscriptBlock
 	for _, transcriptLine := range tailLines(transcriptPath, askTailBytes) {
 		var event struct {
 			Message struct {
@@ -50,13 +49,22 @@ func pendingQuestion(transcriptPath string) *pendingAsk {
 		if json.Unmarshal(transcriptLine, &event) != nil || json.Unmarshal(event.Message.Content, &blocks) != nil {
 			continue
 		}
-		for blockIndex := range blocks {
-			switch blocks[blockIndex].Type {
-			case "tool_use":
-				lastToolUse = &blocks[blockIndex]
-			case "tool_result":
-				answeredToolUses[blocks[blockIndex].ToolUseID] = true
-			}
+		allBlocks = append(allBlocks, blocks...)
+	}
+	return allBlocks
+}
+
+// pendingQuestion : le dernier appel d'outil du transcript, s'il est un AskUserQuestion valide et sans résultat ; nil sinon.
+func pendingQuestion(transcriptPath string) *pendingAsk {
+	var lastToolUse *askTranscriptBlock
+	answeredToolUses := map[string]bool{}
+	blocks := askTranscriptBlocks(transcriptPath)
+	for blockIndex := range blocks {
+		switch blocks[blockIndex].Type {
+		case "tool_use":
+			lastToolUse = &blocks[blockIndex]
+		case "tool_result":
+			answeredToolUses[blocks[blockIndex].ToolUseID] = true
 		}
 	}
 	if lastToolUse == nil || lastToolUse.Name != askToolName || lastToolUse.ID == "" || answeredToolUses[lastToolUse.ID] {
