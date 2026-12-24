@@ -12,6 +12,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Conversation : après « Aller à la fin », la vue suit de nouveau les nouveaux messages et le bouton disparaît.
 - Longue conversation sur iPhone : les hauteurs des messages ne sont plus estimées, pour que « Aller à la fin » vise la vraie fin.
 - Push d'un dépôt associé à la session (liste des dépôts) : en cas d'échec, le rapport est envoyé à la session qui a lancé le push, comme pour le dépôt principal.
+- Suivi d'un push quand gld reste injoignable : les tentatives s'espacent, de 1,5 s jusqu'à une toutes les 30 s, au lieu d'une requête toutes les 1,5 s sans fin.
+- Sécurité : le lien « mise à jour disponible » ne peut plus pointer que vers les releases du dépôt ; tout autre lien reçu de GitHub est remplacé par la page des releases.
 
 ## [0.25.2] - 2026-12-19
 
