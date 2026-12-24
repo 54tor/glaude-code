@@ -54,11 +54,24 @@ func pasteToSession(sessionID, text string) error {
 
 func collapseSpaces(text string) string { return strings.Join(strings.Fields(text), " ") }
 
-var (
-	askDialogRule     = regexp.MustCompile(`^\s*[─━]{8,}\s*$`)
-	askNumberedLine   = regexp.MustCompile(`^\s*(?:[❯>›]\s*)?([1-9])[.)]\s+(?:\[.\]\s+)?(\S.*?)\s*$`)
-	askSubmitAtCursor = regexp.MustCompile(`^\s*[❯>›]\s*1[.)]\s+Submit\b`)
+const (
+	askSubmitLabel = "Submit answers"
+	askCancelLabel = "Cancel"
+	askSubmitTab   = "Submit"
 )
+
+var (
+	askDialogRule   = regexp.MustCompile(`^\s*[─━]{8,}\s*$`)
+	askNumberedLine = regexp.MustCompile(`^\s*([❯>›])?\s*([1-9])[.)]\s+(?:\[.\]\s+)?(\S.*?)\s*$`)
+	askCursorLine   = regexp.MustCompile(`^\s*[❯>›]`)
+)
+
+type askListEntry struct {
+	lineIndex int
+	number    int
+	text      string
+	hasCursor bool
+}
 
 // askDialogBlock : les lignes sous le dernier filet horizontal, là où la CLI dessine le dialogue actif. La capture contient
 // aussi l'historique : chercher plus haut ferait prendre une ancienne question pour le dialogue en cours.
@@ -72,58 +85,100 @@ func askDialogBlock(screen string) (blockLines []string, found bool) {
 	return nil, false
 }
 
-// areOptionsShownInOrder : la ligne numérotée N porte le début du libellé de l'option N (un libellé long est replié).
-func areOptionsShownInOrder(blockLines []string, options []askOption) bool {
-	shownByNumber := map[int]string{}
-	for _, line := range blockLines {
+// lastNumberedList : la dernière liste numérotée 1..K du bloc, celle qui reçoit les touches. Un dialogue peut afficher du
+// contenu arbitraire (commande, fichier) au-dessus de ses choix : une liste imitée plus haut ne compte pas.
+func lastNumberedList(blockLines []string) []askListEntry {
+	var numberedEntries []askListEntry
+	for lineIndex, line := range blockLines {
 		numbered := askNumberedLine.FindStringSubmatch(line)
 		if numbered == nil {
 			continue
 		}
-		optionNumber := int(numbered[1][0] - '0')
-		if _, alreadySeen := shownByNumber[optionNumber]; !alreadySeen {
-			shownByNumber[optionNumber] = collapseSpaces(numbered[2])
+		numberedEntries = append(numberedEntries, askListEntry{
+			lineIndex: lineIndex, number: int(numbered[2][0] - '0'), text: collapseSpaces(numbered[3]), hasCursor: numbered[1] != "",
+		})
+	}
+	if len(numberedEntries) == 0 {
+		return nil
+	}
+	expectedNumber := numberedEntries[len(numberedEntries)-1].number
+	firstEntryIndex := len(numberedEntries)
+	for firstEntryIndex > 0 && expectedNumber > 0 && numberedEntries[firstEntryIndex-1].number == expectedNumber {
+		firstEntryIndex--
+		expectedNumber--
+	}
+	startsAtOne := expectedNumber == 0
+	if !startsAtOne {
+		return nil
+	}
+	return numberedEntries[firstEntryIndex:]
+}
+
+func hasCursorFrom(blockLines []string, firstLineIndex int) bool {
+	for _, line := range blockLines[firstLineIndex:] {
+		if askCursorLine.MatchString(line) {
+			return true
 		}
 	}
-	for optionIndex, option := range options {
-		shownLabel := shownByNumber[optionIndex+1]
+	return false
+}
+
+// screenShowsQuestion : le dialogue actif est bien cette question. Les touches partent à l'aveugle : sans ce lien, un
+// chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent). Sont exigés : le texte de la
+// question juste au-dessus de la liste, les options dans l'ordre, la ligne de réponse libre, et le curseur dans la liste.
+func screenShowsQuestion(screen string, question askQuestion) bool {
+	blockLines, found := askDialogBlock(screen)
+	questionText := collapseSpaces(question.Question)
+	choiceList := lastNumberedList(blockLines)
+	hasOptionsPlusFreeAnswer := len(choiceList) == len(question.Options)+1
+	if !found || questionText == "" || !hasOptionsPlusFreeAnswer {
+		return false
+	}
+	for optionIndex, option := range question.Options {
+		// Un libellé long est replié : la ligne numérotée n'en porte que le début.
+		shownLabel := choiceList[optionIndex].text
 		if shownLabel == "" || !strings.HasPrefix(collapseSpaces(option.Label), shownLabel) {
 			return false
 		}
 	}
-	return true
+	firstListLine := choiceList[0].lineIndex
+	textAboveList := collapseSpaces(strings.Join(blockLines[:firstListLine], " "))
+	return strings.HasSuffix(textAboveList, questionText) && hasCursorFrom(blockLines, firstListLine)
 }
 
-// screenShowsQuestion : le dialogue actif est bien cette question, avec ses options dans l'ordre. Les touches partent à
-// l'aveugle : sans ce lien, un chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent).
-func screenShowsQuestion(screen string, question askQuestion) bool {
-	blockLines, found := askDialogBlock(screen)
-	questionText := collapseSpaces(question.Question)
-	if !found || questionText == "" {
-		return false
-	}
-	isQuestionShown := strings.Contains(collapseSpaces(strings.Join(blockLines, " ")), questionText)
-	return isQuestionShown && areOptionsShownInOrder(blockLines, question.Options)
-}
-
-// screenShowsSubmitTab : l'onglet final, reconnu par « 1. Submit… » sous le curseur et tous les en-têtes de la question.
-func screenShowsSubmitTab(screen string, questions []askQuestion) bool {
-	blockLines, found := askDialogBlock(screen)
-	if !found {
-		return false
-	}
-	isSubmitUnderCursor := false
-	for _, line := range blockLines {
-		isSubmitUnderCursor = isSubmitUnderCursor || askSubmitAtCursor.MatchString(line)
-	}
-	collapsedBlock := collapseSpaces(strings.Join(blockLines, " "))
+func isTabLineOf(line string, questions []askQuestion) bool {
+	searchFrom := 0
 	for _, question := range questions {
 		header := collapseSpaces(question.Header)
-		if header == "" || !strings.Contains(collapsedBlock, header) {
+		headerOffset := strings.Index(line[searchFrom:], header)
+		if header == "" || headerOffset < 0 {
 			return false
 		}
+		searchFrom += headerOffset + len(header)
 	}
-	return isSubmitUnderCursor
+	return strings.Contains(line[searchFrom:], askSubmitTab)
+}
+
+// screenShowsSubmitTab : l'onglet final, soit exactement « 1. Submit answers » sous le curseur et « 2. Cancel », sous une
+// ligne d'onglets qui porte tous les en-têtes dans l'ordre.
+func screenShowsSubmitTab(screen string, questions []askQuestion) bool {
+	blockLines, found := askDialogBlock(screen)
+	choiceList := lastNumberedList(blockLines)
+	if !found || len(choiceList) != 2 {
+		return false
+	}
+	submitEntry, cancelEntry := choiceList[0], choiceList[1]
+	isSubmitUnderCursor := submitEntry.text == askSubmitLabel && submitEntry.hasCursor
+	isCancelSecond := cancelEntry.text == askCancelLabel && !cancelEntry.hasCursor
+	if !isSubmitUnderCursor || !isCancelSecond {
+		return false
+	}
+	for _, line := range blockLines[:submitEntry.lineIndex] {
+		if isTabLineOf(collapseSpaces(line), questions) {
+			return true
+		}
+	}
+	return false
 }
 
 // currentQuestion : la question du transcript, seulement si son dialogue est réellement ouvert dans le terminal.
