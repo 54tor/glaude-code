@@ -185,6 +185,8 @@
   "srv.extra.groupeSansNomNi": "group with no name or project, name too long, or duplicated in this project",
   "srv.extra.projetSansNomNom": "project with no name, name too long or duplicated",
   "srv.extra.tropDeDossiersEnregistres": "too many registered folders",
+  "srv.fork.illisible": "Unreadable transcript: cannot fork",
+  "srv.fork.outilEnCours": "This message is still waiting for a tool result: fork from a finished message",
   "srv.gitpush.detached": "detached HEAD: nothing to push",
   "srv.gitpush.pushed": "Pushed",
   "srv.gitpush.unknownRemote": "unknown remote: {{.A1}}",

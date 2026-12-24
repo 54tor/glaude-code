@@ -185,6 +185,8 @@
   "srv.extra.groupeSansNomNi": "groupe sans nom ni projet, nom trop long, ou en double dans ce projet",
   "srv.extra.projetSansNomNom": "projet sans nom, nom trop long ou en double",
   "srv.extra.tropDeDossiersEnregistres": "trop de dossiers enregistrés",
+  "srv.fork.illisible": "Transcript illisible : bifurcation impossible",
+  "srv.fork.outilEnCours": "Ce message attend encore le résultat d'un outil : bifurquez d'un message terminé",
   "srv.gitpush.detached": "HEAD détaché : rien à pousser",
   "srv.gitpush.pushed": "Poussé",
   "srv.gitpush.unknownRemote": "remote inconnu : {{.A1}}",
