@@ -550,7 +550,7 @@ export type RemoteUnpushed = {
   total: number
   commits: UnpushedCommit[]
 }
-export type ReviewFile = {
+type ReviewFile = {
   path: string
   status: string
   from?: string

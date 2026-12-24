@@ -63,6 +63,7 @@ import { Confirm, type Ask } from "./Confirm"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useActions } from "./actions"
 import { ForkedFrom, useForkFromMessage } from "./SessionFork"
+import { ReviewButton } from "./review/ReviewButton"
 import { SessionDropdown } from "./SessionMenu"
 import { BgBadge } from "./SessionList"
 import type { Row } from "./actions"
@@ -633,6 +634,11 @@ export function Conversation({
         </span>
       ))}
       <GitRepos dirs={gitSubs} status={git.status} origin={{ id, dir }} />
+      <ReviewButton
+        dir={dir}
+        id={id}
+        hasRepo={gitDirs.length + gitSubs.length > 0}
+      />
     </>
   )
   const moreMenu = row && (
