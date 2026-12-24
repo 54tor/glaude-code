@@ -100,6 +100,8 @@ Puis ouvrez **http://127.0.0.1:8799** dans votre navigateur. C'est tout.
 
 - La page d'accueil montre vos sessions des 7 derniers jours, rangées par projet. Un **point vert** signale celles qui
   sont ouvertes en ce moment.
+- Une session ouverte porte son état : en cours, « attend » votre message, ou « shell de fond » quand son tour est fini
+  mais qu'une commande lancée en arrière-plan tourne encore.
 - La **recherche** (touche `/`) fouille les titres et le texte des conversations.
 - Cliquez sur une session pour la **relire** en entier, puis **Reprendre** pour la rouvrir dans un terminal, avec un
   message de départ si vous voulez.
