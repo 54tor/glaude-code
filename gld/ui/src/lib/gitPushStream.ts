@@ -24,6 +24,7 @@ type OutputPage = { out: string | null; next: number; run: PushRunInfo }
 
 const POLL_INTERVAL_MS = 500
 const RETRY_INTERVAL_MS = 1500 // gld redémarre : la poussée continue, on retente
+const MAX_RETRY_INTERVAL_MS = 30_000 // gld durablement injoignable : le délai double jusqu'à ce plafond
 const SERVER_ERROR_STATUS = 500
 const NOT_FOUND_STATUS = 404
 const MAX_NOT_FOUND_RETRIES = 10 // un 404 passager (état serveur relu) ne doit pas couper le rapport
@@ -74,6 +75,7 @@ export async function followGitPush(
 ): Promise<number> {
   let offset = 0
   let notFoundRetries = 0
+  let retryInterval = RETRY_INTERVAL_MS
   for (;;) {
     if (abortSignal?.aborted) throw new Error("aborted")
     let page: OutputPage
@@ -87,10 +89,16 @@ export async function followGitPush(
         requestError.status === NOT_FOUND_STATUS &&
         notFoundRetries++ < MAX_NOT_FOUND_RETRIES
       if (!isTransient(requestError) && !isPassingNotFound) throw requestError
-      await sleep(RETRY_INTERVAL_MS)
+      if (isPassingNotFound) {
+        await sleep(RETRY_INTERVAL_MS)
+        continue
+      }
+      await sleep(retryInterval)
+      retryInterval = Math.min(retryInterval * 2, MAX_RETRY_INTERVAL_MS)
       continue
     }
     notFoundRetries = 0
+    retryInterval = RETRY_INTERVAL_MS
     if (page.out) onOutput(bytesOfBase64(page.out))
     offset = page.next
     if (page.out) continue

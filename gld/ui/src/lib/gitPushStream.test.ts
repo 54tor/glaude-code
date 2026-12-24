@@ -71,6 +71,51 @@ describe("suivi d'une poussée durable", () => {
     vi.useRealTimers()
   })
 
+  it("espace les tentatives quand gld reste injoignable, puis plafonne", async () => {
+    vi.useFakeTimers()
+    vi.mocked(http.get).mockRejectedValue(
+      new ApiError(0, "net", "réseau", { net: true })
+    )
+    const abortController = new AbortController()
+    const outcome = followGitPush(
+      "run1",
+      () => {},
+      abortController.signal
+    ).catch((error: unknown) => error)
+
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    const valeurObtenue = vi.mocked(http.get).mock.calls.length
+    const valeurAttendue = 24
+
+    expect(valeurObtenue).toBe(valeurAttendue)
+    abortController.abort()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await outcome).toBeInstanceOf(Error)
+    vi.useRealTimers()
+  })
+
+  it("revient au délai court dès que gld répond", async () => {
+    vi.useFakeTimers()
+    const unreachable = new ApiError(0, "net", "réseau", { net: true })
+    const runningRun = runInfo({
+      done: false,
+      remotes: [{ name: "origin", state: "running" }],
+    })
+    vi.mocked(http.get)
+      .mockRejectedValueOnce(unreachable)
+      .mockRejectedValueOnce(unreachable)
+      .mockRejectedValueOnce(unreachable)
+      .mockResolvedValueOnce(page(null, 0, runningRun))
+      .mockRejectedValueOnce(unreachable)
+      .mockResolvedValueOnce(page(null, 0, runInfo()))
+
+    const pending = followGitPush("run1", () => {})
+    await vi.advanceTimersByTimeAsync(1500 + 3000 + 6000 + 500 + 1500)
+
+    expect(await pending).toBe(0)
+    vi.useRealTimers()
+  })
+
   it("retente sur un 404 passager puis abandonne s'il persiste", async () => {
     vi.useFakeTimers()
     const notFound = new ApiError(404, "not_found", "introuvable")
