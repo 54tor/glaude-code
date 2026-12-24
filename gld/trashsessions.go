@@ -25,7 +25,9 @@ type TrashedSession struct {
 	KB    int64   `json:"kb"`
 }
 
-func sessionTrashDir() string { return filepath.Join(trashDir(), "sessions") }
+func sessionTrashDir() string { return sessionTrashIn(cfgDir()) }
+
+func sessionTrashIn(configDir string) string { return filepath.Join(trashIn(configDir), "sessions") }
 
 func trashSessionPath(id string) string { return filepath.Join(sessionTrashDir(), id) }
 

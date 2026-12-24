@@ -313,9 +313,11 @@ func sessionFileStatus(id string) (rawStatus string, isOpen bool) {
 
 // sessionFileStatuses : le statut de chaque session ouverte, en une seule lecture du dossier. Pour un même identifiant, le
 // premier fichier au processus vivant l'emporte.
-func sessionFileStatuses() map[string]string {
+func sessionFileStatuses() map[string]string { return sessionFileStatusesIn(cfgDir()) }
+
+func sessionFileStatusesIn(configDir string) map[string]string {
 	statuses := map[string]string{}
-	files, _ := filepath.Glob(filepath.Join(cfgDir(), "sessions", "*.json"))
+	files, _ := filepath.Glob(filepath.Join(configDir, "sessions", "*.json"))
 	for _, sessionFile := range files {
 		content, err := readTrusted(sessionFile)
 		if err != nil {

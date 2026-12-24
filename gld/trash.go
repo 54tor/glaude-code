@@ -47,7 +47,9 @@ type Trashed struct {
 	KB     int64   `json:"kb"`
 }
 
-func trashDir() string { return filepath.Join(cfgDir(), "gld-web-trash") }
+func trashDir() string { return trashIn(cfgDir()) }
+
+func trashIn(configDir string) string { return filepath.Join(configDir, "gld-web-trash") }
 
 // migrateData renomme les fichiers de données de l'ancien nom (cc-web) quand le nouveau n'existe pas encore.
 func migrateData() {

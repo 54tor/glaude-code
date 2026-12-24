@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -51,5 +52,45 @@ func TestScratchOrphansIgnoreUneBaseLienSymbolique(t *testing.T) {
 	}
 	if orphans, _ := scratchOrphans(); len(orphans) != 0 {
 		t.Fatalf("valeurObtenue=%v, valeurAttendue=aucun", orphans)
+	}
+}
+
+// Tous les dossiers de configuration d'un même compte partagent <tmp>/claude-<uid>.
+func TestScratchOrphansSparesSessionsOfOtherHomes(t *testing.T) {
+	cfg, otherConfig := fixture(t), t.TempDir()
+	use(cfg)
+	t.Setenv("CLAUDE_CODE_TMPDIR", t.TempDir())
+	const idAutreOuverte, idAutreCorbeille = "88888888-8888-8888-8888-888888888888", "77777777-7777-7777-7777-777777777777"
+	put(t, homesFile(), `{"homes":[{"name":"pro","dir":"`+otherConfig+`","id":"x"}]}`, 0)
+	put(t, filepath.Join(otherConfig, "projects", "-p", id4Autre+".jsonl"), "{}\n", old)
+	put(t, filepath.Join(otherConfig, "sessions", "1.json"), `{"pid":`+strconv.Itoa(os.Getpid())+`,"sessionId":"`+idAutreOuverte+`"}`, 0)
+	put(t, filepath.Join(otherConfig, "gld-web-trash", "sessions", idAutreCorbeille, idAutreCorbeille+".jsonl"), "{}\n", old)
+	for _, sessionID := range []string{id4Autre, idAutreOuverte, idAutreCorbeille} {
+		put(t, filepath.Join(baseTemp(), "-p", sessionID, "a.txt"), "x", old)
+	}
+	if orphans, err := scratchOrphans(); err != nil || len(orphans) != 0 {
+		t.Fatalf("valeurObtenue=%v err=%v, valeurAttendue=aucun", orphans, err)
+	}
+}
+
+const id4Autre = "66666666-6666-6666-6666-666666666666"
+
+func TestScratchOrphansSparesTrashedSession(t *testing.T) {
+	use(fixture(t))
+	t.Setenv("CLAUDE_CODE_TMPDIR", t.TempDir())
+	put(t, filepath.Join(trashSessionPath(idOrphelin), idOrphelin+".jsonl"), "{}\n", old)
+	put(t, filepath.Join(baseTemp(), "-p", idOrphelin, "b.txt"), "x", old)
+	if orphans, _ := scratchOrphans(); len(orphans) != 0 {
+		t.Fatalf("valeurObtenue=%v, valeurAttendue=aucun", orphans)
+	}
+}
+
+func TestScratchOrphansRefusesWhenTheHomesFileIsUnreadable(t *testing.T) {
+	use(fixture(t))
+	t.Setenv("CLAUDE_CODE_TMPDIR", t.TempDir())
+	put(t, homesFile(), "{", 0)
+	put(t, filepath.Join(baseTemp(), "-p", idOrphelin, "b.txt"), "x", old)
+	if orphans, err := scratchOrphans(); err == nil {
+		t.Fatalf("valeurObtenue=%v sans erreur, valeurAttendue=refus", orphans)
 	}
 }

@@ -39,11 +39,50 @@ func scratchBases() []string {
 	return bases
 }
 
+// configDirsSharingTmp : <tmp>/claude-<uid> est commun à tous les homes du compte. Une liste de homes illisible est une erreur :
+// les sessions d'un home inconnu passeraient pour des restes.
+func configDirsSharingTmp() ([]string, error) {
+	homesFiles := []string{homesFile()}
+	if mainConfigDir := os.Getenv(ideMainCfgEnv); filepath.IsAbs(mainConfigDir) {
+		homesFiles = append(homesFiles, filepath.Join(mainConfigDir, homesFileName))
+	}
+	for _, path := range homesFiles {
+		if _, err := readHomesStrict(path); err != nil {
+			return nil, err
+		}
+	}
+	return cfgDirs(), nil
+}
+
+// hasTranscriptIn : le transcript existe dans l'un de ces dossiers, ou dans sa corbeille (la session peut être restaurée).
+func hasTranscriptIn(configDirs []string, projectDir, sessionID string) bool {
+	for _, configDir := range configDirs {
+		for _, path := range []string{
+			filepath.Join(configDir, "projects", projectDir, sessionID+".jsonl"),
+			filepath.Join(sessionTrashIn(configDir), sessionID, sessionID+".jsonl"),
+		} {
+			if _, statErr := os.Stat(path); statErr == nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // scratchOrphans : dossiers temporaires <base>/<projet>/<session> dont le transcript n'existe plus et dont la session n'est pas vivante.
 func scratchOrphans() ([]scratchOrphan, error) {
 	live, err := liveCheck()
 	if err != nil {
 		return nil, err
+	}
+	configDirs, err := configDirsSharingTmp()
+	if err != nil {
+		return nil, err
+	}
+	for _, configDir := range configDirs {
+		for sessionID := range sessionFileStatusesIn(configDir) {
+			live[sessionID] = true
+		}
 	}
 	var orphans []scratchOrphan
 	for _, base := range scratchBases() {
@@ -56,7 +95,7 @@ func scratchOrphans() ([]scratchOrphan, error) {
 				if infoErr != nil || !sessionEntry.IsDir() || !ownedByMe(sessionInfo) || !idRe.MatchString(sessionID) || live[sessionID] {
 					continue
 				}
-				if _, statErr := os.Stat(filepath.Join(root, projectEntry.Name(), sessionID+".jsonl")); statErr == nil {
+				if hasTranscriptIn(configDirs, projectEntry.Name(), sessionID) {
 					continue
 				}
 				path := filepath.Join(base, projectEntry.Name(), sessionID)
