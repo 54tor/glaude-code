@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Ajouté
+- Lecteur : « Bifurquer d'ici » dans le menu d'un message crée une copie de la session arrêtée à ce message et l'ouvre, fermée, sous le titre de l'originale suivi de « (bifurcation) ». L'originale n'est pas modifiée et peut être ouverte. L'en-tête de la copie renvoie à la session d'origine. Refusé tant que le message attend le résultat d'un outil. API : `POST /v1/sessions/{id}/forks` (droit `exec`), et `forks` dans `GET /v1/state`.
 - Poussée git : la fenêtre d'une poussée en cours porte un bouton « Interrompre », qui arrête git et ses hooks ; la poussée s'affiche alors « interrompue à votre demande ». API : `DELETE /v1/git/push-runs/{id}/process` (droit `exec`).
 - Docker : `compose.yaml` lance gld, Claude Code et tmux sur Debian ou Alpine, avec vos sessions et projets montés ; des paquets et un script ajoutés dans `docker/deps/` sont installés au démarrage, en root ; le conteneur refuse de démarrer si un autre compte que root peut les modifier.
 - Session dont le tour est fini mais qui garde un shell de fond actif : elle s'affiche « shell de fond » (icône de terminal, en bleu) dans la barre latérale, les listes, l'accueil et le lecteur (« au repos, shell de fond actif »), au lieu de « attend votre message ». Elle reste comptée en attente pour la file d'envoi et les notifications. `GET /v1/state` renvoie la liste `shell`, l'état d'une session le champ `shell`.

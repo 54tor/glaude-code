@@ -143,6 +143,10 @@ Puis ouvrez **http://127.0.0.1:8799** dans votre navigateur. C'est tout.
 
 ### Écrire à une session sans ouvrir de terminal
 
+Un clic droit sur un message du lecteur propose « Bifurquer d'ici » : gld crée une copie de la session arrêtée à ce
+message et l'ouvre, sans toucher à l'originale, même ouverte. La copie se reprend comme toute session fermée ; son en-tête
+renvoie à la session d'origine. Les fichiers modifiés par Claude après ce message ne sont pas restaurés.
+
 Depuis le lecteur, tapez un message : Claude répond dans la page. Si la session tourne déjà dans un terminal tmux, le
 bouton **Envoyer à la session** écrit directement dedans, et vous voyez en direct ce que Claude fait.
 
