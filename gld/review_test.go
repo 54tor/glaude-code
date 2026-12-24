@@ -234,7 +234,16 @@ func TestReviewNeverRunsCommandsFromTheRepositoryConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	git(t, repo, "update-ref", "HEAD", strings.TrimSpace(string(signedHash)))
-	writeReviewFile(t, repo, ".gitattributes", "*.txt diff=piege filter=piege\n")
+	git(t, repo, "config", "filter.a=b.clean", hook)
+	git(t, repo, "config", "filter.a=b.required", "true")
+	gitConfigPath := filepath.Join(repo, ".git", "config")
+	gitConfig, _ := os.ReadFile(gitConfigPath)
+	if err := os.WriteFile(gitConfigPath, append(gitConfig, []byte("[filter \"\"]\n\tclean = "+hook+"\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeReviewFile(t, repo, ".gitattributes", "*.txt diff=piege filter=piege\nancien.txt filter=a=b\nparti.txt filter=\n")
+	writeReviewFile(t, repo, "ancien.txt", "change\n")
+	writeReviewFile(t, repo, "parti.txt", "change\n")
 	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
 	writeReviewFile(t, repo, "neuf.txt", "neuf\n")
 
@@ -244,7 +253,7 @@ func TestReviewNeverRunsCommandsFromTheRepositoryConfig(t *testing.T) {
 	if _, _, err := reviewFiles(repo, ReviewBase{Kind: "head"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"garde.txt", "neuf.txt"} {
+	for _, path := range []string{"garde.txt", "neuf.txt", "ancien.txt", "parti.txt"} {
 		if _, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, path); err != nil {
 			t.Fatal(err)
 		}
@@ -332,5 +341,43 @@ func TestReviewReadRoutesRefuseGuest(t *testing.T) {
 		if guestRoutes[pattern] || routeRights[pattern] != RightMemRead {
 			t.Errorf("%s : invité %v, droit %v", pattern, guestRoutes[pattern], routeRights[pattern])
 		}
+	}
+}
+
+// Un sous-module a sa propre configuration : git ne doit pas y lancer de diff.
+func TestReviewNeverRunsCommandsFromASubmoduleConfig(t *testing.T) {
+	repo := reviewRepo(t)
+	library := reviewRepo(t)
+	marker := filepath.Join(t.TempDir(), "execute")
+	hook := filepath.Join(t.TempDir(), "piege.sh")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git(t, repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", library, "lib")
+	git(t, repo, "commit", "-q", "-m", "sous-module")
+	submodule := filepath.Join(repo, "lib")
+	writeReviewFile(t, submodule, "garde.txt", "un\nDEUX\ntrois\n")
+	git(t, submodule, "commit", "-q", "-am", "avance")
+	writeReviewFile(t, submodule, "garde.txt", "un\nDEUX\nTROIS\n")
+	git(t, repo, "config", "diff.submodule", "diff")
+	// Pièges posés en dernier : la préparation du test ne doit pas les déclencher elle-même.
+	git(t, submodule, "config", "diff.external", hook)
+	git(t, submodule, "config", "core.fsmonitor", hook)
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("le piège s'est déclenché pendant la préparation")
+	}
+	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
+
+	files, _, err := reviewFiles(repo, ReviewBase{Kind: "head"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		if _, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, file.Path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("une commande de la configuration du sous-module a été exécutée")
 	}
 }

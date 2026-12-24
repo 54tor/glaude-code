@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
@@ -49,19 +50,20 @@ type ReviewBase struct {
 // une simple lecture.
 var (
 	reviewGitHardening  = []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"}
-	reviewDiffHardening = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty"}
+	reviewDiffHardening = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--submodule=short"}
 	reviewGitEnv        = []string{"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0"}
-	reviewFilterKeyRe   = regexp.MustCompile(`^filter\.(.+)\.(clean|smudge|process|required)$`)
+	reviewFilterKeyRe   = regexp.MustCompile(`(?s)^filter\.(.*)\.(clean|smudge|process|required)$`)
+	errReviewUnsafeRepo = terr("srv.review.depotNonSur")
 )
 
 // reviewGitRun : une commande git de lecture sur un dépôt de session, sortie coupée à reviewDiffBytesMax octets (un fichier
 // non suivi peut peser des gigaoctets).
-func reviewGitRun(repo string, hardening []string, args ...string) (output string, isCapped bool, exitCode int, err error) {
+func reviewGitRun(repo string, extraEnv []string, args ...string) (output string, isCapped bool, exitCode int, err error) {
 	commandContext, cancel := context.WithTimeout(context.Background(), cmdTimeout)
 	defer cancel()
-	gitArgs := slices.Concat([]string{"-C", repo}, reviewGitHardening, hardening, args)
+	gitArgs := slices.Concat([]string{"-C", repo}, reviewGitHardening, args)
 	cmd := exec.CommandContext(commandContext, "git", gitArgs...) // #nosec G204 G702 -- exécutable fixe, arguments en tableau, sans shell
-	cmd.Env = append(environNoAuth(), reviewGitEnv...)
+	cmd.Env = slices.Concat(environNoAuth(), reviewGitEnv, extraEnv)
 	applyRunAs(cmd)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -91,27 +93,44 @@ func reviewGit(repo string, args ...string) (string, error) {
 	return output, err
 }
 
-// reviewFilterOverrides : de quoi rendre inertes les filtres déclarés par le dépôt (git les lance pour comparer un fichier
-// modifié à sa version enregistrée).
-func reviewFilterOverrides(repo string) []string {
-	configKeys, _ := reviewGit(repo, "config", "--name-only", "--get-regexp", `^filter\..*\.(clean|smudge|process|required)$`)
-	var overrides []string
-	seenFilters := map[string]bool{}
-	for _, configKey := range strings.Split(configKeys, "\n") {
-		match := reviewFilterKeyRe.FindStringSubmatch(configKey)
-		if match == nil || seenFilters[match[1]] {
-			continue
-		}
-		seenFilters[match[1]] = true
-		filterKey := "filter." + match[1]
-		overrides = append(overrides, "-c", filterKey+".clean=", "-c", filterKey+".smudge=", "-c", filterKey+".process=", "-c", filterKey+".required=false")
+// reviewFilterEnv : de quoi rendre inertes les filtres déclarés par le dépôt (git les lance pour comparer un fichier modifié
+// à sa version enregistrée). Les neutralisations passent par l'environnement, clé et valeur séparées : un nom de filtre peut
+// contenir « = ». Si la liste des filtres ne peut pas être lue ou comprise, aucun diff n'est lancé.
+func reviewFilterEnv(repo string) ([]string, error) {
+	configKeys, isCapped, exitCode, err := reviewGitRun(repo, nil, "config", "-z", "--name-only", "--get-regexp", `^filter\..*\.(clean|smudge|process|required)$`)
+	hasNoFilter := exitCode == 1 && configKeys == ""
+	if hasNoFilter {
+		return nil, nil
 	}
-	return overrides
+	if err != nil || isCapped {
+		return nil, errReviewUnsafeRepo
+	}
+	overrides := map[string]string{}
+	for _, configKey := range strings.Split(strings.TrimRight(configKeys, "\x00"), "\x00") {
+		match := reviewFilterKeyRe.FindStringSubmatch(configKey)
+		if match == nil {
+			return nil, errReviewUnsafeRepo
+		}
+		filterKey := "filter." + match[1]
+		overrides[filterKey+".clean"], overrides[filterKey+".smudge"], overrides[filterKey+".process"] = "", "", ""
+		overrides[filterKey+".required"] = "false"
+	}
+	overrideKeys := slices.Sorted(maps.Keys(overrides))
+	environment := []string{"GIT_CONFIG_COUNT=" + strconv.Itoa(len(overrideKeys))}
+	for keyIndex, overrideKey := range overrideKeys {
+		index := strconv.Itoa(keyIndex)
+		environment = append(environment, "GIT_CONFIG_KEY_"+index+"="+overrideKey, "GIT_CONFIG_VALUE_"+index+"="+overrides[overrideKey])
+	}
+	return environment, nil
 }
 
 // reviewDiff : `git diff` durci. Le code de sortie 1 (« il y a des différences ») n'est pas une erreur.
 func reviewDiff(repo string, args ...string) (output string, isCapped bool, err error) {
-	output, isCapped, exitCode, err := reviewGitRun(repo, reviewFilterOverrides(repo), append(slices.Clone(reviewDiffHardening), args...)...)
+	filterEnv, err := reviewFilterEnv(repo)
+	if err != nil {
+		return "", false, err
+	}
+	output, isCapped, exitCode, err := reviewGitRun(repo, filterEnv, append(slices.Clone(reviewDiffHardening), args...)...)
 	if exitCode == 1 {
 		err = nil
 	}
