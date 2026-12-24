@@ -204,3 +204,32 @@ func TestReviewFileDiffRefusesAPathOutsideTheChangedFiles(t *testing.T) {
 		}
 	}
 }
+
+// Un dépôt qui ne nous appartient pas peut mettre une commande dans core.fsmonitor ou dans un pilote de diff : la revue ne
+// doit jamais l'exécuter.
+func TestReviewNeverRunsCommandsFromTheRepositoryConfig(t *testing.T) {
+	repo := reviewRepo(t)
+	marker := filepath.Join(t.TempDir(), "execute")
+	hook := filepath.Join(t.TempDir(), "piege.sh")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git(t, repo, "config", "core.fsmonitor", hook)
+	git(t, repo, "config", "diff.piege.textconv", hook)
+	git(t, repo, "config", "diff.external", hook)
+	writeReviewFile(t, repo, ".gitattributes", "*.txt diff=piege\n")
+	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
+	writeReviewFile(t, repo, "neuf.txt", "neuf\n")
+
+	if _, _, err := reviewFiles(repo, ReviewBase{Kind: "head"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"garde.txt", "neuf.txt"} {
+		if _, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("une commande de la configuration du dépôt a été exécutée")
+	}
+}

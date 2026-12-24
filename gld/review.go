@@ -42,9 +42,20 @@ type ReviewBase struct {
 	Commit string
 }
 
+// reviewGitHardening : un dépôt de session ne nous appartient pas forcément ; ses commandes de configuration (surveillance
+// de fichiers, pilotes de diff, conversions de texte) ne doivent pas s'exécuter pendant une simple lecture.
+var (
+	reviewGitHardening  = []string{"--no-optional-locks", "-c", "core.fsmonitor=false"}
+	reviewDiffHardening = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv"}
+)
+
+func reviewGit(repo string, args ...string) (string, error) {
+	return gitOut1(repo, append(slices.Clone(reviewGitHardening), args...)...)
+}
+
 // reviewCommits : les derniers commits de la branche, parmi lesquels on choisit une base.
 func reviewCommits(repo string) []UnpushedCommit {
-	logOutput, err := gitOut1(repo, "log", "-n", strconv.Itoa(reviewCommitsMax), "--format=%h"+logFieldSeparator+"%s"+logFieldSeparator+"%cI")
+	logOutput, err := reviewGit(repo, "log", "-n", strconv.Itoa(reviewCommitsMax), "--format=%h"+logFieldSeparator+"%s"+logFieldSeparator+"%cI")
 	if err != nil {
 		return []UnpushedCommit{}
 	}
@@ -55,13 +66,13 @@ func reviewCommits(repo string) []UnpushedCommit {
 func reviewRef(repo string, base ReviewBase) (string, error) {
 	switch base.Kind {
 	case reviewBaseHead:
-		if _, err := gitOut1(repo, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
+		if _, err := reviewGit(repo, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
 			// Dépôt sans commit : tout se compare à l'arbre vide.
-			return gitOut1(repo, "hash-object", "-t", "tree", "/dev/null")
+			return reviewGit(repo, "hash-object", "-t", "tree", "/dev/null")
 		}
 		return "HEAD", nil
 	case reviewBaseUpstream:
-		if upstream, _ := gitOut1(repo, "rev-parse", "--abbrev-ref", "@{u}"); upstream == "" {
+		if upstream, _ := reviewGit(repo, "rev-parse", "--abbrev-ref", "@{u}"); upstream == "" {
 			return "", errReviewBaseUnavailable
 		}
 		return "@{u}", nil
@@ -101,12 +112,12 @@ func reviewFiles(repo string, base ReviewBase) (files []ReviewFile, more int, er
 	if err != nil {
 		return nil, 0, err
 	}
-	changedOutput, err := gitOut1(repo, "diff", "--name-status", "-z", "-M", "--relative", ref, "--")
+	changedOutput, err := reviewGit(repo, append(slices.Clone(reviewDiffHardening), "--name-status", "-z", "-M", "--relative", ref, "--")...)
 	if err != nil {
 		return nil, 0, err
 	}
 	files = parseNameStatus(changedOutput)
-	untrackedOutput, _ := gitOut1(repo, "ls-files", "--others", "--exclude-standard", "-z")
+	untrackedOutput, _ := reviewGit(repo, "ls-files", "--others", "--exclude-standard", "-z")
 	for _, untrackedPath := range strings.Split(untrackedOutput, "\x00") {
 		if untrackedPath != "" {
 			files = append(files, ReviewFile{Path: untrackedPath, Status: reviewUntracked})
@@ -165,10 +176,10 @@ func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, erro
 		return ReviewDiff{}, terr("srv.http_util.requeteInvalide")
 	}
 	file := files[fileIndex]
-	diffArgs := []string{"diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", file.Path}
+	diffArgs := append(slices.Concat(reviewGitHardening, reviewDiffHardening), "--no-index", "--", "/dev/null", file.Path)
 	if file.Status != reviewUntracked {
 		ref, _ := reviewRef(repo, base)
-		diffArgs = []string{"diff", "--no-color", "--no-ext-diff", "-M", "--relative", ref, "--", file.Path}
+		diffArgs = append(slices.Concat(reviewGitHardening, reviewDiffHardening), "-M", "--relative", ref, "--", file.Path)
 		if file.From != "" {
 			diffArgs = append(diffArgs, file.From)
 		}
