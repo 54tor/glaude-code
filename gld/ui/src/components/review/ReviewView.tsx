@@ -25,17 +25,19 @@ export function ReviewView({
   dir,
   id,
   open,
+  canComment = true,
   onClose,
   onSend,
 }: {
   dir: string
   id: string
   open: boolean
+  canComment?: boolean
   onClose: () => void
   onSend: (text: string) => void
 }) {
   const { t } = useTranslation()
-  const state = useReview(dir, id, open)
+  const state = useReview(dir, id, open, canComment)
   const { review, comments, openPath, fileDiff } = state
   const [isTouchedOnly, setTouchedOnly] = useState(true)
 
@@ -304,7 +306,7 @@ export function ReviewView({
                       path={openPath}
                       lines={lines}
                       comments={fileComments}
-                      onPut={state.putComment}
+                      onPut={canComment ? state.putComment : undefined}
                       onDelete={state.removeComment}
                     />
                   )}
@@ -319,19 +321,21 @@ export function ReviewView({
           </div>
         )}
 
-        <footer className="flex flex-wrap items-center justify-end gap-3 border-t px-4 py-2">
-          <span className="text-sm text-muted-foreground">
-            {t("conversation.review.pending", { count: comments.length })}
-          </span>
-          <Button
-            size="sm"
-            disabled={!review || comments.length === 0}
-            onClick={() => void send()}
-            title={t("conversation.review.sendHint")}
-          >
-            <Send /> {t("conversation.review.send")}
-          </Button>
-        </footer>
+        {canComment && (
+          <footer className="flex flex-wrap items-center justify-end gap-3 border-t px-4 py-2">
+            <span className="text-sm text-muted-foreground">
+              {t("conversation.review.pending", { count: comments.length })}
+            </span>
+            <Button
+              size="sm"
+              disabled={!review || comments.length === 0}
+              onClick={() => void send()}
+              title={t("conversation.review.sendHint")}
+            >
+              <Send /> {t("conversation.review.send")}
+            </Button>
+          </footer>
+        )}
       </DialogContent>
     </Dialog>
   )

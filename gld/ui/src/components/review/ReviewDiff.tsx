@@ -107,7 +107,7 @@ export function ReviewDiff({
   path: string
   lines: DiffLine[]
   comments: ReviewComment[]
-  onPut: (comment: ReviewComment) => void
+  onPut?: (comment: ReviewComment) => void // absent : lecture seule
   onDelete: (comment: ReviewComment) => void
 }) {
   const { t } = useTranslation()
@@ -146,21 +146,23 @@ export function ReviewDiff({
                 <span className="select-none">{LINE_MARK[line.kind]}</span>
                 {line.text}
               </span>
-              <button
-                type="button"
-                onClick={() => setEditedLine(lineIndex)}
-                aria-label={t(
-                  line.kind === "del"
-                    ? "conversation.review.commentRemovedLine"
-                    : "conversation.review.commentLine",
-                  { line: lineNumber }
-                )}
-                className="px-2 text-muted-foreground opacity-60 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-              >
-                <MessageSquarePlus className="size-4" />
-              </button>
+              {onPut && (
+                <button
+                  type="button"
+                  onClick={() => setEditedLine(lineIndex)}
+                  aria-label={t(
+                    line.kind === "del"
+                      ? "conversation.review.commentRemovedLine"
+                      : "conversation.review.commentLine",
+                    { line: lineNumber }
+                  )}
+                  className="px-2 text-muted-foreground opacity-60 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                >
+                  <MessageSquarePlus className="size-4" />
+                </button>
+              )}
             </div>
-            {isEditing && (
+            {isEditing && onPut && (
               <CommentEditor
                 initialText={comment?.text ?? ""}
                 onCancel={() => setEditedLine(-1)}

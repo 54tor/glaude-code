@@ -12,7 +12,12 @@ import { toast } from "@/lib/notify"
 export const commentKey = (comment: ReviewComment) =>
   `${comment.repo}\n${comment.path}\n${comment.side}\n${comment.line}`
 
-export function useReview(dir: string, id: string, isOpen: boolean) {
+export function useReview(
+  dir: string,
+  id: string,
+  isOpen: boolean,
+  canComment: boolean
+) {
   const [target, setTarget] = useState<ReviewTarget>({})
   const [review, setReview] = useState<Review | null>(null)
   const [error, setError] = useState("")
@@ -37,7 +42,7 @@ export function useReview(dir: string, id: string, isOpen: boolean) {
   }, [dir, id, isOpen, target])
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !canComment) return
     let isCurrent = true
     api.reviewComments(dir, id).then(
       (response) => isCurrent && setComments(response.comments),
@@ -46,7 +51,7 @@ export function useReview(dir: string, id: string, isOpen: boolean) {
     return () => {
       isCurrent = false
     }
-  }, [dir, id, isOpen])
+  }, [dir, id, isOpen, canComment])
 
   const repo = review?.repo ?? ""
   const base = review?.base

@@ -4,6 +4,7 @@ import { FileDiff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { draftOf, setDraft } from "@/hooks/useDraft"
 import { api } from "@/lib/api"
+import { useCan } from "@/lib/auth"
 import { ReviewView } from "./ReviewView"
 
 export function ReviewButton({
@@ -16,10 +17,13 @@ export function ReviewButton({
   hasRepo: boolean
 }) {
   const { t } = useTranslation()
+  const can = useCan()
+  const canRead = hasRepo && can("fs_read")
+  const canComment = can("exec")
   const [isOpen, setOpen] = useState(false)
   const [pendingCount, setPendingCount] = useState(0)
   useEffect(() => {
-    if (!hasRepo || isOpen) return
+    if (!canRead || !canComment || isOpen) return
     let isCurrent = true
     api.reviewComments(dir, id).then(
       (response) => isCurrent && setPendingCount(response.comments.length),
@@ -28,8 +32,8 @@ export function ReviewButton({
     return () => {
       isCurrent = false
     }
-  }, [dir, id, hasRepo, isOpen])
-  if (!hasRepo) return null
+  }, [dir, id, canRead, canComment, isOpen])
+  if (!canRead) return null
   const depositInDraft = (reviewMessage: string) => {
     const draftText = draftOf(id).text
     setDraft(id, {
@@ -59,6 +63,7 @@ export function ReviewButton({
           dir={dir}
           id={id}
           open
+          canComment={canComment}
           onClose={() => setOpen(false)}
           onSend={depositInDraft}
         />
