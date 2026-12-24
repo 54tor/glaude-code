@@ -3463,10 +3463,6 @@ paths:
         required: true
         schema:
           type: string
-      - name: dir
-        in: query
-        schema:
-          type: string
       requestBody:
         content:
           application/json:
@@ -3984,10 +3980,6 @@ paths:
       - name: id
         in: path
         required: true
-        schema:
-          type: string
-      - name: dir
-        in: query
         schema:
           type: string
       x-gld-right: exec

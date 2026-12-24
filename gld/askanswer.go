@@ -1,12 +1,13 @@
 package main
 
-// Réponse à un AskUserQuestion en attente : la suite de touches est jouée d'un coup dans le panneau de la session, puis le
-// résultat écrit par Claude Code dans le transcript est comparé à ce qui était demandé.
+// Réponse à un AskUserQuestion en attente : la suite de touches est jouée d'un coup dans le panneau de la session, puis les
+// réponses que Claude Code a enregistrées (hook PostToolUse) sont comparées à ce qui était demandé.
 
 import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -207,32 +208,27 @@ func screenShowsSubmitTab(screen string, questions []askQuestion) bool {
 	return false
 }
 
-// currentQuestion : la question du transcript, seulement si son dialogue est réellement ouvert dans le terminal.
-func currentQuestion(dir, sessionID string) (question *pendingAsk, transcriptPath string) {
-	transcriptPath, found := transcript(dir, sessionID)
-	if !found {
-		return nil, ""
-	}
-	question = pendingQuestion(transcriptPath)
+// currentQuestion : la question donnée par le hook, seulement si son dialogue est réellement ouvert dans le terminal.
+func currentQuestion(sessionID string) *pendingAsk {
+	question := pendingQuestion(sessionID)
 	if question == nil {
-		return nil, transcriptPath
+		return nil
 	}
 	screen, screenErr := screenFn(sessionID)
 	if screenErr != nil || !screenAsks(screen) || !screenShowsQuestion(screen, question.Questions[0], "") {
-		return nil, transcriptPath
+		return nil
 	}
-	return question, transcriptPath
+	return question
 }
 
 // askAttempt : un envoi en cours ; isExpectedDialogShown est revérifié avant chaque étape.
 type askAttempt struct {
-	sessionID      string
-	transcriptPath string
-	question       *pendingAsk
+	sessionID string
+	question  *pendingAsk
 }
 
 func (attempt askAttempt) isExpectedDialogShown(groupIndex int, typedText string) bool {
-	pending := pendingQuestion(attempt.transcriptPath)
+	pending := pendingQuestion(attempt.sessionID)
 	if pending == nil || pending.ToolUseID != attempt.question.ToolUseID {
 		return false
 	}
@@ -285,24 +281,15 @@ func (attempt askAttempt) play(stepGroups [][]answerStep) error {
 	return nil
 }
 
-func askResultText(transcriptPath, toolUseID string) (resultText string, found bool) {
-	for _, block := range askTranscriptBlocks(transcriptPath) {
-		if block.Type == "tool_result" && block.ToolUseID == toolUseID {
-			return flat(block.Content), true
-		}
-	}
-	return "", false
-}
-
-func awaitAskResult(transcriptPath, toolUseID string, wait time.Duration) (resultText string, found bool) {
+func awaitAskAnswers(sessionID, toolUseID string, wait time.Duration) (answers map[string]string, found bool) {
 	deadline := time.Now().Add(wait)
 	for {
-		if resultText, found = askResultText(transcriptPath, toolUseID); found {
-			return resultText, true
+		if answers, found = askAnswersFromEvents(readStateEvents(), sessionID, toolUseID); found {
+			return answers, true
 		}
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
-			return "", false
+			return nil, false
 		}
 		time.Sleep(min(askResultPoll, remaining))
 	}
@@ -311,50 +298,40 @@ func awaitAskResult(transcriptPath, toolUseID string, wait time.Duration) (resul
 func expectedAskAnswer(question askQuestion, reply askReply) string {
 	var parts []string
 	for optionIndex, option := range question.Options {
-		for _, selectedIndex := range reply.Selected {
-			if selectedIndex == optionIndex {
-				parts = append(parts, option.Label)
-			}
+		if slices.Contains(reply.Selected, optionIndex) {
+			parts = append(parts, option.Label)
 		}
 	}
 	if reply.Other != "" {
 		parts = append(parts, reply.Other)
 	}
-	return strings.Join(parts, ", ")
+	return strings.Join(parts, askAnswerSeparator)
 }
 
-// askResultMatches cherche chaque paire attendue telle quelle dans le résultat : la découper sur les guillemets ou les
-// virgules donnerait de faux écarts dès qu'un libellé en contient.
-func askResultMatches(resultText string, questions []askQuestion, replies []askReply) bool {
-	escapeQuotes := func(text string) string { return strings.ReplaceAll(text, `"`, `\"`) }
+// askOutcomeOf compare, question par question, ce que Claude Code a enregistré à ce qui était demandé.
+func askOutcomeOf(questions []askQuestion, replies []askReply, answers map[string]string, found bool) askOutcome {
+	outcome := askOutcome{Recorded: []askAnswer{}, Mismatch: !found}
 	for questionIndex, question := range questions {
-		expectedAnswer := expectedAskAnswer(question, replies[questionIndex])
-		rawPair := `"` + question.Question + `"="` + expectedAnswer + `"`
-		escapedPair := `"` + escapeQuotes(question.Question) + `"="` + escapeQuotes(expectedAnswer) + `"`
-		if !strings.Contains(resultText, rawPair) && !strings.Contains(resultText, escapedPair) {
-			return false
+		recordedAnswer, isRecorded := answers[question.Question]
+		if isRecorded {
+			outcome.Recorded = append(outcome.Recorded, askAnswer{Question: question.Question, Answer: recordedAnswer})
+		}
+		if !isRecorded || recordedAnswer != expectedAskAnswer(question, replies[questionIndex]) {
+			outcome.Mismatch = true
 		}
 	}
-	return true
-}
-
-func recordedAskAnswers(resultText string) []askAnswer {
-	recorded := []askAnswer{}
-	for _, pair := range askAnswerPair.FindAllStringSubmatch(resultText, -1) {
-		recorded = append(recorded, askAnswer{Question: pair[1], Answer: pair[2]})
-	}
-	return recorded
+	return outcome
 }
 
 // answerQuestion : statusCode vaut 0 quand la suite a été jouée ; sinon le statut HTTP du refus.
-func answerQuestion(dir, sessionID, toolUseID string, replies []askReply) (outcome askOutcome, statusCode int, err error) {
+func answerQuestion(sessionID, toolUseID string, replies []askReply) (outcome askOutcome, statusCode int, err error) {
 	lockValue, _ := askSendLocks.LoadOrStore(sessionID, &sync.Mutex{})
 	sessionLock := lockValue.(*sync.Mutex)
 	if !sessionLock.TryLock() {
 		return outcome, http.StatusConflict, terr("srv.askanswer.envoiEnCours")
 	}
 	defer sessionLock.Unlock()
-	question, transcriptPath := currentQuestion(dir, sessionID)
+	question := currentQuestion(sessionID)
 	if question == nil || question.ToolUseID != toolUseID {
 		return outcome, http.StatusConflict, terr("srv.askanswer.aucuneQuestion")
 	}
@@ -362,14 +339,12 @@ func answerQuestion(dir, sessionID, toolUseID string, replies []askReply) (outco
 	if keysErr != nil {
 		return outcome, http.StatusBadRequest, terr("srv.askanswer.reponseInvalide")
 	}
-	attempt := askAttempt{sessionID: sessionID, transcriptPath: transcriptPath, question: question}
+	attempt := askAttempt{sessionID: sessionID, question: question}
 	if playErr := attempt.play(stepGroups); playErr != nil {
 		return outcome, http.StatusConflict, playErr
 	}
-	resultText, found := awaitAskResult(transcriptPath, toolUseID, askResultWait)
-	outcome.Recorded = recordedAskAnswers(resultText)
-	outcome.Mismatch = !found || !askResultMatches(resultText, question.Questions, replies)
-	return outcome, 0, nil
+	answers, found := awaitAskAnswers(sessionID, toolUseID, askResultWait)
+	return askOutcomeOf(question.Questions, replies, answers, found), 0, nil
 }
 
 func registerAskRoutes(mux *http.ServeMux) {
@@ -378,8 +353,7 @@ func registerAskRoutes(mux *http.ServeMux) {
 		if !found {
 			return
 		}
-		question, _ := currentQuestion(request.URL.Query().Get("dir"), sessionID)
-		writeJSON(responseWriter, 200, map[string]any{"question": question})
+		writeJSON(responseWriter, 200, map[string]any{"question": currentQuestion(sessionID)})
 	})
 	mux.HandleFunc("POST /v1/sessions/{id}/answers", func(responseWriter http.ResponseWriter, request *http.Request) {
 		sessionID, found := pathID(responseWriter, request, "id")
@@ -393,7 +367,7 @@ func registerAskRoutes(mux *http.ServeMux) {
 		if !decodeBody(responseWriter, request, &body, askBodyMax) {
 			return
 		}
-		outcome, statusCode, err := answerQuestion(request.URL.Query().Get("dir"), sessionID, body.ToolUseID, body.Answers)
+		outcome, statusCode, err := answerQuestion(sessionID, body.ToolUseID, body.Answers)
 		journal("session-answer %s (%d réponses) : %v", sessionID, len(body.Answers), errOr(err)) // jamais le texte des réponses
 		if err != nil {
 			errorCode := "conflict"

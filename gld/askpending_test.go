@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -8,7 +9,10 @@ import (
 	"testing"
 )
 
-const pendingBashLine = `{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_bash","name":"Bash","input":{"command":"ls"}}]}}`
+const (
+	askTestSession = "00000000-0000-4000-8000-000000000001"
+	askTestToolUse = "toolu_question"
+)
 
 func askFixtureLines(t *testing.T, name string) []string {
 	t.Helper()
@@ -19,87 +23,127 @@ func askFixtureLines(t *testing.T, name string) []string {
 	return strings.Split(strings.TrimSpace(string(content)), "\n")
 }
 
-func writeTranscript(t *testing.T, lines ...string) string {
+// askFixtureQuestions : les questions d'un appel AskUserQuestion réel (testdata/ask/README.md).
+func askFixtureQuestions(t *testing.T, name string) []askQuestion {
 	t.Helper()
-	transcriptPath := filepath.Join(t.TempDir(), "session.jsonl")
-	if err := os.WriteFile(transcriptPath, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+	var transcriptLine struct {
+		Message struct {
+			Content []struct {
+				Input struct {
+					Questions []askQuestion `json:"questions"`
+				} `json:"input"`
+			} `json:"content"`
+		} `json:"message"`
+	}
+	if err := json.Unmarshal([]byte(askFixtureLines(t, name)[0]), &transcriptLine); err != nil {
 		t.Fatal(err)
 	}
-	return transcriptPath
+	return transcriptLine.Message.Content[0].Input.Questions
 }
 
-func TestPendingQuestionReturnsUnansweredAsk(t *testing.T) {
-	askLine := askFixtureLines(t, "tabs.jsonl")[0]
-	valeurAttendue := &pendingAsk{ToolUseID: "toolu_01VrBab28iyL8sbWsSCoreKU", Questions: []askQuestion{
-		{Question: "Quelle taille ?", Header: "Taille", Options: []askOption{{Label: "Petit", Description: "compact"}, {Label: "Grand", Description: "ample"}}},
-		{Question: "Quels jours ?", Header: "Jours", MultiSelect: true, Options: []askOption{{Label: "Lundi", Description: "début"}, {Label: "Mardi", Description: "suite"}, {Label: "Jeudi", Description: "milieu"}}},
-		{Question: "Quel animal ?", Header: "Animal", Options: []askOption{{Label: "Chat", Description: "discret"}, {Label: "Chien", Description: "fidèle"}}},
-	}}
-	valeurObtenue := pendingQuestion(writeTranscript(t, askLine))
+func askedEvent(toolUseID string, questions []askQuestion) stateEvent {
+	return stateEvent{Session: askTestSession, Event: "PreToolUse", ToolUseID: toolUseID, Questions: questions, Subagents: unknownSubCount}
+}
+
+func answeredEvent(toolUseID string, answers map[string]string) stateEvent {
+	return stateEvent{Session: askTestSession, Event: "PostToolUse", ToolUseID: toolUseID, Answers: answers, Subagents: unknownSubCount}
+}
+
+func sessionEvent(eventName string) stateEvent {
+	return stateEvent{Session: askTestSession, Event: eventName, Subagents: unknownSubCount}
+}
+
+func TestPendingAskReturnsLastUnansweredQuestion(t *testing.T) {
+	earlierQuestions := askFixtureQuestions(t, "single.jsonl")
+	lastQuestions := askFixtureQuestions(t, "tabs.jsonl")
+	events := []stateEvent{
+		askedEvent("toolu_ancienne", earlierQuestions),
+		answeredEvent("toolu_ancienne", map[string]string{"Quelle couleur ?": "Vert"}),
+		askedEvent(askTestToolUse, lastQuestions),
+	}
+	valeurAttendue := &pendingAsk{ToolUseID: askTestToolUse, Questions: lastQuestions}
+	valeurObtenue := pendingAskFromEvents(events, askTestSession)
 	if !reflect.DeepEqual(valeurObtenue, valeurAttendue) {
 		t.Fatalf("obtenu %+v, attendu %+v", valeurObtenue, valeurAttendue)
 	}
+	if len(lastQuestions) != 3 || !lastQuestions[1].MultiSelect || lastQuestions[1].Options[2].Label != "Jeudi" {
+		t.Fatalf("fixture mal lue : %+v", lastQuestions)
+	}
 }
 
-func TestPendingQuestionNilWhenAnswered(t *testing.T) {
-	fixtureLines := askFixtureLines(t, "single.jsonl")
-	if valeurObtenue := pendingQuestion(writeTranscript(t, fixtureLines...)); valeurObtenue != nil {
+func TestPendingAskNilWhenAnswered(t *testing.T) {
+	events := []stateEvent{
+		askedEvent(askTestToolUse, askFixtureQuestions(t, "single.jsonl")),
+		answeredEvent(askTestToolUse, map[string]string{"Quelle couleur ?": "Vert"}),
+	}
+	if valeurObtenue := pendingAskFromEvents(events, askTestSession); valeurObtenue != nil {
 		t.Fatalf("question déjà répondue rendue : %+v", valeurObtenue)
 	}
 }
 
-func TestPendingQuestionNilWhenLaterToolPending(t *testing.T) {
-	fixtureLines := askFixtureLines(t, "single.jsonl")
-	transcriptPath := writeTranscript(t, fixtureLines[0], fixtureLines[1], pendingBashLine)
-	if valeurObtenue := pendingQuestion(transcriptPath); valeurObtenue != nil {
-		t.Fatalf("question rendue alors qu'un autre outil attend : %+v", valeurObtenue)
+func TestPendingAskNilOnceTheTurnOrSessionEnds(t *testing.T) {
+	for _, endingEvent := range []string{"Stop", "SessionStart", "SessionEnd"} {
+		events := []stateEvent{askedEvent(askTestToolUse, askFixtureQuestions(t, "single.jsonl")), sessionEvent(endingEvent)}
+		if valeurObtenue := pendingAskFromEvents(events, askTestSession); valeurObtenue != nil {
+			t.Errorf("question rendue après %s : %+v", endingEvent, valeurObtenue)
+		}
 	}
 }
 
-func TestPendingQuestionNilWhenAskIsNotTheLastToolUse(t *testing.T) {
-	askLine := askFixtureLines(t, "single.jsonl")[0]
-	if valeurObtenue := pendingQuestion(writeTranscript(t, askLine, pendingBashLine)); valeurObtenue != nil {
-		t.Fatalf("question rendue alors qu'un outil plus récent a été appelé : %+v", valeurObtenue)
+func TestPendingAskSurvivesSubagentEvents(t *testing.T) {
+	events := []stateEvent{
+		askedEvent(askTestToolUse, askFixtureQuestions(t, "single.jsonl")),
+		sessionEvent("SubagentStart"),
+		sessionEvent("SubagentStop"),
+	}
+	if valeurObtenue := pendingAskFromEvents(events, askTestSession); valeurObtenue == nil {
+		t.Fatal("question perdue quand un sous-agent démarre ou s'arrête")
 	}
 }
 
-func TestPendingQuestionNilOnMissingOrGarbage(t *testing.T) {
-	askLine := askFixtureLines(t, "single.jsonl")[0]
-	casInvalides := map[string]string{
-		"fichier absent":       filepath.Join(t.TempDir(), "absent.jsonl"),
-		"ligne tronquée":       writeTranscript(t, askLine[:len(askLine)/2]),
-		"aucune question":      writeTranscript(t, `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_vide","name":"AskUserQuestion","input":{"questions":[]}}]}}`),
-		"question sans option": writeTranscript(t, `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_nue","name":"AskUserQuestion","input":{"questions":[{"question":"Seule ?","options":[]}]}}]}}`),
+func TestPendingAskIgnoresOtherSessions(t *testing.T) {
+	events := []stateEvent{askedEvent(askTestToolUse, askFixtureQuestions(t, "single.jsonl"))}
+	if valeurObtenue := pendingAskFromEvents(events, "autre-session"); valeurObtenue != nil {
+		t.Fatalf("question d'une autre session rendue : %+v", valeurObtenue)
 	}
-	for nomDuCas, transcriptPath := range casInvalides {
-		if valeurObtenue := pendingQuestion(transcriptPath); valeurObtenue != nil {
+	otherSessionStop := stateEvent{Session: "autre-session", Event: "Stop"}
+	if valeurObtenue := pendingAskFromEvents(append(events, otherSessionStop), askTestSession); valeurObtenue == nil {
+		t.Fatal("question effacée par la fin de tour d'une autre session")
+	}
+}
+
+func TestPendingAskNilWhenQuestionsAreUnusable(t *testing.T) {
+	option := []askOption{{Label: "A"}}
+	tooManyOptions := make([]askOption, askMaxDigitOptions+1)
+	for optionIndex := range tooManyOptions {
+		tooManyOptions[optionIndex] = askOption{Label: "option"}
+	}
+	casInvalides := map[string]stateEvent{
+		"aucune question":                  askedEvent(askTestToolUse, nil),
+		"question sans option":             askedEvent(askTestToolUse, []askQuestion{{Question: "Seule ?"}}),
+		"plus de quatre questions":         askedEvent(askTestToolUse, []askQuestion{{Question: "1", Header: "a", Options: option}, {Question: "2", Header: "b", Options: option}, {Question: "3", Header: "c", Options: option}, {Question: "4", Header: "d", Options: option}, {Question: "5", Header: "e", Options: option}}),
+		"plusieurs questions sans en-tête": askedEvent(askTestToolUse, []askQuestion{{Question: "1", Header: "a", Options: option}, {Question: "2", Options: option}}),
+		"trop d'options pour les chiffres": askedEvent(askTestToolUse, []askQuestion{{Question: "1", Options: tooManyOptions}}),
+		"appel sans identifiant":           askedEvent("", []askQuestion{{Question: "1", Options: option}}),
+	}
+	for nomDuCas, event := range casInvalides {
+		if valeurObtenue := pendingAskFromEvents([]stateEvent{event}, askTestSession); valeurObtenue != nil {
 			t.Errorf("%s : obtenu %+v, attendu nil", nomDuCas, valeurObtenue)
 		}
 	}
 }
 
-func TestPendingQuestionNilWhenBeyondTail(t *testing.T) {
-	askLine := askFixtureLines(t, "single.jsonl")[0]
-	fillerLine := `{"type":"system","content":"` + strings.Repeat("x", 4096) + `"}`
-	lines := []string{askLine}
-	for writtenBytes := 0; writtenBytes <= askTailBytes; writtenBytes += len(fillerLine) + 1 {
-		lines = append(lines, fillerLine)
+func TestAskAnswersFromEventsFindsTheAnswersOfOneCall(t *testing.T) {
+	events := []stateEvent{
+		answeredEvent("toolu_ancienne", map[string]string{"Q": "ancienne"}),
+		askedEvent(askTestToolUse, askFixtureQuestions(t, "single.jsonl")),
 	}
-	if valeurObtenue := pendingQuestion(writeTranscript(t, lines...)); valeurObtenue != nil {
-		t.Fatalf("question hors de la fin lue rendue : %+v", valeurObtenue)
+	if _, found := askAnswersFromEvents(events, askTestSession, askTestToolUse); found {
+		t.Fatal("réponses trouvées avant qu'elles soient enregistrées")
 	}
-}
-
-func TestPendingQuestionNilWhenAnotherToolIsUnanswered(t *testing.T) {
-	askLine := askFixtureLines(t, "single.jsonl")[0]
-	if valeurObtenue := pendingQuestion(writeTranscript(t, pendingBashLine, askLine)); valeurObtenue != nil {
-		t.Fatalf("question rendue alors qu'un autre outil attend encore son résultat : %+v", valeurObtenue)
-	}
-}
-
-func TestPendingQuestionNilWhenMultiQuestionLacksHeader(t *testing.T) {
-	askLine := strings.Replace(askFixtureLines(t, "tabs.jsonl")[0], `"header":"Jours"`, `"header":""`, 1)
-	if valeurObtenue := pendingQuestion(writeTranscript(t, askLine)); valeurObtenue != nil {
-		t.Fatalf("question à onglets sans en-tête rendue : %+v", valeurObtenue)
+	events = append(events, answeredEvent(askTestToolUse, map[string]string{"Quelle couleur ?": "Vert"}))
+	valeurObtenue, found := askAnswersFromEvents(events, askTestSession, askTestToolUse)
+	if !found || valeurObtenue["Quelle couleur ?"] != "Vert" {
+		t.Fatalf("réponses de l'appel non retrouvées : %v %v", valeurObtenue, found)
 	}
 }

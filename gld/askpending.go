@@ -1,15 +1,11 @@
 package main
 
-// Question AskUserQuestion en attente d'une session, lue dans son transcript : l'appel est écrit avant la réponse, ce qui
-// donne son contenu sans le déchiffrer sur l'écran du terminal.
+// Question AskUserQuestion en attente d'une session, d'après les hooks de Claude Code (sessionevents.go) : PreToolUse la
+// donne dès qu'elle s'affiche, PostToolUse donne ses réponses. Le transcript, lui, ne reçoit l'appel qu'après la réponse.
 
-import (
-	"encoding/json"
-	"strings"
-)
+import "strings"
 
 const (
-	askTailBytes    = 1 << 20
 	askMaxQuestions = 4
 	askToolName     = "AskUserQuestion"
 	// askAnswerSeparator : entre les cases cochées d'une même réponse, tel que Claude Code l'enregistre.
@@ -33,61 +29,44 @@ type pendingAsk struct {
 	Questions []askQuestion `json:"questions"`
 }
 
-type askTranscriptBlock struct {
-	Type      string          `json:"type"`
-	ID        string          `json:"id"`
-	Name      string          `json:"name"`
-	ToolUseID string          `json:"tool_use_id"`
-	Input     json.RawMessage `json:"input"`
-	Content   json.RawMessage `json:"content"`
-}
+// endsPendingAsk : après ces événements, plus aucun dialogue de question ne peut être ouvert (tour fini, session relancée).
+var endsPendingAsk = map[string]bool{"Stop": true, "SessionStart": true, "SessionEnd": true}
 
-func askTranscriptBlocks(transcriptPath string) []askTranscriptBlock {
-	var allBlocks []askTranscriptBlock
-	for _, transcriptLine := range tailLines(transcriptPath, askTailBytes) {
-		var event struct {
-			Message struct {
-				Content json.RawMessage `json:"content"`
-			} `json:"message"`
-		}
-		var blocks []askTranscriptBlock
-		if json.Unmarshal(transcriptLine, &event) != nil || json.Unmarshal(event.Message.Content, &blocks) != nil {
+// pendingAskFromEvents rejoue les événements d'une session : la dernière question posée, tant que ni sa réponse ni une
+// fin de tour ne l'a suivie.
+func pendingAskFromEvents(events []stateEvent, sessionID string) *pendingAsk {
+	var pending *pendingAsk
+	for _, event := range events {
+		if event.Session != sessionID {
 			continue
 		}
-		allBlocks = append(allBlocks, blocks...)
-	}
-	return allBlocks
-}
-
-// pendingQuestion : le dernier appel d'outil du transcript, s'il est un AskUserQuestion valide et le seul sans résultat ; nil sinon.
-func pendingQuestion(transcriptPath string) *pendingAsk {
-	var lastToolUse *askTranscriptBlock
-	unansweredToolUses := map[string]bool{}
-	blocks := askTranscriptBlocks(transcriptPath)
-	for blockIndex := range blocks {
-		switch blocks[blockIndex].Type {
-		case "tool_use":
-			lastToolUse = &blocks[blockIndex]
-			unansweredToolUses[blocks[blockIndex].ID] = true
-		case "tool_result":
-			delete(unansweredToolUses, blocks[blockIndex].ToolUseID)
+		switch {
+		case event.Event == "PreToolUse" && event.ToolUseID != "":
+			pending = &pendingAsk{ToolUseID: event.ToolUseID, Questions: event.Questions}
+		case event.Event == "PostToolUse" && pending != nil && event.ToolUseID == pending.ToolUseID:
+			pending = nil
+		case endsPendingAsk[event.Event]:
+			pending = nil
 		}
 	}
-	if lastToolUse == nil || lastToolUse.Name != askToolName || lastToolUse.ID == "" {
+	if pending == nil || !areAskQuestionsValid(pending.Questions) {
 		return nil
 	}
-	// Un autre outil encore sans résultat peut avoir son propre dialogue (autorisation) à l'écran.
-	isOnlyUnansweredToolUse := len(unansweredToolUses) == 1 && unansweredToolUses[lastToolUse.ID]
-	if !isOnlyUnansweredToolUse {
-		return nil
+	return pending
+}
+
+func pendingQuestion(sessionID string) *pendingAsk {
+	return pendingAskFromEvents(readStateEvents(), sessionID)
+}
+
+// askAnswersFromEvents : les réponses que Claude Code a enregistrées pour cet appel, par texte de question.
+func askAnswersFromEvents(events []stateEvent, sessionID, toolUseID string) (answers map[string]string, found bool) {
+	for _, event := range events {
+		if event.Session == sessionID && event.Event == "PostToolUse" && event.ToolUseID == toolUseID {
+			return event.Answers, true
+		}
 	}
-	var toolInput struct {
-		Questions []askQuestion `json:"questions"`
-	}
-	if json.Unmarshal(lastToolUse.Input, &toolInput) != nil || !areAskQuestionsValid(toolInput.Questions) {
-		return nil
-	}
-	return &pendingAsk{ToolUseID: lastToolUse.ID, Questions: toolInput.Questions}
+	return nil, false
 }
 
 func areAskQuestionsValid(questions []askQuestion) bool {

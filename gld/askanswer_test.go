@@ -1,9 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -16,7 +16,6 @@ const (
 	askRuleLine         = "────────────────────────────────────────"
 	askPermissionScreen = "● Je lance la commande.\n" + askRuleLine + "\n  Bash command\n  rm -rf build\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n  Esc to cancel\n"
 	askIdleScreen       = "● Vert.\n" + askRuleLine + "\n❯ \n" + askRuleLine + "\n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
-	askRoutesQuery      = "?dir=-p"
 )
 
 // askTabScreen : l'écran du dialogue tel que la CLI le dessine (testdata/ask/README.md), sur l'onglet tabIndex ; l'indice
@@ -50,7 +49,6 @@ func askTabScreen(questions []askQuestion, tabIndex int) string {
 
 type askHarness struct {
 	handler        http.Handler
-	transcriptPath string
 	mutex          sync.Mutex
 	sentSteps      []answerStep
 	afterLastStep  func()
@@ -109,31 +107,34 @@ func (harness *askHarness) record(step answerStep) {
 	}
 }
 
-func (harness *askHarness) appendLine(t *testing.T, line string) {
+// appendEvent : ce que le hook de Claude Code aurait écrit dans le journal de gld pour la session du test.
+func (harness *askHarness) appendEvent(t *testing.T, event stateEvent) {
 	t.Helper()
-	file, err := os.OpenFile(harness.transcriptPath, os.O_APPEND|os.O_WRONLY, 0o600)
+	event.Session = id1
+	line, _ := json.Marshal(event)
+	file, err := os.OpenFile(eventsFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	file.WriteString(line + "\n")
+	file.Write(append(line, '\n'))
 }
 
-// newAskHarness : une session dont le transcript finit sur l'appel AskUserQuestion de la fixture, avec un dialogue à l'écran.
+// newAskHarness : une session dont le hook a annoncé la question de la fixture, avec son dialogue à l'écran.
 func newAskHarness(t *testing.T, fixtureName string) *askHarness {
 	t.Helper()
-	handler, cfg, _ := web(t)
-	harness := &askHarness{handler: handler, transcriptPath: filepath.Join(cfg, "projects", "-p", id1+".jsonl")}
-	if err := os.WriteFile(harness.transcriptPath, []byte(askFixtureLines(t, fixtureName)[0]+"\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	handler, _, _ := web(t)
+	harness := &askHarness{handler: handler, questions: askFixtureQuestions(t, fixtureName)}
+	eventsMu.Lock()
+	eventsCache.size, eventsCache.all = -1, nil
+	eventsMu.Unlock()
+	harness.appendEvent(t, askedEvent(askTestToolUse, harness.questions))
 	previousScreen, previousKey, previousPaste := screenFn, askSendKey, askPasteText
 	previousInterval, previousWait, previousGuardWait := askKeyInterval, askResultWait, askGuardWait
 	t.Cleanup(func() {
 		screenFn, askSendKey, askPasteText = previousScreen, previousKey, previousPaste
 		askKeyInterval, askResultWait, askGuardWait = previousInterval, previousWait, previousGuardWait
 	})
-	harness.questions = pendingQuestion(harness.transcriptPath).Questions
 	screenFn = func(string) (string, error) { return harness.currentScreen(), nil }
 	askSendKey = func(_, key string) error { harness.record(answerStep{Key: key}); return nil }
 	askPasteText = func(_, text string) error { harness.record(answerStep{Text: text}); return nil }
@@ -141,13 +142,13 @@ func newAskHarness(t *testing.T, fixtureName string) *askHarness {
 	return harness
 }
 
-func askAnswersPath() string { return "/v1/sessions/" + id1 + "/answers" + askRoutesQuery }
+func askAnswersPath() string { return "/v1/sessions/" + id1 + "/answers" }
 
 func TestQuestionRouteReturnsPendingQuestion(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
-	_, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question"+askRoutesQuery, "")
+	_, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question", "")
 	question, isObject := response["question"].(map[string]any)
-	if !isObject || question["toolUseId"] != "toolu_01SpsXcjV9njSUGWgrzffR7c" {
+	if !isObject || question["toolUseId"] != "toolu_question" {
 		t.Fatalf("question attendue, réponse : %s", raw)
 	}
 }
@@ -155,7 +156,7 @@ func TestQuestionRouteReturnsPendingQuestion(t *testing.T) {
 func TestQuestionRouteNullWithoutDialog(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
 	harness.setScreen(askIdleScreen)
-	statusCode, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question"+askRoutesQuery, "")
+	statusCode, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question", "")
 	if question, isPresent := response["question"]; statusCode != 200 || !isPresent || question != nil {
 		t.Fatalf("question nulle attendue, réponse %d : %s", statusCode, raw)
 	}
@@ -172,7 +173,7 @@ func TestAnswersRejectStaleToolUse(t *testing.T) {
 func TestAnswersRejectWhenNoDialogIsOpen(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
 	harness.setScreen(askIdleScreen)
-	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[1]}]}`, 409)
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[1]}]}`, 409)
 	if len(harness.sentSteps) != 0 {
 		t.Fatalf("touches envoyées sans dialogue : %v", harness.sentSteps)
 	}
@@ -180,7 +181,7 @@ func TestAnswersRejectWhenNoDialogIsOpen(t *testing.T) {
 
 func TestAnswersRejectInvalidReply(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
-	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[7]}]}`, 400)
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[7]}]}`, 400)
 	if len(harness.sentSteps) != 0 {
 		t.Fatalf("touches envoyées pour une réponse invalide : %v", harness.sentSteps)
 	}
@@ -188,12 +189,12 @@ func TestAnswersRejectInvalidReply(t *testing.T) {
 
 func TestAnswersPlaySequenceInOrder(t *testing.T) {
 	harness := newAskHarness(t, "tabs.jsonl")
-	resultLine := askFixtureLines(t, "tabs.jsonl")[1]
+	recordedAnswers := map[string]string{"Quelle taille ?": "Grand", "Quels jours ?": "Lundi, Jeudi", "Quel animal ?": "Un lama, pas un chat"}
 	valeurAttendue := append(keySteps("2", "1", "3", "Down", "Down", "Down", "Down", "Enter", "Down", "Down"),
 		answerStep{Text: "Un lama, pas un chat"}, answerStep{Key: "Enter"}, answerStep{Key: "1"})
 	harness.expectedSteps = len(valeurAttendue)
-	harness.afterLastStep = func() { harness.appendLine(t, resultLine) }
-	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[],"other":"Un lama, pas un chat"}]}`
+	harness.afterLastStep = func() { harness.appendEvent(t, answeredEvent(askTestToolUse, recordedAnswers)) }
+	body := `{"toolUseId":"toolu_question","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[],"other":"Un lama, pas un chat"}]}`
 	harness.planReplies(t, []askReply{{Selected: []int{1}}, {Selected: []int{0, 2}}, {Other: "Un lama, pas un chat"}})
 	response := status(t, harness.handler, "POST", askAnswersPath(), body, 201)
 	if !reflect.DeepEqual(harness.sentSteps, valeurAttendue) {
@@ -210,8 +211,10 @@ func TestAnswersPlaySequenceInOrder(t *testing.T) {
 func TestAnswersMismatch(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
 	harness.expectedSteps = 1
-	harness.afterLastStep = func() { harness.appendLine(t, askFixtureLines(t, "single.jsonl")[1]) } // le transcript enregistre « Vert »
-	response := status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[0]}]}`, 201)
+	harness.afterLastStep = func() {
+		harness.appendEvent(t, answeredEvent(askTestToolUse, map[string]string{"Quelle couleur ?": "Vert"}))
+	}
+	response := status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[0]}]}`, 201)
 	recorded, _ := response["recorded"].([]any)
 	if response["mismatch"] != true || len(recorded) != 1 {
 		t.Fatalf("écart attendu avec la réponse enregistrée : %v", response)
@@ -220,7 +223,7 @@ func TestAnswersMismatch(t *testing.T) {
 
 func TestAnswersTimeoutIsMismatch(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
-	response := status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[1]}]}`, 201)
+	response := status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[1]}]}`, 201)
 	if recorded, _ := response["recorded"].([]any); response["mismatch"] != true || len(recorded) != 0 {
 		t.Fatalf("écart sans réponse enregistrée attendu : %v", response)
 	}
@@ -230,7 +233,7 @@ func TestAnswersRejectConcurrentSend(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
 	firstSendStarted, releaseFirstSend := make(chan struct{}), make(chan struct{})
 	askSendKey = func(string, string) error { close(firstSendStarted); <-releaseFirstSend; return nil }
-	body := `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[1]}]}`
+	body := `{"toolUseId":"toolu_question","answers":[{"selected":[1]}]}`
 	firstDone := make(chan int)
 	go func() {
 		statusCode, _, _ := call(t, harness.handler, "POST", askAnswersPath(), body)
@@ -244,23 +247,26 @@ func TestAnswersRejectConcurrentSend(t *testing.T) {
 	}
 }
 
-func TestAskResultMatchesLabelPunctuation(t *testing.T) {
+func TestAskOutcomeComparesEachQuestion(t *testing.T) {
 	questions := []askQuestion{
 		{Question: `Quel "mode" ?`, Options: optionsNamed(`a=b`, `"cité"`)},
 		{Question: "Quels jours ?", MultiSelect: true, Options: optionsNamed("Lundi, tôt", "Mardi", "Jeudi")},
 	}
 	replies := []askReply{{Selected: []int{1}}, {Selected: []int{2, 0}, Other: "x=y"}}
-	resultats := map[string]string{
-		"guillemets bruts":    `The user answered: "Quel "mode" ?"=""cité"", "Quels jours ?"="Lundi, tôt, Jeudi, x=y". Read the answers.`,
-		"guillemets échappés": `The user answered: "Quel \"mode\" ?"="\"cité\"", "Quels jours ?"="Lundi, tôt, Jeudi, x=y". Read the answers.`,
+	matchingAnswers := map[string]string{`Quel "mode" ?`: `"cité"`, "Quels jours ?": "Lundi, tôt, Jeudi, x=y"}
+	if outcome := askOutcomeOf(questions, replies, matchingAnswers, true); outcome.Mismatch || len(outcome.Recorded) != 2 {
+		t.Errorf("écart signalé à tort : %+v", outcome)
 	}
-	for nomDuCas, resultText := range resultats {
-		if !askResultMatches(resultText, questions, replies) {
-			t.Errorf("%s : écart signalé à tort", nomDuCas)
-		}
-	}
-	if askResultMatches(strings.Replace(resultats["guillemets bruts"], "Jeudi", "Mardi", 1), questions, replies) {
+	otherDay := map[string]string{`Quel "mode" ?`: `"cité"`, "Quels jours ?": "Mardi"}
+	if outcome := askOutcomeOf(questions, replies, otherDay, true); !outcome.Mismatch {
 		t.Error("réponse différente non détectée")
+	}
+	missingQuestion := map[string]string{`Quel "mode" ?`: `"cité"`}
+	if outcome := askOutcomeOf(questions, replies, missingQuestion, true); !outcome.Mismatch || len(outcome.Recorded) != 1 {
+		t.Errorf("question sans réponse enregistrée non détectée : %+v", outcome)
+	}
+	if outcome := askOutcomeOf(questions, replies, nil, false); !outcome.Mismatch || len(outcome.Recorded) != 0 {
+		t.Errorf("absence d'enregistrement non signalée : %+v", outcome)
 	}
 }
 
@@ -278,7 +284,7 @@ func TestAskRoutesRefuseGuest(t *testing.T) {
 func TestQuestionRouteNullWhenScreenShowsAnotherDialog(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
 	harness.setScreen(askPermissionScreen)
-	_, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question"+askRoutesQuery, "")
+	_, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question", "")
 	if question, isPresent := response["question"]; !isPresent || question != nil {
 		t.Fatalf("question rendue alors que l'écran montre un autre dialogue : %s", raw)
 	}
@@ -287,7 +293,7 @@ func TestQuestionRouteNullWhenScreenShowsAnotherDialog(t *testing.T) {
 func TestAnswersSendNothingWhenScreenShowsAnotherDialog(t *testing.T) {
 	harness := newAskHarness(t, "single.jsonl")
 	harness.setScreen(askPermissionScreen)
-	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_01SpsXcjV9njSUGWgrzffR7c","answers":[{"selected":[0]}]}`, 409)
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[0]}]}`, 409)
 	if len(harness.sentSteps) != 0 {
 		t.Fatalf("touches envoyées dans un autre dialogue : %v", harness.sentSteps)
 	}
@@ -302,7 +308,7 @@ func TestAnswersAbortWhenDialogChangesMidSequence(t *testing.T) {
 		}
 	}
 	harness.planReplies(t, []askReply{{Selected: []int{1}}, {Selected: []int{0, 2}}, {Selected: []int{0}}})
-	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
+	body := `{"toolUseId":"toolu_question","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
 	status(t, harness.handler, "POST", askAnswersPath(), body, 409)
 	if len(harness.sentSteps) != stepsBeforeChange {
 		t.Fatalf("%d étapes jouées après le changement de dialogue, attendu %d : %v", len(harness.sentSteps), stepsBeforeChange, harness.sentSteps)
@@ -313,11 +319,11 @@ func TestAnswersAbortWhenResultAppearsMidSequence(t *testing.T) {
 	harness := newAskHarness(t, "tabs.jsonl")
 	harness.afterEachStep = func(sentCount int) {
 		if sentCount == 1 {
-			harness.appendLine(t, askFixtureLines(t, "tabs.jsonl")[1])
+			harness.appendEvent(t, answeredEvent(askTestToolUse, map[string]string{"Quelle taille ?": "Grand"}))
 		}
 	}
 	harness.planReplies(t, []askReply{{Selected: []int{1}}, {Selected: []int{0, 2}}, {Selected: []int{0}}})
-	body := `{"toolUseId":"toolu_01VrBab28iyL8sbWsSCoreKU","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
+	body := `{"toolUseId":"toolu_question","answers":[{"selected":[1]},{"selected":[0,2]},{"selected":[0]}]}`
 	status(t, harness.handler, "POST", askAnswersPath(), body, 409)
 	if len(harness.sentSteps) != 1 {
 		t.Fatalf("touches envoyées après la fermeture de la question : %v", harness.sentSteps)
