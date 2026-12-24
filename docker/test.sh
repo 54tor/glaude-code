@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Test de bout en bout de l'image de gld : bash docker/test.sh <debian|alpine>
+# Aucun fichier n'est supprimé : le dossier temporaire reste dans $TMPDIR.
+set -euo pipefail
+
+base=${1:?usage: docker/test.sh <debian|alpine>}
+cd "$(dirname "$0")/.."
+image=gld-test:$base
+dockerfile=docker/Dockerfile.$base
+container=gld-test-$base-$$
+missing_container=$container-absent
+token=jeton-de-test-0123456789abcdef
+uid=1234
+work=$(mktemp -d)
+home=$work/home/u
+
+as_root() {
+	docker run --rm -v "$work:/work" --entrypoint sh "$image" -c "$1"
+}
+
+stop_containers() {
+	docker stop "$container" "$missing_container" >/dev/null 2>&1 || true
+	docker rm "$container" "$missing_container" >/dev/null 2>&1 || true
+}
+trap stop_containers EXIT
+
+fail() {
+	echo "ECHEC : $1" >&2
+	docker logs "$container" 2>&1 | tail -30 >&2 || true
+	exit 1
+}
+
+run_args=(
+	-e "GLD_UID=$uid" -e "GLD_GID=$uid" -e "HOME=$home" -e "GLD_WEB_TOKEN=$token"
+	-v "$home/.claude:$home/.claude" -v "$home/.claude.json:$home/.claude.json"
+	-v "$home/.config/gld:$home/.config/gld" -v "$work/deps:/deps:ro"
+)
+
+docker build -f "$dockerfile" -t "$image" .
+
+docker build -q -f - . >/dev/null <<-'CONTEXT' || fail "des clés *.pem entrent dans le contexte de build"
+	FROM debian:stable-slim
+	COPY . /ctx
+	RUN test -z "$(find /ctx -name '*.pem')"
+CONTEXT
+
+mkdir -p "$home/.claude" "$home/.config/gld" "$work/deps"
+chmod 755 "$work" "$work/home"
+chmod 700 "$home/.config/gld"
+echo '{}' >"$home/.claude.json"
+printf '# commentaire\n\njq\r\n' >"$work/deps/packages.apt"
+cp "$work/deps/packages.apt" "$work/deps/packages.apk"
+echo 'touch /setup-ran' >"$work/deps/setup.sh"
+as_root "chown -R $uid:$uid /work/home"
+
+docker run -d --name "$container" -p 127.0.0.1::8799 "${run_args[@]}" "$image" >/dev/null
+address=$(docker port "$container" 8799)
+
+status() {
+	curl -s -o /dev/null -w '%{http_code}' "$@" || true
+}
+
+for _ in $(seq 120); do
+	[ "$(status "http://$address/")" != 000 ] && break
+	sleep 1
+done
+
+[ "$(status "http://$address/")" != 000 ] || fail "gld ne répond pas"
+[ "$(status "http://$address/v1/state")" = 401 ] || fail "API servie sans jeton"
+[ "$(status -L -c "$work/jar" -b "$work/jar" "http://$address/?token=$token")" = 200 ] && [ "$(status -b "$work/jar" "http://$address/v1/state")" = 200 ] || fail "jeton refusé"
+docker exec "$container" jq --version || fail "paquet de la liste absent"
+docker exec "$container" test -e /setup-ran || fail "setup.sh non exécuté"
+docker exec "$container" tmux -V || fail "tmux absent"
+grep -q 'Claude Code' <<<"$(docker exec "$container" claude --version)" || fail "claude absent"
+[ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "gld ne tourne pas avec l'UID demandé"
+docker exec -u "$uid" -e "HOME=$home" "$container" claude mcp add --scope user sonde -- true || fail "claude mcp add"
+as_root "grep -q sonde /work/home/u/.claude.json" || fail "l'écriture de .claude.json n'arrive pas sur l'hôte"
+[ "$(stat -c %u "$home/.claude.json")" = "$uid" ] || fail ".claude.json a changé de propriétaire"
+docker stop "$container" >/dev/null
+
+echo 'paquet-qui-nexiste-pas' >"$work/deps/packages.apt"
+echo 'paquet-qui-nexiste-pas' >"$work/deps/packages.apk"
+if timeout 300 docker run --name "$missing_container" "${run_args[@]}" "$image" >"$work/missing.log" 2>&1; then
+	fail "un paquet inexistant ne stoppe pas le conteneur"
+fi
+grep -q 'paquet-qui-nexiste-pas' "$work/missing.log" || fail "les logs ne nomment pas le paquet absent"
+
+echo "OK : $base"

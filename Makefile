@@ -4,6 +4,7 @@
 # make windows : gld.exe pour Windows 64 bits (sans bash, sans jq ; l'interface est construite avant)
 # make macos   : gld-darwin-arm64 pour macOS Apple Silicon (M1 et suivants ; l'interface est construite avant, sans cgo)
 # make deb     : out/gld-wrapper_<version>_all.deb, qui télécharge gld sur Debian (dpkg-deb requis)
+# make test-docker : construit les images Docker de gld et les vérifie (docker requis)
 # make test    : tests Go (le dossier dist peut être vide : seul l'interface en dépend)
 # make check   : go vet + tests Go (-race) + tsc + eslint + tests de l'interface (rien n'est modifié) ; check-ui : la partie interface seule
 # make hooks  : active .githooks/pre-push (lance check-ui avant chaque push) via .git/hooks, sans remplacer les hooks globaux
@@ -37,6 +38,9 @@ macos: ui
 deb:
 	sh packaging/deb/build.sh $(VERSION)
 
+test-docker:
+	bash docker/test.sh debian
+
 test-deb:
 	sh packaging/deb/test.sh
 
@@ -67,4 +71,4 @@ check-commonpw:
 hooks:
 	ln -sf ../../.githooks/pre-push "$$(git rev-parse --git-common-dir)/hooks/pre-push"
 
-.PHONY: deb test-deb hooks ui commonpw check-commonpw install windows macos test check check-ui fuzz cover
+.PHONY: deb test-deb test-docker hooks ui commonpw check-commonpw install windows macos test check check-ui fuzz cover
