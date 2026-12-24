@@ -8,7 +8,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Debian 13 : paquet `gld-wrapper` joint à la release, qui télécharge `gld` et le met à jour au démarrage.
 
 ### Modifié
-- Dépendances de l’interface : dompurify 3.5.2, radix-ui 1.9.1, lucide-react 1.96.0, i18next 27.2.16, react-i18next 18.0.4, vite 8.4.5, @vitejs/plugin-react 6.4.0, diff 10.0.1.
+- Dépendances de l’interface : dompurify 3.5.2, radix-ui 1.9.1, lucide-react 1.96.0, i18next 27.2.16, react-i18next 18.0.4, vite 8.4.5, @vitejs/plugin-react 6.4.0, diff 10.0.1, strip-ansi 8.0.0.
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
