@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 import { ArrowRight, Check, Circle, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { setDraft, useDraft, type AskDraft } from "@/hooks/useDraft"
 import { cn } from "@/lib/utils"
 import type { AskQuestion, AskReply, PendingAsk } from "@/lib/api"
 
-type Draft = { selected: number[]; other: string }
-
-const emptyDrafts = (ask: PendingAsk): Draft[] =>
+const emptyDrafts = (ask: PendingAsk): AskDraft[] =>
   ask.questions.map(() => ({ selected: [], other: "" }))
 
-const isAnswered = (draft: Draft) =>
+const isAnswered = (draft: AskDraft) =>
   draft.selected.length > 0 || draft.other.trim() !== ""
 
-const toReply = (draft: Draft): AskReply => {
+const toReply = (draft: AskDraft): AskReply => {
   const selected = [...draft.selected].sort(
     (firstIndex, secondIndex) => firstIndex - secondIndex
   )
@@ -39,8 +38,8 @@ function QuestionFields({
   question: AskQuestion
   groupName: string
   isAlone: boolean
-  draft: Draft
-  onChange: (draft: Draft) => void
+  draft: AskDraft
+  onChange: (draft: AskDraft) => void
 }) {
   const { t } = useTranslation()
   const choose = (optionIndex: number) =>
@@ -119,38 +118,47 @@ function QuestionFields({
 }
 
 export function QuestionCard({
+  sessionId,
   ask,
   busy,
   onSubmit,
   children,
 }: {
+  sessionId: string
   ask: PendingAsk
   busy: boolean
   onSubmit: (answers: AskReply[]) => void
   children?: ReactNode // actions placées à côté de « Valider », hors de la zone qui défile
 }) {
   const { t } = useTranslation()
-  const [drafts, setDrafts] = useState(() => emptyDrafts(ask))
-  const [shownIndex, setShownIndex] = useState(0)
-  const [draftsToolUseId, setDraftsToolUseId] = useState(ask.toolUseId)
-  if (draftsToolUseId !== ask.toolUseId) {
-    setDraftsToolUseId(ask.toolUseId)
-    setDrafts(emptyDrafts(ask))
-    setShownIndex(0)
-  }
-  const setDraftAt = (questionIndex: number, draft: Draft) =>
-    setDrafts((previousDrafts) =>
-      previousDrafts.map((previousDraft, draftIndex) =>
+  const stored = useDraft(sessionId).ask // hors du composant : fermer la fenêtre ne perd pas les réponses
+  const saved =
+    stored?.toolUseId === ask.toolUseId &&
+    stored.drafts.length === ask.questions.length
+      ? stored
+      : undefined
+  const drafts = saved?.drafts ?? emptyDrafts(ask)
+  const shownIndex = saved?.shownIndex ?? 0
+  const save = (nextDrafts: AskDraft[], nextIndex: number) =>
+    setDraft(sessionId, {
+      ask: {
+        toolUseId: ask.toolUseId,
+        drafts: nextDrafts,
+        shownIndex: nextIndex,
+      },
+    })
+  const setShownIndex = (nextIndex: number) => save(drafts, nextIndex)
+  const setDraftAt = (questionIndex: number, draft: AskDraft) =>
+    save(
+      drafts.map((previousDraft, draftIndex) =>
         draftIndex === questionIndex ? draft : previousDraft
-      )
+      ),
+      shownIndex
     )
-  const hasEveryDraft = drafts.length === ask.questions.length
-  const isAllAnswered = hasEveryDraft && drafts.every(isAnswered)
-  const isSubmittable = // des cases toutes vides sont une réponse admise par la CLI
-    hasEveryDraft &&
-    ask.questions.every(
-      (asked, askedIndex) => asked.multiSelect || isAnswered(drafts[askedIndex])
-    )
+  const isAllAnswered = drafts.every(isAnswered)
+  const isSubmittable = ask.questions.every(
+    (asked, askedIndex) => asked.multiSelect || isAnswered(drafts[askedIndex])
+  ) // des cases toutes vides sont une réponse admise par la CLI
   const lastIndex = ask.questions.length - 1
   const questionIndex = Math.min(shownIndex, lastIndex)
   const question = ask.questions[questionIndex]
@@ -179,9 +187,7 @@ export function QuestionCard({
           className="flex gap-1 overflow-x-auto border-b border-warning/30 px-3 pt-2"
         >
           {ask.questions.map((tabQuestion, tabIndex) => {
-            const isTabAnswered = isAnswered(
-              drafts[tabIndex] ?? { selected: [], other: "" }
-            )
+            const isTabAnswered = isAnswered(drafts[tabIndex])
             return (
               <button
                 key={`${ask.toolUseId}-${tabIndex}`}
@@ -214,7 +220,7 @@ export function QuestionCard({
           question={question}
           groupName={`${ask.toolUseId}-${questionIndex}`}
           isAlone={!hasTabs}
-          draft={drafts[questionIndex] ?? { selected: [], other: "" }}
+          draft={drafts[questionIndex]}
           onChange={(draft) => setDraftAt(questionIndex, draft)}
         />
       </div>

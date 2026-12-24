@@ -1171,6 +1171,7 @@ function TerminalPanel({
         answers
       )
       setPendingAsk(null)
+      setDraft(id, { ask: undefined })
       setScreen("") // l'écran gardé date d'avant l'envoi : il montre encore le dialogue, que la carte lue à l'écran reprendrait
       if (outcome.mismatch) {
         setAskOutcome({ ...outcome, toolUseId: pendingAsk.toolUseId })
@@ -1348,6 +1349,7 @@ function TerminalPanel({
       {pendingAsk && !debug && (
         <div className="max-h-[min(65dvh,36rem)] overflow-hidden rounded-lg border border-warning/50 bg-warning/10 text-sm max-md:max-h-[52dvh]">
           <QuestionCard
+            sessionId={id}
             ask={pendingAsk}
             busy={pressing}
             onSubmit={submitAnswers}

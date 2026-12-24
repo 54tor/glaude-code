@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
+import { clearDrafts } from "@/hooks/useDraft"
 import type { PendingAsk } from "@/lib/api"
 import { QuestionCard } from "./QuestionCard"
 
@@ -38,10 +39,34 @@ const openTab = (header: string) =>
   fireEvent.click(screen.getByRole("tab", { name: new RegExp(header) }))
 const otherField = () => screen.getByPlaceholderText("Écris ta réponse")
 const mount = (onSubmit = vi.fn()) =>
-  render(<QuestionCard ask={threeQuestions} busy={false} onSubmit={onSubmit} />)
+  render(
+    <QuestionCard
+      sessionId="s1"
+      ask={threeQuestions}
+      busy={false}
+      onSubmit={onSubmit}
+    />
+  )
 
 describe("QuestionCard", () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    clearDrafts()
+  })
+
+  it("garde les réponses et la question affichée après la fermeture de la fenêtre", () => {
+    const { unmount } = mount()
+    fireEvent.click(screen.getByRole("radio", { name: /Grand/ }))
+    fireEvent.click(nextButton())
+    unmount()
+    mount()
+    expect(screen.getByText("Quels jours ?")).toBeTruthy()
+    openTab("Taille")
+    expect(screen.getByRole("radio", { name: /Grand/ })).toHaveProperty(
+      "checked",
+      true
+    )
+  })
 
   it("affiche une seule question à la fois, avec un onglet par question", () => {
     mount()
@@ -85,7 +110,14 @@ describe("QuestionCard", () => {
       ...threeQuestions,
       questions: [threeQuestions.questions[0]],
     }
-    render(<QuestionCard ask={oneQuestion} busy={false} onSubmit={vi.fn()} />)
+    render(
+      <QuestionCard
+        sessionId="s1"
+        ask={oneQuestion}
+        busy={false}
+        onSubmit={vi.fn()}
+      />
+    )
     expect(screen.queryByRole("tab")).toBeNull()
     expect(screen.queryByRole("button", { name: "Suivant" })).toBeNull()
     expect(submitButton()).toBeTruthy()
@@ -117,7 +149,14 @@ describe("QuestionCard", () => {
       ...threeQuestions,
       questions: [threeQuestions.questions[1]],
     }
-    render(<QuestionCard ask={boxesOnly} busy={false} onSubmit={onSubmit} />)
+    render(
+      <QuestionCard
+        sessionId="s1"
+        ask={boxesOnly}
+        busy={false}
+        onSubmit={onSubmit}
+      />
+    )
     fireEvent.click(submitButton())
     const valeurAttendue = [{ selected: [] }]
     expect(onSubmit).toHaveBeenCalledWith(valeurAttendue)
@@ -128,7 +167,9 @@ describe("QuestionCard", () => {
       ...threeQuestions,
       questions: [threeQuestions.questions[0]],
     }
-    render(<QuestionCard ask={oneQuestion} busy onSubmit={vi.fn()} />)
+    render(
+      <QuestionCard sessionId="s1" ask={oneQuestion} busy onSubmit={vi.fn()} />
+    )
     fireEvent.click(screen.getByRole("radio", { name: /Grand/ }))
     expect(submitButton()).toHaveProperty("disabled", true)
   })
@@ -166,6 +207,7 @@ describe("QuestionCard", () => {
     fireEvent.click(nextButton())
     rerender(
       <QuestionCard
+        sessionId="s1"
         ask={{ ...threeQuestions, toolUseId: "toolu_2" }}
         busy={false}
         onSubmit={vi.fn()}

@@ -2,9 +2,20 @@ import { useSyncExternalStore } from "react"
 
 // Brouillon d'une session, gardé hors du composant et dans le navigateur (localStorage) : fermer la fenêtre ou recharger la page
 // ne le perd pas. La file des messages vit sur le serveur ; les anciennes files locales sont reprises une fois (importLocalQueues).
-type Entry = { text: string }
+export type AskDraft = { selected: number[]; other: string }
+export type AskProgress = {
+  toolUseId: string
+  drafts: AskDraft[]
+  shownIndex: number
+}
+type Entry = { text: string; ask?: AskProgress }
 type Legacy = { queue: string[]; sending?: number }
-type StoredEntry = { text?: unknown; queue?: unknown; sending?: unknown }
+type StoredEntry = {
+  text?: unknown
+  ask?: AskProgress
+  queue?: unknown
+  sending?: unknown
+}
 const emptyEntry: Entry = { text: "" }
 const STORAGE_KEY = "gld.drafts"
 const MAX_SESSIONS = 50
@@ -27,7 +38,7 @@ const readStoredEntry = (
     legacy.set(sessionId, { queue, sending })
   }
   const text = typeof storedEntry.text === "string" ? storedEntry.text : ""
-  return [sessionId, { text }]
+  return [sessionId, { text, ask: storedEntry.ask }]
 }
 
 const load = (): Map<string, Entry> => {
@@ -94,7 +105,7 @@ export const draftOf = (id: string): Entry => entries.get(id) ?? emptyEntry
 export function setDraft(id: string, patch: Partial<Entry>) {
   const nextEntry = { ...draftOf(id), ...patch }
   entries.delete(id) // ré-insérée à la fin
-  if (nextEntry.text) entries.set(id, nextEntry)
+  if (nextEntry.text || nextEntry.ask) entries.set(id, nextEntry)
   save()
   notifySubscribers()
 }
