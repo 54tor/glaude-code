@@ -296,9 +296,13 @@ func resolvedPath(path string) string {
 // gitSingleFiles : ce que git lit à la racine d'un dossier git, en plus des objets et des références.
 var gitSingleFiles = []string{"HEAD", "index", "packed-refs", "commondir", "gitdir"}
 
-// hasNoSymlink : aucun lien symbolique sous dir, à aucun niveau. Un dossier absent n'en contient pas.
+// hasNoSymlink : aucun lien symbolique sous dir, à aucun niveau. Seule l'absence de dir lui-même est tolérée : toute erreur
+// pendant le parcours (entrée retirée en cours de route, dossier illisible) fait refuser.
 // ponytail: parcours complet à chaque requête ; garder le résultat par dépôt si un dépôt aux objets non empaquetés le rend lent.
 func hasNoSymlink(dir string) bool {
+	if _, rootErr := os.Lstat(dir); errors.Is(rootErr, fs.ErrNotExist) { // #nosec G703 -- chemin construit sous un dossier git déjà résolu
+		return true
+	}
 	walkErr := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, entryErr error) error {
 		if entryErr != nil {
 			return entryErr
@@ -308,7 +312,7 @@ func hasNoSymlink(dir string) bool {
 		}
 		return nil
 	})
-	return walkErr == nil || errors.Is(walkErr, fs.ErrNotExist)
+	return walkErr == nil
 }
 
 // isSelfContainedGitDir : git lira les objets, les références et ses fichiers d'état dans ce dossier même, jamais ailleurs

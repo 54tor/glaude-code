@@ -555,3 +555,16 @@ func replaceBySymlink(t *testing.T, path, target string) {
 		t.Fatal(err)
 	}
 }
+
+func TestHasNoSymlinkToleratesOnlyAMissingRoot(t *testing.T) {
+	dir := t.TempDir()
+	if !hasNoSymlink(filepath.Join(dir, "absent")) || !hasNoSymlink(dir) {
+		t.Fatal("dossier absent ou vide refusé")
+	}
+	if err := os.Symlink(filepath.Join(dir, "nulle-part"), filepath.Join(dir, "lien")); err != nil {
+		t.Fatal(err)
+	}
+	if hasNoSymlink(dir) {
+		t.Fatal("lien symbolique cassé accepté")
+	}
+}
