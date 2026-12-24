@@ -58,6 +58,8 @@ const (
 	askSubmitLabel = "Submit answers"
 	askCancelLabel = "Cancel"
 	askSubmitTab   = "Submit"
+	askHeaderWord  = "Ask"
+	askFreeLabel   = "Type something else"
 )
 
 var (
@@ -123,23 +125,47 @@ func hasCursorFrom(blockLines []string, firstLineIndex int) bool {
 	return false
 }
 
+func startsWithAskHeader(blockLines []string) bool {
+	for _, line := range blockLines {
+		if trimmedLine := strings.TrimSpace(line); trimmedLine != "" {
+			return strings.HasPrefix(trimmedLine, askHeaderWord+" ")
+		}
+	}
+	return false
+}
+
+// isOptionShown : la ligne numérotée porte le début du libellé, et sa suite éventuelle (libellé replié) est bien la sienne.
+func isOptionShown(blockLines []string, entry askListEntry, nextEntryLine int, label string) bool {
+	expectedLabel := collapseSpaces(label)
+	shownWithFollowingLines := collapseSpaces(entry.text + " " + strings.Join(blockLines[entry.lineIndex+1:nextEntryLine], " "))
+	return entry.text != "" && strings.HasPrefix(expectedLabel, entry.text) && strings.HasPrefix(shownWithFollowingLines, expectedLabel)
+}
+
+// isFreeAnswerRow : la dernière ligne est celle de la réponse libre, vide, ou porte le début du texte que gld vient d'y coller.
+func isFreeAnswerRow(rowText, typedText string) bool {
+	hasTypedText := typedText != "" && rowText != "" && strings.HasPrefix(collapseSpaces(typedText), rowText)
+	return rowText == askFreeLabel || hasTypedText
+}
+
 // screenShowsQuestion : le dialogue actif est bien cette question. Les touches partent à l'aveugle : sans ce lien, un
-// chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent). Sont exigés : le texte de la
-// question juste au-dessus de la liste, les options dans l'ordre, la ligne de réponse libre, et le curseur dans la liste.
-func screenShowsQuestion(screen string, question askQuestion) bool {
+// chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent). Sont exigés : l'en-tête « Ask », le
+// texte de la question juste au-dessus de la liste, les options dans l'ordre, la ligne de réponse libre et le curseur.
+func screenShowsQuestion(screen string, question askQuestion, typedText string) bool {
 	blockLines, found := askDialogBlock(screen)
 	questionText := collapseSpaces(question.Question)
 	choiceList := lastNumberedList(blockLines)
-	hasOptionsPlusFreeAnswer := len(choiceList) == len(question.Options)+1
-	if !found || questionText == "" || !hasOptionsPlusFreeAnswer {
+	optionCount := len(question.Options)
+	hasOptionsPlusFreeAnswer := len(choiceList) == optionCount+1
+	if !found || questionText == "" || !hasOptionsPlusFreeAnswer || !startsWithAskHeader(blockLines) {
 		return false
 	}
 	for optionIndex, option := range question.Options {
-		// Un libellé long est replié : la ligne numérotée n'en porte que le début.
-		shownLabel := choiceList[optionIndex].text
-		if shownLabel == "" || !strings.HasPrefix(collapseSpaces(option.Label), shownLabel) {
+		if !isOptionShown(blockLines, choiceList[optionIndex], choiceList[optionIndex+1].lineIndex, option.Label) {
 			return false
 		}
+	}
+	if !isFreeAnswerRow(choiceList[optionCount].text, typedText) {
+		return false
 	}
 	firstListLine := choiceList[0].lineIndex
 	textAboveList := collapseSpaces(strings.Join(blockLines[:firstListLine], " "))
@@ -192,7 +218,7 @@ func currentQuestion(dir, sessionID string) (question *pendingAsk, transcriptPat
 		return nil, transcriptPath
 	}
 	screen, screenErr := screenFn(sessionID)
-	if screenErr != nil || !screenAsks(screen) || !screenShowsQuestion(screen, question.Questions[0]) {
+	if screenErr != nil || !screenAsks(screen) || !screenShowsQuestion(screen, question.Questions[0], "") {
 		return nil, transcriptPath
 	}
 	return question, transcriptPath
@@ -205,7 +231,7 @@ type askAttempt struct {
 	question       *pendingAsk
 }
 
-func (attempt askAttempt) isExpectedDialogShown(groupIndex int) bool {
+func (attempt askAttempt) isExpectedDialogShown(groupIndex int, typedText string) bool {
 	pending := pendingQuestion(attempt.transcriptPath)
 	if pending == nil || pending.ToolUseID != attempt.question.ToolUseID {
 		return false
@@ -216,16 +242,16 @@ func (attempt askAttempt) isExpectedDialogShown(groupIndex int) bool {
 	}
 	isQuestionTab := groupIndex < len(attempt.question.Questions)
 	if isQuestionTab {
-		return screenShowsQuestion(screen, attempt.question.Questions[groupIndex])
+		return screenShowsQuestion(screen, attempt.question.Questions[groupIndex], typedText)
 	}
 	return screenShowsSubmitTab(screen, attempt.question.Questions)
 }
 
 // awaitExpectedDialog laisse à la TUI le temps d'afficher l'onglet suivant avant de conclure que le dialogue a changé.
-func (attempt askAttempt) awaitExpectedDialog(groupIndex int) bool {
+func (attempt askAttempt) awaitExpectedDialog(groupIndex int, typedText string) bool {
 	deadline := time.Now().Add(askGuardWait)
 	for {
-		if attempt.isExpectedDialogShown(groupIndex) {
+		if attempt.isExpectedDialogShown(groupIndex, typedText) {
 			return true
 		}
 		remaining := time.Until(deadline)
@@ -238,13 +264,15 @@ func (attempt askAttempt) awaitExpectedDialog(groupIndex int) bool {
 
 func (attempt askAttempt) play(stepGroups [][]answerStep) error {
 	for groupIndex, steps := range stepGroups {
+		typedText := "" // réponse libre déjà collée dans cet onglet : sa ligne ne porte plus le libellé d'origine
 		for _, step := range steps {
-			if !attempt.awaitExpectedDialog(groupIndex) {
+			if !attempt.awaitExpectedDialog(groupIndex, typedText) {
 				return terr("srv.askanswer.interrompu")
 			}
 			var stepErr error
 			if step.Text != "" {
 				stepErr = askPasteText(attempt.sessionID, step.Text)
+				typedText = step.Text
 			} else {
 				stepErr = askSendKey(attempt.sessionID, step.Key)
 			}

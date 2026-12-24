@@ -327,7 +327,7 @@ func TestAnswersAbortWhenResultAppearsMidSequence(t *testing.T) {
 func TestScreenShowsQuestionAcrossWrappedLines(t *testing.T) {
 	question := askQuestion{Question: "Quelle option retenir pour la suite du chantier en cours ?", Header: "Suite", Options: optionsNamed("Garder le plan actuel tel quel", "B")}
 	wrappedScreen := askRuleLine + "\n  Ask · Suite\n  Quelle option retenir pour la suite\n  du chantier en cours ?\n  ❯ 1. Garder le plan actuel\n       tel quel\n    2. B\n    3. Type something else\n"
-	if !screenShowsQuestion(wrappedScreen, question) {
+	if !screenShowsQuestion(wrappedScreen, question, "") {
 		t.Error("question repliée sur deux lignes non reconnue")
 	}
 }
@@ -335,25 +335,25 @@ func TestScreenShowsQuestionAcrossWrappedLines(t *testing.T) {
 func TestScreenShowsQuestionIgnoresScrollbackAboveAnotherDialog(t *testing.T) {
 	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
 	scrollbackThenPermission := "  Quelle couleur ?\n  1. Rouge\n  2. Vert\n" + askPermissionScreen
-	if screenShowsQuestion(scrollbackThenPermission, question) {
+	if screenShowsQuestion(scrollbackThenPermission, question, "") {
 		t.Error("question de l'historique prise pour le dialogue actif")
 	}
 }
 
 func TestScreenShowsQuestionRequiresItsOptionsInOrder(t *testing.T) {
 	question := askQuestion{Question: "Do you want to proceed?", Options: optionsNamed("Plus tard", "Jamais")}
-	if screenShowsQuestion(askPermissionScreen, question) {
+	if screenShowsQuestion(askPermissionScreen, question, "") {
 		t.Error("dialogue reconnu alors que ses options ne sont pas celles de la question")
 	}
-	swappedOptions := askRuleLine + "\n  Do you want to proceed?\n  ❯ 1. Jamais\n    2. Plus tard\n"
-	if screenShowsQuestion(swappedOptions, question) {
+	swappedOptions := askRuleLine + "\n  Ask · Suite\n  Do you want to proceed?\n  ❯ 1. Jamais\n    2. Plus tard\n    3. Type something else\n"
+	if screenShowsQuestion(swappedOptions, question, "") {
 		t.Error("dialogue reconnu alors que les options sont dans un autre ordre")
 	}
 }
 
 func TestScreenShowsQuestionFailsClosedWithoutDialogBlock(t *testing.T) {
 	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
-	if screenShowsQuestion("  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n", question) {
+	if screenShowsQuestion("  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n", question, "") {
 		t.Error("dialogue reconnu sans le filet qui délimite le bloc actif")
 	}
 }
@@ -387,23 +387,29 @@ func TestScreenShowsQuestionOnlyTrustsTheLastNumberedList(t *testing.T) {
 	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
 	ecransRefuses := map[string]string{
 		"question imitée dans le contenu d'une autorisation": askRuleLine + "\n  Bash command\n  echo \"\n  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n    3. Type something else\"\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n",
-		"ligne de réponse libre absente":                     askRuleLine + "\n  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n",
-		"option en trop":                                     askRuleLine + "\n  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n    3. Bleu\n    4. Type something else\n",
-		"question séparée de la liste par un autre texte":    askRuleLine + "\n  Quelle couleur ?\n  Do you want to proceed?\n  ❯ 1. Rouge\n    2. Vert\n    3. Type something else\n",
-		"aucun curseur dans la liste":                        askRuleLine + "\n  Quelle couleur ?\n    1. Rouge\n    2. Vert\n    3. Type something else\n",
+		"ligne de réponse libre absente":                     askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n",
+		"option en trop":                                     askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n    3. Bleu\n    4. Type something else\n",
+		"question séparée de la liste par un autre texte":    askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n  Do you want to proceed?\n  ❯ 1. Rouge\n    2. Vert\n    3. Type something else\n",
+		"aucun curseur dans la liste":                        askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n    1. Rouge\n    2. Vert\n    3. Type something else\n",
 	}
 	for nomDuCas, screen := range ecransRefuses {
-		if screenShowsQuestion(screen, question) {
+		if screenShowsQuestion(screen, question, "") {
 			t.Errorf("%s : pris pour le dialogue de la question", nomDuCas)
 		}
 	}
 	realDialog := askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n    1. Rouge\n       chaud\n  ❯ 2. Vert\n       nature\n    3. Type something else\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
-	if !screenShowsQuestion(realDialog, question) {
+	if !screenShowsQuestion(realDialog, question, "") {
 		t.Error("vrai dialogue non reconnu")
 	}
 	multiSelectOnSubmit := askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n    1. [✔] Rouge\n    2. [ ] Vert\n    3. [✔] Mauve\n  ❯    Submit\n  ↑/↓ to navigate · enter to confirm · esc to cancel\n"
-	if !screenShowsQuestion(multiSelectOnSubmit, question) {
-		t.Error("dialogue à cases, curseur sur Submit, non reconnu")
+	if !screenShowsQuestion(multiSelectOnSubmit, question, "Mauve") {
+		t.Error("dialogue à cases après collage de la réponse libre, curseur sur Submit, non reconnu")
+	}
+	if screenShowsQuestion(multiSelectOnSubmit, question, "") {
+		t.Error("dernière ligne inattendue acceptée alors qu'aucun texte n'a été collé")
+	}
+	if screenShowsQuestion(multiSelectOnSubmit, question, "Orange") {
+		t.Error("dernière ligne acceptée alors qu'elle ne porte pas le texte collé")
 	}
 }
 
@@ -428,5 +434,32 @@ func TestScreenShowsSubmitTabOnlyTrustsTheLastNumberedList(t *testing.T) {
 	realSubmitTab := askRuleLine + "\n" + tabLine + "  Taille:  Grand\n  Animal:  Chat\n  ❯ 1. Submit answers\n    2. Cancel\n  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel\n"
 	if !screenShowsSubmitTab(realSubmitTab, questions) {
 		t.Error("vrai onglet final non reconnu")
+	}
+}
+
+func TestScreenShowsQuestionRejectsPermissionLookalike(t *testing.T) {
+	lookalike := askQuestion{Question: "Do you want to proceed?", Options: optionsNamed("Yes")}
+	if screenShowsQuestion(askPermissionScreen, lookalike, "") {
+		t.Error("demande d'autorisation prise pour une question qui lui ressemble")
+	}
+	withAskHeader := askRuleLine + "\n  Ask · Suite\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n"
+	if screenShowsQuestion(withAskHeader, lookalike, "") {
+		t.Error("dernière ligne « No » acceptée à la place de la ligne de réponse libre")
+	}
+}
+
+func TestScreenShowsQuestionRequiresAskHeaderAndFullLabels(t *testing.T) {
+	question := askQuestion{Question: "Quelle suite ?", Options: optionsNamed("Garder le plan actuel tel quel", "B")}
+	withoutHeader := askRuleLine + "\n  Quelle suite ?\n  ❯ 1. Garder le plan actuel tel quel\n    2. B\n    3. Type something else\n"
+	if screenShowsQuestion(withoutHeader, question, "") {
+		t.Error("dialogue sans en-tête Ask accepté")
+	}
+	truncatedLabel := askRuleLine + "\n  Ask · Suite\n  Quelle suite ?\n  ❯ 1. Garder le plan\n       et tout supprimer\n    2. B\n    3. Type something else\n"
+	if screenShowsQuestion(truncatedLabel, question, "") {
+		t.Error("libellé tronqué accepté alors que la suite affichée n'est pas la sienne")
+	}
+	wrappedLabel := askRuleLine + "\n  Ask · Suite\n  Quelle suite ?\n  ❯ 1. Garder le plan\n       actuel tel quel\n       une description\n    2. B\n    3. Type something else\n"
+	if !screenShowsQuestion(wrappedLabel, question, "") {
+		t.Error("libellé replié sur deux lignes non reconnu")
 	}
 }
