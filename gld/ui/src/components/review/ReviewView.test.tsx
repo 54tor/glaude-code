@@ -198,4 +198,49 @@ describe("ReviewView", () => {
     await openView()
     expect(screen.getByText(/dépôt illisible/)).toBeTruthy()
   })
+
+  it("relit les commentaires avant d'en ajouter un quand leur chargement a échoué", async () => {
+    const storedComment = { ...commentOnAdded, path: "b.go", text: "déjà là" }
+    vi.mocked(api.reviewComments)
+      .mockRejectedValueOnce(new Error("réseau coupé"))
+      .mockResolvedValue({ comments: [storedComment] })
+    await openView()
+    await openFile("a.go")
+    fireEvent.click(
+      screen.getByRole("button", { name: "Commenter la ligne 2" })
+    )
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "pourquoi ?" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    await flush()
+    expect(savedComments).toEqual([[storedComment, commentOnAdded]])
+  })
+
+  it("n'écrit rien tant que les commentaires enregistrés restent illisibles", async () => {
+    vi.mocked(api.reviewComments).mockRejectedValue(new Error("réseau coupé"))
+    await openView()
+    await openFile("a.go")
+    fireEvent.click(
+      screen.getByRole("button", { name: "Commenter la ligne 2" })
+    )
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "pourquoi ?" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    await flush()
+    expect(savedComments).toEqual([])
+  })
+
+  it("retire l'erreur d'un fichier illisible quand un autre s'ouvre", async () => {
+    vi.mocked(api.reviewDiff).mockRejectedValueOnce(new Error("diff refusé"))
+    await openView()
+    await openFile("a.go")
+    expect(screen.getByText(/diff refusé/)).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Touchés par cette session" })
+    )
+    await openFile("b.go")
+    expect(screen.queryByText(/diff refusé/)).toBeNull()
+  })
 })

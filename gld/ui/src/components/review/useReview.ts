@@ -16,7 +16,7 @@ export function useReview(dir: string, id: string, isOpen: boolean) {
   const [target, setTarget] = useState<ReviewTarget>({})
   const [review, setReview] = useState<Review | null>(null)
   const [error, setError] = useState("")
-  const [comments, setComments] = useState<ReviewComment[]>([])
+  const [comments, setComments] = useState<ReviewComment[] | null>(null)
   const [openPath, setOpenPath] = useState("")
   const [fileDiff, setFileDiff] = useState<ReviewFileDiff | null>(null)
 
@@ -64,6 +64,7 @@ export function useReview(dir: string, id: string, isOpen: boolean) {
   }, [dir, id, isOpen, repo, base, commit, openPath])
 
   const openFile = useCallback((path: string) => {
+    setError("")
     setFileDiff(null)
     setOpenPath(path)
   }, [])
@@ -76,30 +77,30 @@ export function useReview(dir: string, id: string, isOpen: boolean) {
     [openFile]
   )
 
-  const saveComments = useCallback(
-    (nextComments: ReviewComment[]) => {
+  // La liste entière est réécrite : jamais à partir d'une liste qui n'a pas pu être lue.
+  const changeComments = async (
+    change: (existing: ReviewComment[]) => ReviewComment[]
+  ) => {
+    try {
+      const existing = comments ?? (await api.reviewComments(dir, id)).comments
+      const nextComments = change(existing)
       setComments(nextComments)
-      api
-        .saveReviewComments(dir, id, nextComments)
-        .catch((saveError) => toast.error(errMsg(saveError)))
-    },
-    [dir, id]
-  )
+      await api.saveReviewComments(dir, id, nextComments)
+    } catch (saveError) {
+      toast.error(errMsg(saveError))
+    }
+  }
+
+  const without = (existing: ReviewComment[], comment: ReviewComment) =>
+    existing.filter(
+      (candidate) => commentKey(candidate) !== commentKey(comment)
+    )
 
   const putComment = (comment: ReviewComment) =>
-    saveComments([
-      ...comments.filter(
-        (existing) => commentKey(existing) !== commentKey(comment)
-      ),
-      comment,
-    ])
+    void changeComments((existing) => [...without(existing, comment), comment])
 
   const removeComment = (comment: ReviewComment) =>
-    saveComments(
-      comments.filter(
-        (existing) => commentKey(existing) !== commentKey(comment)
-      )
-    )
+    void changeComments((existing) => without(existing, comment))
 
   const clearComments = () =>
     api.clearReviewComments(dir, id).then(
@@ -110,7 +111,7 @@ export function useReview(dir: string, id: string, isOpen: boolean) {
   return {
     review,
     error,
-    comments,
+    comments: comments ?? [],
     openPath,
     fileDiff,
     openFile,
