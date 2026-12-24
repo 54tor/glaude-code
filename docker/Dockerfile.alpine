@@ -22,7 +22,7 @@ RUN apk add --no-cache bash ca-certificates curl git ripgrep setpriv shadow tmux
  && apk add --no-cache claude-code
 COPY --from=build /out/gld /usr/local/bin/gld
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-ENV GLD_WEB_LISTEN=0.0.0.0 DISABLE_AUTOUPDATER=1 LANG=C.UTF-8 USE_BUILTIN_RIPGREP=0
+ENV GLD_WEB_LISTEN=0.0.0.0 GLD_RUN_AS_CHILD=1 DISABLE_AUTOUPDATER=1 LANG=C.UTF-8 USE_BUILTIN_RIPGREP=0
 EXPOSE 8799
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["gld"]

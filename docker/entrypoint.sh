@@ -35,7 +35,11 @@ getent group "$gid" >/dev/null || groupadd -g "$gid" gld
 getent passwd "$uid" >/dev/null || useradd -u "$uid" -g "$gid" -d "$HOME" -M -s /bin/bash gld
 
 # Docker crée en root les parents des montages.
-mkdir -p "$HOME/.config"
-chown "$uid:$gid" "$HOME" "$HOME/.config"
+mkdir -p "$HOME/.config" "$HOME/.local/bin"
+chown "$uid:$gid" "$HOME" "$HOME/.config" "$HOME/.local" "$HOME/.local/bin"
+
+# Les hooks de session appellent gld par ce chemin ; un fichier déjà là (HOME monté) est gardé.
+hook_binary=$HOME/.local/bin/gld-web
+[ -e "$hook_binary" ] || [ -L "$hook_binary" ] || ln -s /usr/local/bin/gld "$hook_binary"
 
 exec setpriv --reuid "$uid" --regid "$gid" --init-groups "$@"

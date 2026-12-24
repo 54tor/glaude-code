@@ -85,14 +85,17 @@ docker compose --profile debian up -d --build
 docker compose --profile debian logs
 ```
 
-Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le jeton. Fixez-le avec `GLD_WEB_TOKEN`, sinon il est généré et conservé dans `~/.config/gld/web.token`. Le port n'est publié que sur la machine.
+Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le jeton. Fixez-le avec `GLD_WEB_TOKEN`, sinon il est généré et conservé dans `~/.config/gld/web.token`. Le port n'est publié que sur la machine ; si un `gld` y tourne déjà en 8799, choisissez-en un autre avec `GLD_WEB_PORT`.
 
 **Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`) ; réservez ce dossier à vous seul.
 
 Limites :
 
+- un redémarrage ou un arrêt du conteneur **coupe toutes les sessions Claude** en cours ;
+- `~/.claude.json` est monté comme fichier : dès que Claude Code sur la machine le réécrit, le conteneur garde l'ancienne version et ses écritures sont perdues. N'utilisez pas les deux en même temps, et recréez le conteneur (`up -d --force-recreate`) après un usage sur la machine ;
+- `~/.gitconfig` et `~/.ssh` ne sont pas montés : ni identité ni clé pour un commit ou un push depuis le conteneur ;
 - les sessions tmux de la machine sont invisibles depuis le conteneur, et inversement : reprendre ici une session ouverte sur la machine la lance en double ;
-- `~/.claude` est partagé : les hooks et serveurs MCP qui appellent des outils de la machine doivent les trouver dans le conteneur, et les « Hooks de suivi des sessions » activés depuis le conteneur y pointent vers son propre `gld` ;
+- `~/.claude` est partagé : les hooks et serveurs MCP qui appellent des outils de la machine doivent les trouver dans le conteneur, ;
 - les paquets sont réinstallés à chaque recréation du conteneur, avec accès au réseau.
 
 ### Depuis les sources

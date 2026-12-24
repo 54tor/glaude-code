@@ -76,6 +76,9 @@ grep -q 'Claude Code' <<<"$(docker exec "$container" claude --version)" || fail 
 docker exec -u "$uid" -e "HOME=$home" "$container" claude mcp add --scope user sonde -- true || fail "claude mcp add"
 as_root "grep -q sonde /work/home/u/.claude.json" || fail "l'écriture de .claude.json n'arrive pas sur l'hôte"
 [ "$(stat -c %u "$home/.claude.json")" = "$uid" ] || fail ".claude.json a changé de propriétaire"
+docker exec -u "$uid" "$container" test -x "$home/.local/bin/gld-web" || fail "les hooks de session n'ont pas de gld-web"
+[ "$(status -b "$work/jar" -H 'Content-Type: application/json' -d "{\"cwd\":\"$home\",\"prompt\":\"bonjour\"}" "http://$address/v1/sessions")" = 201 ] || fail "ouverture de session refusée"
+docker exec -u "$uid" "$container" tmux ls || fail "aucune session tmux"
 docker stop "$container" >/dev/null
 
 echo 'paquet-qui-nexiste-pas' >"$work/deps/packages.apt"
