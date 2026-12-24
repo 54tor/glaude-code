@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 import { ArrowRight, Check, Circle, Send } from "lucide-react"
@@ -150,6 +150,10 @@ export function QuestionCard({
   const questionIndex = Math.min(shownIndex, lastIndex)
   const question = ask.questions[questionIndex]
   const hasTabs = ask.questions.length > 1
+  const shownTab = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    shownTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+  }, [questionIndex])
   const offersSubmit = isComplete || questionIndex === lastIndex
   return (
     <form
@@ -178,6 +182,7 @@ export function QuestionCard({
                 key={`${ask.toolUseId}-${tabIndex}`}
                 type="button"
                 role="tab"
+                ref={tabIndex === questionIndex ? shownTab : undefined}
                 aria-selected={tabIndex === questionIndex}
                 data-answered={isTabAnswered}
                 onClick={() => setShownIndex(tabIndex)}
