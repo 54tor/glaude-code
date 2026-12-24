@@ -15,6 +15,7 @@ import type { PushPreferences, PushState } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Tip } from "@/components/ui/tooltip"
+import { InstallSection } from "./InstallSection"
 import {
   Dialog,
   DialogContent,
@@ -151,6 +152,7 @@ export function PushButton() {
           </DialogDescription>
         </DialogHeader>
         <PushSection />
+        <InstallSection />
       </DialogContent>
     </Dialog>
   )

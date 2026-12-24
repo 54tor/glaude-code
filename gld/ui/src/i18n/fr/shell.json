@@ -432,6 +432,11 @@
       "waiting": "Claude a terminé",
       "asking": "Claude attend votre réponse"
     },
+    "install": {
+      "title": "Installer l'application",
+      "button": "Installer",
+      "ios": "Sur iPhone ou iPad : dans Safari, touchez Partager puis « Sur l'écran d'accueil »."
+    },
     "push": {
       "title": "Notifications",
       "intro": "Recevez une notification sur cet appareil quand une session pose une question ou vous attend, même application fermée.",

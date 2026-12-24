@@ -12,6 +12,11 @@ import { NotificationHost } from "@/components/NotificationHost"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { EDGE } from "@/lib/swipe"
 import { MD } from "@/components/Sidebar"
+import {
+  isAppleTouchDevice,
+  isStandalonePwa,
+  watchInstallPrompt,
+} from "@/lib/install"
 
 const KEYBOARD_OPEN_SCREEN_RATIO = 0.6
 const TOUCH_CONTROLS_SELECTOR =
@@ -73,14 +78,12 @@ document.addEventListener(
 
 // PWA iPhone : sans entrée d'historique avant la page courante, WebKit n'a aucune page précédente à faire glisser au balayage du bord.
 // La navigation de l'application remplace donc l'entrée au lieu d'en empiler une.
-const isStandalonePwa = window.matchMedia("(display-mode: standalone)").matches
-const isAppleTouchDevice =
-  /iPhone|iPad/.test(navigator.userAgent) ||
-  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-if (isStandalonePwa && isAppleTouchDevice) {
+if (isStandalonePwa() && isAppleTouchDevice()) {
   history.pushState = (...pushStateArguments) =>
     history.replaceState(...pushStateArguments)
 }
+
+watchInstallPrompt()
 
 // Service worker : cache des ressources statiques et clic sur les notifications (contexte sécurisé : HTTPS ou localhost).
 if (import.meta.env.PROD && "serviceWorker" in navigator)

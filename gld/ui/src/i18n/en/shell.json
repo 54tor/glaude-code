@@ -432,6 +432,11 @@
       "waiting": "Claude has finished",
       "asking": "Claude needs your answer"
     },
+    "install": {
+      "title": "Install the app",
+      "button": "Install",
+      "ios": "On iPhone or iPad: in Safari, tap Share, then “Add to Home Screen”."
+    },
     "push": {
       "title": "Notifications",
       "intro": "Get a notification on this device when a session asks a question or is waiting for you, even with the app closed.",
