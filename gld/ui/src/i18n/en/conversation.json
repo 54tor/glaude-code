@@ -605,6 +605,10 @@
       "untracked_one": "{{count}} untracked",
       "untracked_other": "{{count}} untracked"
     },
+    "review": {
+      "messageTitle_one": "Review of the changes ({{count}} comment)",
+      "messageTitle_other": "Review of the changes ({{count}} comments)"
+    },
     "gitChanges": {
       "viewTitle": "View modified files",
       "files_one": "{{count}} file",

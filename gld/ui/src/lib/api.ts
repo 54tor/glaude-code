@@ -550,6 +550,41 @@ export type RemoteUnpushed = {
   total: number
   commits: UnpushedCommit[]
 }
+export type ReviewFile = {
+  path: string
+  status: string
+  from?: string
+  touched: boolean
+}
+export type ReviewBaseKind = "head" | "upstream" | "commit"
+export type ReviewTarget = {
+  repo?: string
+  base?: ReviewBaseKind
+  commit?: string
+}
+export type Review = {
+  repos: string[]
+  repo: string
+  base: ReviewBaseKind
+  commit: string
+  bases: { upstream: boolean }
+  commits: UnpushedCommit[]
+  files: ReviewFile[]
+  more: number
+}
+export type ReviewFileDiff = {
+  diff: string
+  binary: boolean
+  truncated: boolean
+}
+export type ReviewComment = {
+  repo: string
+  path: string
+  side: "old" | "new"
+  line: number
+  lineText: string
+  text: string
+}
 export type GitChange = { path: string; status: string; from?: string } // status : « XY » comme git status --short
 // Dossiers de configuration Claude (homes.go) : current "" = celui du processus principal (main).
 // main "" et mainId : mode multi-utilisateur, le principal sans droit dessus ; id : clé des droits, connue du serveur.
@@ -754,6 +789,22 @@ export const api = {
     http.get<{ items: Record<string, WarmState>; ttl: number; below: number }>(
       "/keepwarm"
     ),
+  review: (dir: string, id: string, target: ReviewTarget = {}) =>
+    http.get<Review>(`/sessions/${seg(id)}/review${qs({ dir, ...target })}`),
+  reviewDiff: (dir: string, id: string, target: ReviewTarget, path: string) =>
+    http.get<ReviewFileDiff>(
+      `/sessions/${seg(id)}/review/diff${qs({ dir, ...target, path })}`
+    ),
+  reviewComments: (dir: string, id: string) =>
+    http.get<{ comments: ReviewComment[] }>(
+      `/sessions/${seg(id)}/review/comments${qs({ dir })}`
+    ),
+  saveReviewComments: (dir: string, id: string, comments: ReviewComment[]) =>
+    http.put(`/sessions/${seg(id)}/review/comments${qs({ dir })}`, {
+      comments,
+    }),
+  clearReviewComments: (dir: string, id: string) =>
+    http.del(`/sessions/${seg(id)}/review/comments${qs({ dir })}`),
   gitChanges: (dir: string) =>
     http.get<{ files: GitChange[]; more?: number; prefix?: string }>(
       `/git/changes${qs({ dir })}`
