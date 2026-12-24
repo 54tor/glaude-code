@@ -94,8 +94,8 @@ func saveBlob(content []byte, ext, sessionID string) (string, error) {
 	if mkdirErr := rMkdirAll(cfgDir(), dir, 0o700); mkdirErr != nil {
 		return "", mkdirErr
 	}
-	if entries, listErr := readDirTrusted(dir); listErr == nil {
-		owners, _ := loadOwners()
+	owners, ownersErr := loadOwners() // index illisible : on ne sait plus quels fichiers garder, rien n'est retiré
+	if entries, listErr := readDirTrusted(dir); listErr == nil && ownersErr == nil {
 		for _, entry := range entries {
 			if fileInfo, infoErr := entry.Info(); infoErr == nil && fileInfo.Mode().IsRegular() && entry.Name() != ownersFile && owners[entry.Name()] != ownerKept && time.Since(fileInfo.ModTime()) > imgKeep {
 				rRemove(cfgDir(), filepath.Join(dir, entry.Name()))

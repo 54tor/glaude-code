@@ -194,3 +194,15 @@ func TestSweepPrunesIndexEntriesOfMissingFiles(t *testing.T) {
 		t.Fatalf("index après passe : %v", valeurObtenue)
 	}
 }
+
+func TestAgePurgeSparesEverythingWhenTheIndexIsUnreadable(t *testing.T) {
+	use(t.TempDir())
+	restaure := deposerFichier(t, nomFichier, 20*24*time.Hour)
+	put(t, ownersPath(), "{", 0)
+	if _, erreur := saveBlob([]byte("x"), ".png", ""); erreur != nil {
+		t.Fatal(erreur)
+	}
+	if !existe(restaure) {
+		t.Fatal("fichier effacé alors que l'index qui le protège est illisible")
+	}
+}
