@@ -89,7 +89,7 @@ var (
 func workDir() string {
 	workMutex.Lock()
 	defer workMutex.Unlock()
-	if workPath == "" {
+	if !isPrivateDir(workPath) { // jamais créé, purgé de /tmp par le système, ou recréé par un autre compte
 		dir, err := os.MkdirTemp("", "gld-web-")
 		if err != nil {
 			dir = cfgDir() // à défaut, le dossier de configuration de l'utilisateur (privé lui aussi)
@@ -97,6 +97,17 @@ func workDir() string {
 		workPath = dir
 	}
 	return workPath
+}
+
+func isPrivateDir(path string) bool {
+	if path != "" && path == cfgDir() {
+		return true
+	}
+	dirInfo, err := os.Lstat(path) // #nosec G703 -- chemin créé par workDir, jamais fourni par une requête
+	if err != nil || !dirInfo.IsDir() || !ownedByMe(dirInfo) {
+		return false
+	}
+	return runtime.GOOS == "windows" || dirInfo.Mode().Perm()&0o077 == 0
 }
 
 // removeWorkDir : à l'arrêt, retire le dossier de travail s'il a été créé ici.

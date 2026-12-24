@@ -228,3 +228,20 @@ func TestStartHomeProcFailsWhenContextCancelled(t *testing.T) {
 		t.Fatalf("erreur = %v", err)
 	}
 }
+
+func TestWorkDirIsRecreatedWhenItVanishedOrIsNoLongerPrivate(t *testing.T) {
+	previous := workPath
+	t.Cleanup(func() { workPath = previous })
+	t.Setenv("TMPDIR", t.TempDir())
+	workPath = filepath.Join(t.TempDir(), "gld-web-disparu")
+	if info, err := os.Stat(workDir()); err != nil || !info.IsDir() {
+		t.Fatalf("dossier de travail disparu non recréé : %v", err)
+	}
+	partage := filepath.Join(t.TempDir(), "gld-web-partage")
+	os.Mkdir(partage, 0o700)
+	os.Chmod(partage, 0o777)
+	workPath = partage
+	if workDir() == partage {
+		t.Fatal("dossier de travail ouvert à tous réutilisé")
+	}
+}
