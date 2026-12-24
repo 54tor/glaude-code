@@ -3559,7 +3559,7 @@ paths:
         required: false
         schema:
           type: string
-      x-gld-right: mem_read
+      x-gld-right: sessions_read
       responses:
         '200':
           description: OK
@@ -3609,7 +3609,7 @@ paths:
         required: false
         schema:
           type: string
-      x-gld-right: mem_read
+      x-gld-right: fs_read
       responses:
         '200':
           description: OK
