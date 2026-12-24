@@ -159,6 +159,7 @@
       "answerPlaceholder": "Ta réponse (Entrée pour envoyer, Maj+Entrée pour un saut de ligne)",
       "answerAria": "Réponse à la question du terminal",
       "validate": "Valider",
+      "structuredNext": "Suivant",
       "structuredOther": "Autre réponse à « {{question}} »",
       "structuredOtherPlaceholder": "Écris ta réponse",
       "answerMismatch": "La réponse enregistrée par Claude diffère de celle choisie. Vérifie le terminal ci-dessous.",

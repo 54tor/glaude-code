@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
-import { Check, Circle, Send } from "lucide-react"
+import { ArrowRight, Check, Circle, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -57,19 +57,14 @@ function QuestionFields({
   return (
     <fieldset className="grid min-w-0 content-start gap-1.5">
       <legend className="mb-2 flex flex-wrap items-center gap-2 font-medium">
-        {question.header && (
+        {isAlone && question.header && (
           <span className="rounded-sm bg-foreground/10 px-1.5 py-0.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
             {question.header}
           </span>
         )}
         <span>{question.question}</span>
       </legend>
-      <div
-        className={cn(
-          "grid gap-1.5",
-          isAlone && "grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]"
-        )}
-      >
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-1.5">
         {question.options.map((option, optionIndex) => (
           <label
             key={option.label}
@@ -136,10 +131,12 @@ export function QuestionCard({
 }) {
   const { t } = useTranslation()
   const [drafts, setDrafts] = useState(() => emptyDrafts(ask))
+  const [shownIndex, setShownIndex] = useState(0)
   const [draftsToolUseId, setDraftsToolUseId] = useState(ask.toolUseId)
   if (draftsToolUseId !== ask.toolUseId) {
     setDraftsToolUseId(ask.toolUseId)
     setDrafts(emptyDrafts(ask))
+    setShownIndex(0)
   }
   const setDraftAt = (questionIndex: number, draft: Draft) =>
     setDrafts((previousDrafts) =>
@@ -149,30 +146,78 @@ export function QuestionCard({
     )
   const isComplete =
     drafts.length === ask.questions.length && drafts.every(isAnswered)
+  const lastIndex = ask.questions.length - 1
+  const questionIndex = Math.min(shownIndex, lastIndex)
+  const question = ask.questions[questionIndex]
+  const hasTabs = ask.questions.length > 1
+  const offersSubmit = isComplete || questionIndex === lastIndex
   return (
     <form
       className="flex max-h-[inherit] min-h-0 flex-col"
       onSubmit={(submitEvent) => {
         submitEvent.preventDefault()
-        if (isComplete && !busy) onSubmit(drafts.map(toReply))
+        if (isComplete) {
+          if (!busy) onSubmit(drafts.map(toReply))
+          return
+        }
+        setShownIndex(Math.min(questionIndex + 1, lastIndex))
       }}
     >
-      <div className="grid min-h-0 grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-x-6 gap-y-5 overflow-y-auto overscroll-contain px-3 py-3">
-        {ask.questions.map((question, questionIndex) => (
-          <QuestionFields
-            key={`${ask.toolUseId}-${questionIndex}`}
-            question={question}
-            groupName={`${ask.toolUseId}-${questionIndex}`}
-            isAlone={ask.questions.length === 1}
-            draft={drafts[questionIndex] ?? { selected: [], other: "" }}
-            onChange={(draft) => setDraftAt(questionIndex, draft)}
-          />
-        ))}
+      {hasTabs && (
+        <div
+          role="tablist"
+          aria-label={t("conversation.composer.tabsAria")}
+          className="flex gap-1 overflow-x-auto border-b border-warning/30 px-3 pt-2"
+        >
+          {ask.questions.map((tabQuestion, tabIndex) => {
+            const isTabAnswered = isAnswered(
+              drafts[tabIndex] ?? { selected: [], other: "" }
+            )
+            return (
+              <button
+                key={`${ask.toolUseId}-${tabIndex}`}
+                type="button"
+                role="tab"
+                aria-selected={tabIndex === questionIndex}
+                data-answered={isTabAnswered}
+                onClick={() => setShownIndex(tabIndex)}
+                className="-mb-px flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 border-transparent px-3 py-1.5 text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
+              >
+                {isTabAnswered ? (
+                  <Check
+                    className="size-3.5 text-success"
+                    strokeWidth={3}
+                    aria-hidden
+                  />
+                ) : (
+                  <Circle className="size-3 opacity-50" aria-hidden />
+                )}
+                {tabQuestion.header || tabIndex + 1}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-3 py-3">
+        <QuestionFields
+          key={`${ask.toolUseId}-${questionIndex}`}
+          question={question}
+          groupName={`${ask.toolUseId}-${questionIndex}`}
+          isAlone={!hasTabs}
+          draft={drafts[questionIndex] ?? { selected: [], other: "" }}
+          onChange={(draft) => setDraftAt(questionIndex, draft)}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-warning/30 px-3 py-2">
-        <Button type="submit" size="sm" disabled={!isComplete || busy}>
-          <Send /> {t("conversation.composer.validate")}
-        </Button>
+        {offersSubmit ? (
+          <Button type="submit" size="sm" disabled={!isComplete || busy}>
+            <Send /> {t("conversation.composer.validate")}
+          </Button>
+        ) : (
+          <Button type="submit" size="sm">
+            {t("conversation.composer.structuredNext")} <ArrowRight />
+          </Button>
+        )}
         {children}
       </div>
     </form>

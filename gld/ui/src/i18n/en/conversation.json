@@ -159,6 +159,7 @@
       "answerPlaceholder": "Your answer (Enter to send, Shift+Enter for a new line)",
       "answerAria": "Answer to the terminal question",
       "validate": "Confirm",
+      "structuredNext": "Next",
       "structuredOther": "Other answer to “{{question}}”",
       "structuredOtherPlaceholder": "Type your answer",
       "answerMismatch": "The answer Claude recorded differs from the one chosen. Check the terminal below.",
