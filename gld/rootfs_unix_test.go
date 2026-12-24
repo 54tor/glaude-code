@@ -150,3 +150,17 @@ func TestUploadImageNeBloquePasSurUnFIFO(t *testing.T) {
 		t.Fatal("uploadImage bloquée sur un FIFO")
 	}
 }
+
+func TestCitationsIgnoreASymlinkedProjectsFolderUnderRunAs(t *testing.T) {
+	cfg, dossierHorsConfiance := t.TempDir(), t.TempDir()
+	use(cfg)
+	if err := os.Symlink(dossierHorsConfiance, root); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(dossierHorsConfiance, "-p", id1+".jsonl"), `{"m":"@/x/`+imgPrefix+`/secret.png"}`+"\n", old)
+	runAsAcct = &runAsAccount{}
+	t.Cleanup(func() { runAsAcct = nil })
+	if valeurObtenue := attachmentCitations(); len(valeurObtenue) != 0 {
+		t.Fatalf("valeurObtenue=%v, valeurAttendue=aucune citation lue hors du dossier de confiance", valeurObtenue)
+	}
+}
