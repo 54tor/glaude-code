@@ -9,7 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ### Modifié
 - Dépendances de l’interface : dompurify 3.5.2.
-- Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel).
+- Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
 - Dossier neuf : la question de confiance de Claude Code 2.1.357 (« Trust this folder? ») reçoit de nouveau la réponse donnée dans l’interface.
