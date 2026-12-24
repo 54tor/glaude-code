@@ -37,20 +37,16 @@ func onlyToolResults(content json.RawMessage) bool {
 	return true
 }
 
-// rewind coupe le transcript après la ligne qui commence à l'octet offset et renvoie le nombre de messages retirés.
-// La suite du même message de Claude (une réponse s'écrit sur plusieurs lignes) et les résultats d'outils qui suivent
-// restent : un appel d'outil sans résultat ferait refuser la reprise. Les titres posés plus loin sont gardés.
-func rewind(path string, offset int64) (int, error) {
-	transcriptContent, err := readTrusted(path)
-	if err != nil {
-		return 0, err
-	}
+// conversationCutEnd : où s'arrête ce qui est gardé quand on coupe après le message qui commence à l'octet offset. La
+// suite du même message de Claude (une réponse s'écrit sur plusieurs lignes) et les résultats d'outils qui suivent
+// restent : un appel d'outil sans résultat ferait refuser la reprise.
+func conversationCutEnd(transcriptContent []byte, offset int64) (end int, err error) {
 	lineStart := int(offset)
 	isOutOfRange := offset < 0 || offset >= int64(len(transcriptContent))
 	if isOutOfRange || (lineStart > 0 && transcriptContent[lineStart-1] != '\n') {
 		return 0, terr("srv.http_util.requeteInvalide")
 	}
-	end := lineEnd(transcriptContent, lineStart)
+	end = lineEnd(transcriptContent, lineStart)
 	var first rewindLine
 	if json.Unmarshal(transcriptContent[lineStart:end], &first) != nil || (first.Type != "user" && first.Type != "assistant") {
 		return 0, terr("srv.http_util.requeteInvalide")
@@ -65,6 +61,20 @@ func rewind(path string, offset int64) (int, error) {
 			break
 		}
 		end = lineStop
+	}
+	return end, nil
+}
+
+// rewind coupe le transcript après la ligne qui commence à l'octet offset et renvoie le nombre de messages retirés.
+// Les titres posés plus loin sont gardés.
+func rewind(path string, offset int64) (int, error) {
+	transcriptContent, err := readTrusted(path)
+	if err != nil {
+		return 0, err
+	}
+	end, err := conversationCutEnd(transcriptContent, offset)
+	if err != nil {
+		return 0, err
 	}
 	kept := bytes.Clone(transcriptContent[:end])
 	if len(kept) > 0 && kept[len(kept)-1] != '\n' {
