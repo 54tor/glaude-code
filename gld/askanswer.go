@@ -26,7 +26,9 @@ var (
 	askKeyInterval = 120 * time.Millisecond
 	askResultWait  = 5 * time.Second
 	askGuardWait   = 1500 * time.Millisecond
-	askSendLocks   sync.Map
+	askSendsMu     sync.Mutex
+	// askSendsInFlight : les sessions dont une réponse est en cours d'envoi ; l'entrée disparaît à la fin de l'envoi.
+	askSendsInFlight = map[string]bool{}
 )
 
 type askOutcome struct {
@@ -323,14 +325,28 @@ func askOutcomeOf(questions []askQuestion, replies []askReply, answers map[strin
 	return outcome
 }
 
+func beginAskSend(sessionID string) bool {
+	askSendsMu.Lock()
+	defer askSendsMu.Unlock()
+	if askSendsInFlight[sessionID] {
+		return false
+	}
+	askSendsInFlight[sessionID] = true
+	return true
+}
+
+func endAskSend(sessionID string) {
+	askSendsMu.Lock()
+	defer askSendsMu.Unlock()
+	delete(askSendsInFlight, sessionID)
+}
+
 // answerQuestion : statusCode vaut 0 quand la suite a été jouée ; sinon le statut HTTP du refus.
 func answerQuestion(sessionID, toolUseID string, replies []askReply) (outcome askOutcome, statusCode int, err error) {
-	lockValue, _ := askSendLocks.LoadOrStore(sessionID, &sync.Mutex{})
-	sessionLock := lockValue.(*sync.Mutex)
-	if !sessionLock.TryLock() {
+	if !beginAskSend(sessionID) {
 		return outcome, http.StatusConflict, terr("srv.askanswer.envoiEnCours")
 	}
-	defer sessionLock.Unlock()
+	defer endAskSend(sessionID)
 	question := currentQuestion(sessionID)
 	if question == nil || question.ToolUseID != toolUseID {
 		return outcome, http.StatusConflict, terr("srv.askanswer.aucuneQuestion")

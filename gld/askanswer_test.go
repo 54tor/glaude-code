@@ -469,3 +469,14 @@ func TestScreenShowsQuestionRequiresAskHeaderAndFullLabels(t *testing.T) {
 		t.Error("libellé replié sur deux lignes non reconnu")
 	}
 }
+
+func TestAnswersKeepNoLockOnceTheSendIsOver(t *testing.T) {
+	harness := newAskHarness(t, "single.jsonl")
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[1]}]}`, 201)
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_autre","answers":[{"selected":[1]}]}`, 409)
+	askSendsMu.Lock()
+	defer askSendsMu.Unlock()
+	if len(askSendsInFlight) != 0 {
+		t.Fatalf("verrous gardés après la fin des envois : %v", askSendsInFlight)
+	}
+}
