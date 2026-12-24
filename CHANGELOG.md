@@ -15,6 +15,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
+- Session ouverte : une touche, un message et la réponse à une question envoyés en même temps à la même session ne se mélangent plus dans le terminal ; chacun attend la fin du précédent.
 - Vue invité : la conversation reste collée à la fin quand la barre d’état change de hauteur.
 - Dossier neuf : la question de confiance de Claude Code 2.1.357 (« Trust this folder? ») reçoit de nouveau la réponse donnée dans l’interface.
 - Conversation : après « Aller à la fin », la vue suit de nouveau les nouveaux messages et le bouton disparaît.
