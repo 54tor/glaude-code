@@ -76,28 +76,28 @@ Au démarrage du serveur, elle télécharge la dernière release dans `~/.local/
 
 ### Docker
 
-`compose.yaml` construit gld depuis les sources, avec Claude Code et tmux, sur Debian (profil `debian`) ou Alpine (profil `alpine`). `~/.claude.json` doit déjà exister (Claude Code lancé au moins une fois), et `~/.config/gld` aussi.
+`compose.yaml` construit gld depuis les sources, avec Claude Code et tmux, sur Debian (profil `debian`) ou Alpine (profil `alpine`). Claude Code doit avoir été lancé au moins une fois sur la machine.
 
 ```sh
-mkdir -p ~/.config/gld
-export GLD_PROJECTS="$HOME/projets"
 docker compose --profile debian up -d --build
 docker compose --profile debian logs
 ```
 
 Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le jeton. Fixez-le avec `GLD_WEB_TOKEN`, sinon il est généré et conservé dans `~/.config/gld/web.token`. Le port n'est publié que sur la machine ; si un `gld` y tourne déjà en 8799, choisissez-en un autre avec `GLD_WEB_PORT`.
 
+> **Tout votre dossier personnel est monté** : Claude dans le conteneur lit et écrit vos fichiers, clés SSH comprises. Les projets rangés ailleurs sont à ajouter dans `volumes`.
+
 gld et Claude tournent sous le propriétaire de `~/.claude`.
 
 **Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`) ; réservez ce dossier à vous seul.
 
+> **Attention :** si ce dépôt est dans votre dossier personnel, Claude dans le conteneur peut écrire dans `docker/deps/`, et donc faire exécuter ce qu'il veut en root au démarrage suivant. Relisez ces fichiers avant de redémarrer.
+
 Limites :
 
 - un redémarrage ou un arrêt du conteneur **coupe toutes les sessions Claude** en cours ;
-- `~/.claude.json` est monté comme fichier : dès que Claude Code sur la machine le réécrit, le conteneur garde l'ancienne version et ses écritures sont perdues. N'utilisez pas les deux en même temps, et recréez le conteneur (`up -d --force-recreate`) après un usage sur la machine ;
-- `~/.gitconfig` et `~/.ssh` ne sont pas montés : ni identité ni clé pour un commit ou un push depuis le conteneur ;
 - les sessions tmux de la machine sont invisibles depuis le conteneur, et inversement : reprendre ici une session ouverte sur la machine la lance en double ;
-- `~/.claude` est partagé : les hooks et serveurs MCP qui appellent des outils de la machine doivent les trouver dans le conteneur, ;
+- `~/.claude` est partagé : les hooks et serveurs MCP qui appellent des outils de la machine doivent les trouver dans le conteneur ;
 - les paquets sont réinstallés à chaque recréation du conteneur, avec accès au réseau.
 
 ### Depuis les sources

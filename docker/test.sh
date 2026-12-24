@@ -32,8 +32,7 @@ fail() {
 
 run_args=(
 	-e "HOME=$home" -e "GLD_WEB_TOKEN=$token"
-	-v "$home/.claude:$home/.claude" -v "$home/.claude.json:$home/.claude.json"
-	-v "$home/.config/gld:$home/.config/gld" -v "$work/deps:/deps:ro"
+	-v "$home:$home" -v "$work/deps:/deps:ro"
 )
 
 docker build -f "$dockerfile" -t "$image" .
@@ -76,6 +75,8 @@ grep -q 'Claude Code' <<<"$(docker exec "$container" claude --version)" || fail 
 docker exec -u "$uid" -e "HOME=$home" "$container" claude mcp add --scope user sonde -- true || fail "claude mcp add"
 as_root "grep -q sonde /work/home/u/.claude.json" || fail "l'écriture de .claude.json n'arrive pas sur l'hôte"
 [ "$(stat -c %u "$home/.claude.json")" = "$uid" ] || fail ".claude.json a changé de propriétaire"
+as_root "echo '{\"depuisHote\":1}' >/work/home/u/.claude.json.neuf && chown $uid:$uid /work/home/u/.claude.json.neuf && mv /work/home/u/.claude.json.neuf /work/home/u/.claude.json"
+docker exec "$container" grep -q depuisHote "$home/.claude.json" || fail ".claude.json remplacé sur l'hôte invisible dans le conteneur"
 docker exec -u "$uid" "$container" test -x "$home/.local/bin/gld-web" || fail "les hooks de session n'ont pas de gld-web"
 [ "$(status -b "$work/jar" -H 'Content-Type: application/json' -d "{\"cwd\":\"$home\",\"prompt\":\"bonjour\"}" "http://$address/v1/sessions")" = 201 ] || fail "ouverture de session refusée"
 docker exec -u "$uid" "$container" tmux ls || fail "aucune session tmux"

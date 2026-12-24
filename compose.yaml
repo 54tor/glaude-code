@@ -5,21 +5,13 @@ x-gld: &gld
   environment:
     HOME: ${HOME}
     GLD_WEB_TOKEN: ${GLD_WEB_TOKEN:-}
-  # Mêmes chemins que sur l'hôte : les sessions sont indexées par dossier de travail.
+  # Tout le HOME, au même chemin : les sessions sont indexées par dossier de travail, et Claude Code remplace
+  # ~/.claude.json à chaque écriture (un montage du seul fichier se désynchroniserait).
   volumes:
     - type: bind
-      source: ${HOME}/.claude
-      target: ${HOME}/.claude
-      bind: { create_host_path: false }
-    - type: bind
-      source: ${HOME}/.claude.json
-      target: ${HOME}/.claude.json
-      bind: { create_host_path: false }
-    - type: bind
-      source: ${HOME}/.config/gld
-      target: ${HOME}/.config/gld
-      bind: { create_host_path: false }
-    - ${GLD_PROJECTS:?dossier des projets à monter}:${GLD_PROJECTS}
+      source: ${HOME}
+      target: ${HOME}
+      bind: { propagation: rslave }
     - ./docker/deps:/deps:ro
 
 services:

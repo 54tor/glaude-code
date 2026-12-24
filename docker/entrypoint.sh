@@ -35,10 +35,6 @@ install_packages
 getent group "$gid" >/dev/null || groupadd -g "$gid" gld
 getent passwd "$uid" >/dev/null || useradd -u "$uid" -g "$gid" -d "$HOME" -M -s /bin/bash gld
 
-# Docker crée en root les parents des montages. -h : ne jamais suivre un lien posé par l'utilisateur.
-mkdir -p "$HOME/.config"
-chown -h "$uid:$gid" "$HOME" "$HOME/.config"
-
 # Les hooks de session appellent gld par ce chemin ; créé sous l'UID cible, un fichier déjà là est gardé.
 # shellcheck disable=SC2016 # $HOME est développé par le shell cible
 setpriv --reuid "$uid" --regid "$gid" --init-groups sh -c '
