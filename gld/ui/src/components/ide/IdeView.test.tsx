@@ -1001,7 +1001,7 @@ describe("IdeView : onglets restaurés au rechargement", () => {
     render(<IdeView dir="/p" />)
     await waitFor(() => expect(tabs()).toHaveLength(30))
     expect(file).toHaveBeenCalledTimes(30)
-    expect(stored().paths).toEqual(many.slice(0, 30))
+    await waitFor(() => expect(stored().paths).toEqual(many.slice(0, 30)))
   })
 
   it("ouvrir et fermer mettent à jour la liste ; le contenu, même non enregistré, n'est jamais mémorisé", async () => {
