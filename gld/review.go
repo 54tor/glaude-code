@@ -42,15 +42,78 @@ type ReviewBase struct {
 	Commit string
 }
 
-// reviewGitHardening : un dépôt de session ne nous appartient pas forcément ; ses commandes de configuration (surveillance
-// de fichiers, pilotes de diff, conversions de texte) ne doivent pas s'exécuter pendant une simple lecture.
+// Un dépôt de session ne nous appartient pas forcément : aucune commande de sa configuration (surveillance de fichiers,
+// pilotes de diff, conversions de texte, filtres, vérification de signature) ni aucun transport ne doit s'exécuter pendant
+// une simple lecture.
 var (
-	reviewGitHardening  = []string{"--no-optional-locks", "-c", "core.fsmonitor=false"}
-	reviewDiffHardening = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv"}
+	reviewGitHardening  = []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"}
+	reviewDiffHardening = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty"}
+	reviewGitEnv        = []string{"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0"}
+	reviewFilterKeyRe   = regexp.MustCompile(`^filter\.(.+)\.(clean|smudge|process|required)$`)
 )
 
+// reviewGitRun : une commande git de lecture sur un dépôt de session, sortie coupée à reviewDiffBytesMax octets (un fichier
+// non suivi peut peser des gigaoctets).
+func reviewGitRun(repo string, hardening []string, args ...string) (output string, isCapped bool, exitCode int, err error) {
+	commandContext, cancel := context.WithTimeout(context.Background(), cmdTimeout)
+	defer cancel()
+	gitArgs := slices.Concat([]string{"-C", repo}, reviewGitHardening, hardening, args)
+	cmd := exec.CommandContext(commandContext, "git", gitArgs...) // #nosec G204 G702 -- exécutable fixe, arguments en tableau, sans shell
+	cmd.Env = append(environNoAuth(), reviewGitEnv...)
+	applyRunAs(cmd)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return "", false, 0, err
+	}
+	if err := cmd.Start(); err != nil {
+		return "", false, 0, err
+	}
+	content, _ := io.ReadAll(io.LimitReader(stdout, reviewDiffBytesMax+1))
+	if isCapped = len(content) > reviewDiffBytesMax; isCapped {
+		content = content[:reviewDiffBytesMax]
+		cancel()
+	}
+	waitErr := cmd.Wait()
+	var exitErr *exec.ExitError
+	if errors.As(waitErr, &exitErr) {
+		exitCode = exitErr.ExitCode()
+	}
+	if isCapped {
+		waitErr = nil
+	}
+	return strings.TrimRight(string(content), "\n"), isCapped, exitCode, waitErr
+}
+
 func reviewGit(repo string, args ...string) (string, error) {
-	return gitOut1(repo, append(slices.Clone(reviewGitHardening), args...)...)
+	output, _, _, err := reviewGitRun(repo, nil, args...)
+	return output, err
+}
+
+// reviewFilterOverrides : de quoi rendre inertes les filtres déclarés par le dépôt (git les lance pour comparer un fichier
+// modifié à sa version enregistrée).
+func reviewFilterOverrides(repo string) []string {
+	configKeys, _ := reviewGit(repo, "config", "--name-only", "--get-regexp", `^filter\..*\.(clean|smudge|process|required)$`)
+	var overrides []string
+	seenFilters := map[string]bool{}
+	for _, configKey := range strings.Split(configKeys, "\n") {
+		match := reviewFilterKeyRe.FindStringSubmatch(configKey)
+		if match == nil || seenFilters[match[1]] {
+			continue
+		}
+		seenFilters[match[1]] = true
+		filterKey := "filter." + match[1]
+		overrides = append(overrides, "-c", filterKey+".clean=", "-c", filterKey+".smudge=", "-c", filterKey+".process=", "-c", filterKey+".required=false")
+	}
+	return overrides
+}
+
+// reviewDiff : `git diff` durci. Le code de sortie 1 (« il y a des différences ») n'est pas une erreur.
+func reviewDiff(repo string, args ...string) (output string, isCapped bool, err error) {
+	output, isCapped, exitCode, err := reviewGitRun(repo, reviewFilterOverrides(repo), append(slices.Clone(reviewDiffHardening), args...)...)
+	if exitCode == 1 {
+		err = nil
+	}
+	return output, isCapped, err
 }
 
 // reviewCommits : les derniers commits de la branche, parmi lesquels on choisit une base.
@@ -112,7 +175,7 @@ func reviewFiles(repo string, base ReviewBase) (files []ReviewFile, more int, er
 	if err != nil {
 		return nil, 0, err
 	}
-	changedOutput, err := reviewGit(repo, append(slices.Clone(reviewDiffHardening), "--name-status", "-z", "-M", "--relative", ref, "--")...)
+	changedOutput, _, err := reviewDiff(repo, "--name-status", "-z", "-M", "--relative", ref, "--")
 	if err != nil {
 		return nil, 0, err
 	}
@@ -136,35 +199,6 @@ type ReviewDiff struct {
 	Truncated bool   `json:"truncated"`
 }
 
-// gitOutCapped : la sortie d'une commande git, coupée à limit octets (un fichier non suivi peut peser des gigaoctets).
-// Le code de sortie 1 de `git diff` (« il y a des différences ») n'est pas une erreur.
-func gitOutCapped(dir string, limit int64, args ...string) (output string, isCapped bool, err error) {
-	commandContext, cancel := context.WithTimeout(context.Background(), cmdTimeout)
-	defer cancel()
-	cmd := exec.CommandContext(commandContext, "git", append([]string{"-C", dir}, args...)...) // #nosec G204 G702 -- exécutable fixe, arguments en tableau, sans shell
-	cmd.Env = environNoAuth()
-	applyRunAs(cmd)
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return "", false, err
-	}
-	if err := cmd.Start(); err != nil {
-		return "", false, err
-	}
-	content, _ := io.ReadAll(io.LimitReader(stdout, limit+1))
-	if isCapped = int64(len(content)) > limit; isCapped {
-		content = content[:limit]
-		cancel()
-	}
-	waitErr := cmd.Wait()
-	var exitErr *exec.ExitError
-	hasDifferences := errors.As(waitErr, &exitErr) && exitErr.ExitCode() == 1
-	if waitErr != nil && !isCapped && !hasDifferences {
-		return "", false, waitErr
-	}
-	return strings.TrimRight(string(content), "\n"), isCapped, nil
-}
-
 // reviewFileDiff : le diff unifié d'un fichier de la liste. Un chemin qui n'en fait pas partie n'atteint jamais git.
 func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, error) {
 	files, _, err := reviewFiles(repo, base)
@@ -176,15 +210,15 @@ func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, erro
 		return ReviewDiff{}, terr("srv.http_util.requeteInvalide")
 	}
 	file := files[fileIndex]
-	diffArgs := append(slices.Concat(reviewGitHardening, reviewDiffHardening), "--no-index", "--", "/dev/null", file.Path)
+	diffArgs := []string{"--no-index", "--", "/dev/null", file.Path}
 	if file.Status != reviewUntracked {
 		ref, _ := reviewRef(repo, base)
-		diffArgs = append(slices.Concat(reviewGitHardening, reviewDiffHardening), "-M", "--relative", ref, "--", file.Path)
+		diffArgs = []string{"-M", "--relative", ref, "--", file.Path}
 		if file.From != "" {
 			diffArgs = append(diffArgs, file.From)
 		}
 	}
-	diffOutput, isCapped, err := gitOutCapped(repo, reviewDiffBytesMax, diffArgs...)
+	diffOutput, isCapped, err := reviewDiff(repo, diffArgs...)
 	if err != nil {
 		return ReviewDiff{}, err
 	}

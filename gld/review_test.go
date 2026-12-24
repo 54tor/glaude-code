@@ -217,10 +217,28 @@ func TestReviewNeverRunsCommandsFromTheRepositoryConfig(t *testing.T) {
 	git(t, repo, "config", "core.fsmonitor", hook)
 	git(t, repo, "config", "diff.piege.textconv", hook)
 	git(t, repo, "config", "diff.external", hook)
-	writeReviewFile(t, repo, ".gitattributes", "*.txt diff=piege\n")
+	git(t, repo, "config", "filter.piege.clean", hook)
+	git(t, repo, "config", "filter.piege.process", hook)
+	git(t, repo, "config", "filter.piege.required", "true")
+	git(t, repo, "config", "log.showSignature", "true")
+	git(t, repo, "config", "gpg.program", hook)
+	signedCommit := "tree " + git(t, repo, "rev-parse", "HEAD^{tree}") + "\nparent " + git(t, repo, "rev-parse", "HEAD") +
+		"\nauthor t <t@t> 1700000000 +0000\ncommitter t <t@t> 1700000000 +0000\n" +
+		"gpgsig -----BEGIN PGP SIGNATURE-----\n \n abc\n -----END PGP SIGNATURE-----\n\nsigne\n"
+	hashObject := exec.Command("git", "-C", repo, "hash-object", "-t", "commit", "-w", "--stdin")
+	hashObject.Stdin = strings.NewReader(signedCommit)
+	signedHash, err := hashObject.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	git(t, repo, "update-ref", "HEAD", strings.TrimSpace(string(signedHash)))
+	writeReviewFile(t, repo, ".gitattributes", "*.txt diff=piege filter=piege\n")
 	writeReviewFile(t, repo, "garde.txt", "un\nDEUX\ntrois\n")
 	writeReviewFile(t, repo, "neuf.txt", "neuf\n")
 
+	if commits := reviewCommits(repo); len(commits) != 2 {
+		t.Fatalf("commits proposés : %+v", commits)
+	}
 	if _, _, err := reviewFiles(repo, ReviewBase{Kind: "head"}); err != nil {
 		t.Fatal(err)
 	}
