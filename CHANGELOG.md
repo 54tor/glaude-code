@@ -5,6 +5,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Ajouté
+- Question de Claude (AskUserQuestion) : la carte affiche toutes les questions d'un coup, telles que Claude Code les transmet à gld, et envoie toutes les réponses à la validation au lieu de piloter le dialogue touche par touche. Après l'envoi, gld compare la réponse enregistrée par Claude à celle choisie et signale tout écart. Avant chaque touche, gld vérifie que le dialogue affiché dans le terminal est bien cette question ; sinon l'envoi s'arrête.
+- Réglages > Claude : les « Hooks de suivi des sessions » (ancien nom : hooks de suivi des sous-agents) posent aussi `PreToolUse` et `PostToolUse`, limités à `AskUserQuestion`. Le texte des questions et des réponses est écrit dans `gld-web-events.jsonl`. Sans ces hooks (interrupteur coupé, session ouverte avant leur installation, question d'un sous-agent), l'ancienne carte lue à l'écran reste utilisée.
+- API : `GET /v1/sessions/{id}/question` et `POST /v1/sessions/{id}/answers` (droit `exec`, fermées aux invités).
 - Debian 13 : paquet `gld-wrapper` joint à la release, qui télécharge `gld` et le met à jour au démarrage.
 
 ### Modifié

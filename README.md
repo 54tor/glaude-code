@@ -115,6 +115,10 @@ bouton **Envoyer à la session** écrit directement dedans, et vous voyez en dir
 
 > Chaque message envoyé ainsi recharge tout le contexte : comptez environ 1 à 2 $ par message sur une session froide.
 
+Quand Claude pose une question à choix, la page affiche toutes ses questions dans une carte : cochez, écrivez une autre
+réponse si besoin, puis **Valider** envoie tout d'un coup et gld vérifie la réponse que Claude a enregistrée. Cette carte
+s'appuie sur les hooks de suivi (Réglages > Claude) ; sans eux, la carte reprend le dialogue du terminal option par option.
+
 Un message part tout de suite, même pendant que Claude travaille. Le menu du bouton d'envoi propose **Envoyer en
 interrompant** (la réponse en cours s'arrête) et la case **Attendre le repos**, mémorisée par session, qui n'envoie
 qu'au moment où Claude attend. Une question en attente met toujours le message en file. Le bouton **Arrière-plan**
