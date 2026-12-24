@@ -21,6 +21,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
+- Sécurité : lister les commits non poussés ne lance plus le programme de signature (`gpg.program`) désigné par la configuration du dépôt.
 - Pièces jointes : un fichier envoyé à une session est gardé tant que la session existe, corbeille comprise, au lieu d'être effacé après 14 jours.
 - Poussée git : deux demandes envoyées au même instant pour un dépôt n'en lancent plus qu'une ; l'autre reçoit « Une poussée de ce dépôt est déjà en cours ».
 - Hooks de suivi des sessions : un `settings.json` qui est un lien symbolique (dépôt de dotfiles) n'est plus remplacé par un fichier ordinaire ; gld n'y pose pas ses hooks et le signale.

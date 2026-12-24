@@ -90,10 +90,11 @@ func gitStreamTo(dir string, output io.Writer, args ...string) error {
 	return cmd.Run()
 }
 
+// gitOut1 : log.showSignature est coupé, sinon `git log` lancerait le gpg.program que le dépôt désigne.
 func gitOut1(dir string, args ...string) (string, error) {
 	commandContext, cancel := context.WithTimeout(context.Background(), cmdTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(commandContext, "git", append([]string{"-C", dir}, args...)...) // #nosec G702 -- exécutable fixe, arguments en tableau, sans shell
+	cmd := exec.CommandContext(commandContext, "git", append([]string{"-c", "log.showSignature=false", "-C", dir}, args...)...) // #nosec G702 -- exécutable fixe, arguments en tableau, sans shell
 	cmd.WaitDelay = time.Second
 	cmd.Env = environNoAuth()
 	applyRunAs(cmd)
