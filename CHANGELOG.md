@@ -19,6 +19,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
+- Sécurité : « Maintenir au chaud », le rapport d'un push en échec et l'envoi d'un message ne peuvent plus répondre à un dialogue ouvert dans le terminal. Leur touche Entrée pouvait accepter une demande d'autorisation à votre place ; l'envoi est maintenant refusé, et le rapport de push attend dans la file de messages.
+- Configuration › Exporter : « Dossiers temporaires orphelins » ne compte plus et n'efface plus ceux des sessions d'un autre dossier Claude (compte pro, perso…) ni ceux des sessions en corbeille.
+- `projects/` remplacé par un lien symbolique : les pièces jointes, collages et instantanés de shell encore cités par une conversation ne sont plus pris pour des restes.
+- Pièces jointes : quand l'index `owners.json` est illisible, la purge des 14 jours ne retire plus rien, au lieu d'effacer aussi les fichiers restaurés à la main.
+- gld ouvert depuis plus de dix jours : titres automatiques, relevé d'usage et état MCP fonctionnent encore après le nettoyage de `/tmp` par le système.
+- Sécurité, image Docker Debian : la construction échoue si le fichier de clé du dépôt de Claude Code contient une autre clé que celle attendue.
 - Session ouverte : une touche, un message et la réponse à une question envoyés en même temps à la même session ne se mélangent plus dans le terminal ; chacun attend la fin du précédent.
 - Vue invité : la conversation reste collée à la fin quand la barre d’état change de hauteur.
 - Dossier neuf : la question de confiance de Claude Code 2.1.357 (« Trust this folder? ») reçoit de nouveau la réponse donnée dans l’interface.
