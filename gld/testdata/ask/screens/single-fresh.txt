@@ -1,0 +1,10 @@
+● Un message de Claude plus haut.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Fruits ✔   Couleur   Submit
+  Quelle couleur ?
+  ❯ 1. Rouge
+       Couleur chaude et vive.
+    2. Vert
+       Couleur fraîche et naturelle.
+    3. Type something else
+  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel

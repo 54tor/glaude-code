@@ -18,33 +18,93 @@ const (
 	askIdleScreen       = "● Vert.\n" + askRuleLine + "\n❯ \n" + askRuleLine + "\n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
 )
 
-// askTabScreen : l'écran du dialogue tel que la CLI le dessine (testdata/ask/README.md), sur l'onglet tabIndex ; l'indice
-// len(questions) désigne l'onglet final de validation.
-func askTabScreen(questions []askQuestion, tabIndex int) string {
+// askSimulatedDialog : ce que la CLI affiche après une suite de touches, d'après les écrans relevés dans
+// testdata/ask/screens (curseur, cases cochées, texte collé, passage à l'onglet suivant).
+type askSimulatedDialog struct {
+	tabIndex  int
+	cursorRow int
+	checked   map[int]bool
+	typedText string
+}
+
+func (dialog *askSimulatedDialog) openTab(tabIndex int) {
+	*dialog = askSimulatedDialog{tabIndex: tabIndex, checked: map[int]bool{}}
+}
+
+func (dialog *askSimulatedDialog) receive(questions []askQuestion, step answerStep) {
+	if dialog.tabIndex >= len(questions) {
+		return
+	}
+	question := questions[dialog.tabIndex]
+	freeRow := len(question.Options)
+	lastRow := freeRow
+	if question.MultiSelect {
+		lastRow = freeRow + 1
+	}
+	digit, digitErr := strconv.Atoi(step.Key)
+	switch {
+	case step.Text != "" && dialog.cursorRow == freeRow:
+		dialog.typedText = step.Text
+		dialog.checked[freeRow] = question.MultiSelect
+	case digitErr == nil && question.MultiSelect:
+		dialog.checked[digit-1] = !dialog.checked[digit-1]
+	case digitErr == nil:
+		dialog.openTab(dialog.tabIndex + 1)
+	case step.Key == "Down":
+		dialog.cursorRow = min(dialog.cursorRow+1, lastRow)
+	case step.Key == "Enter" && dialog.cursorRow == lastRow && (question.MultiSelect || dialog.typedText != ""):
+		dialog.openTab(dialog.tabIndex + 1)
+	}
+}
+
+func askCursorMark(hasCursor bool) string {
+	if hasCursor {
+		return "❯ "
+	}
+	return "  "
+}
+
+func (dialog askSimulatedDialog) screen(questions []askQuestion) string {
 	var screen strings.Builder
 	screen.WriteString("● Un message de Claude plus haut.\n" + askRuleLine + "\n  Ask")
 	for _, question := range questions {
 		screen.WriteString("  " + question.Header)
 	}
 	screen.WriteString("  Submit\n")
-	if tabIndex >= len(questions) {
+	if dialog.tabIndex >= len(questions) {
 		screen.WriteString("  ❯ 1. Submit answers\n    2. Cancel\n  ↑/↓ to navigate · enter to select · esc to cancel\n")
 		return screen.String()
 	}
-	question := questions[tabIndex]
+	question := questions[dialog.tabIndex]
+	box := func(rowIndex int) string {
+		if !question.MultiSelect {
+			return ""
+		}
+		if dialog.checked[rowIndex] {
+			return "[✔] "
+		}
+		return "[ ] "
+	}
 	screen.WriteString("  " + question.Question + "\n")
 	for optionIndex, option := range question.Options {
-		cursor, box := "  ", ""
-		if optionIndex == 0 {
-			cursor = "❯ "
-		}
-		if question.MultiSelect {
-			box = "[ ] "
-		}
-		screen.WriteString("  " + cursor + strconv.Itoa(optionIndex+1) + ". " + box + option.Label + "\n       " + option.Description + "\n")
+		screen.WriteString("  " + askCursorMark(dialog.cursorRow == optionIndex) + strconv.Itoa(optionIndex+1) + ". " + box(optionIndex) + option.Label + "\n       " + option.Description + "\n")
 	}
-	screen.WriteString("    " + strconv.Itoa(len(question.Options)+1) + ". Type something else\n  ↑/↓ to navigate · enter to select · esc to cancel\n")
+	freeRow := len(question.Options)
+	freeText := askFreeLabel
+	if dialog.typedText != "" {
+		freeText = dialog.typedText
+	}
+	screen.WriteString("  " + askCursorMark(dialog.cursorRow == freeRow) + strconv.Itoa(freeRow+1) + ". " + box(freeRow) + freeText + "\n")
+	if question.MultiSelect {
+		screen.WriteString("  " + askCursorMark(dialog.cursorRow == freeRow+1) + "   Next\n")
+	}
+	screen.WriteString("  ↑/↓ to navigate · enter to select · esc to cancel\n")
 	return screen.String()
+}
+
+// askTabScreen : l'écran du dialogue à l'ouverture de l'onglet tabIndex ; l'indice len(questions) désigne l'onglet final.
+func askTabScreen(questions []askQuestion, tabIndex int) string {
+	return askSimulatedDialog{tabIndex: tabIndex}.screen(questions)
 }
 
 type askHarness struct {
@@ -56,18 +116,13 @@ type askHarness struct {
 	screenOverride string
 	afterEachStep  func(sentCount int)
 	questions      []askQuestion
-	groupSizes     []int
 }
 
-// planReplies : l'écran simulé change d'onglet quand toutes les étapes d'une question ont été jouées.
+// planReplies : refuse tôt un jeu de réponses que la route rejetterait.
 func (harness *askHarness) planReplies(t *testing.T, replies []askReply) {
 	t.Helper()
-	stepGroups, err := answerStepGroups(harness.questions, replies)
-	if err != nil {
+	if _, err := answerStepGroups(harness.questions, replies); err != nil {
 		t.Fatal(err)
-	}
-	for _, steps := range stepGroups {
-		harness.groupSizes = append(harness.groupSizes, len(steps))
 	}
 }
 
@@ -77,14 +132,11 @@ func (harness *askHarness) currentScreen() string {
 	if harness.screenOverride != "" {
 		return harness.screenOverride
 	}
-	tabIndex, stepsBeforeNextTab := 0, 0
-	for _, groupSize := range harness.groupSizes {
-		stepsBeforeNextTab += groupSize
-		if len(harness.sentSteps) >= stepsBeforeNextTab {
-			tabIndex++
-		}
+	dialog := askSimulatedDialog{checked: map[int]bool{}}
+	for _, step := range harness.sentSteps {
+		dialog.receive(harness.questions, step)
 	}
-	return askTabScreen(harness.questions, min(tabIndex, len(harness.questions)))
+	return dialog.screen(harness.questions)
 }
 
 func (harness *askHarness) setScreen(screen string) {
@@ -333,7 +385,7 @@ func TestAnswersAbortWhenResultAppearsMidSequence(t *testing.T) {
 func TestScreenShowsQuestionAcrossWrappedLines(t *testing.T) {
 	question := askQuestion{Question: "Quelle option retenir pour la suite du chantier en cours ?", Header: "Suite", Options: optionsNamed("Garder le plan actuel tel quel", "B")}
 	wrappedScreen := askRuleLine + "\n  Ask · Suite\n  Quelle option retenir pour la suite\n  du chantier en cours ?\n  ❯ 1. Garder le plan actuel\n       tel quel\n    2. B\n    3. Type something else\n"
-	if !screenShowsQuestion(wrappedScreen, question, "") {
+	if !screenShowsQuestion(wrappedScreen, question, askOpeningState(question)) {
 		t.Error("question repliée sur deux lignes non reconnue")
 	}
 }
@@ -341,25 +393,25 @@ func TestScreenShowsQuestionAcrossWrappedLines(t *testing.T) {
 func TestScreenShowsQuestionIgnoresScrollbackAboveAnotherDialog(t *testing.T) {
 	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
 	scrollbackThenPermission := "  Quelle couleur ?\n  1. Rouge\n  2. Vert\n" + askPermissionScreen
-	if screenShowsQuestion(scrollbackThenPermission, question, "") {
+	if screenShowsQuestion(scrollbackThenPermission, question, askOpeningState(question)) {
 		t.Error("question de l'historique prise pour le dialogue actif")
 	}
 }
 
 func TestScreenShowsQuestionRequiresItsOptionsInOrder(t *testing.T) {
 	question := askQuestion{Question: "Do you want to proceed?", Options: optionsNamed("Plus tard", "Jamais")}
-	if screenShowsQuestion(askPermissionScreen, question, "") {
+	if screenShowsQuestion(askPermissionScreen, question, askOpeningState(question)) {
 		t.Error("dialogue reconnu alors que ses options ne sont pas celles de la question")
 	}
 	swappedOptions := askRuleLine + "\n  Ask · Suite\n  Do you want to proceed?\n  ❯ 1. Jamais\n    2. Plus tard\n    3. Type something else\n"
-	if screenShowsQuestion(swappedOptions, question, "") {
+	if screenShowsQuestion(swappedOptions, question, askOpeningState(question)) {
 		t.Error("dialogue reconnu alors que les options sont dans un autre ordre")
 	}
 }
 
 func TestScreenShowsQuestionFailsClosedWithoutDialogBlock(t *testing.T) {
 	question := askQuestion{Question: "Quelle couleur ?", Options: optionsNamed("Rouge", "Vert")}
-	if screenShowsQuestion("  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n", question, "") {
+	if screenShowsQuestion("  Quelle couleur ?\n  ❯ 1. Rouge\n    2. Vert\n", question, askOpeningState(question)) {
 		t.Error("dialogue reconnu sans le filet qui délimite le bloc actif")
 	}
 }
@@ -399,23 +451,13 @@ func TestScreenShowsQuestionOnlyTrustsTheLastNumberedList(t *testing.T) {
 		"aucun curseur dans la liste":                        askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n    1. Rouge\n    2. Vert\n    3. Type something else\n",
 	}
 	for nomDuCas, screen := range ecransRefuses {
-		if screenShowsQuestion(screen, question, "") {
+		if screenShowsQuestion(screen, question, askOpeningState(question)) {
 			t.Errorf("%s : pris pour le dialogue de la question", nomDuCas)
 		}
 	}
-	realDialog := askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n    1. Rouge\n       chaud\n  ❯ 2. Vert\n       nature\n    3. Type something else\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
-	if !screenShowsQuestion(realDialog, question, "") {
+	realDialog := askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n  ❯ 1. Rouge\n       chaud\n    2. Vert\n       nature\n    3. Type something else\n  ↑/↓ to navigate · enter to select · esc to cancel\n"
+	if !screenShowsQuestion(realDialog, question, askOpeningState(question)) {
 		t.Error("vrai dialogue non reconnu")
-	}
-	multiSelectOnSubmit := askRuleLine + "\n  Ask · Couleur\n  Quelle couleur ?\n    1. [✔] Rouge\n    2. [ ] Vert\n    3. [✔] Mauve\n  ❯    Submit\n  ↑/↓ to navigate · enter to confirm · esc to cancel\n"
-	if !screenShowsQuestion(multiSelectOnSubmit, question, "Mauve") {
-		t.Error("dialogue à cases après collage de la réponse libre, curseur sur Submit, non reconnu")
-	}
-	if screenShowsQuestion(multiSelectOnSubmit, question, "") {
-		t.Error("dernière ligne inattendue acceptée alors qu'aucun texte n'a été collé")
-	}
-	if screenShowsQuestion(multiSelectOnSubmit, question, "Orange") {
-		t.Error("dernière ligne acceptée alors qu'elle ne porte pas le texte collé")
 	}
 }
 
@@ -445,11 +487,11 @@ func TestScreenShowsSubmitTabOnlyTrustsTheLastNumberedList(t *testing.T) {
 
 func TestScreenShowsQuestionRejectsPermissionLookalike(t *testing.T) {
 	lookalike := askQuestion{Question: "Do you want to proceed?", Options: optionsNamed("Yes")}
-	if screenShowsQuestion(askPermissionScreen, lookalike, "") {
+	if screenShowsQuestion(askPermissionScreen, lookalike, askOpeningState(lookalike)) {
 		t.Error("demande d'autorisation prise pour une question qui lui ressemble")
 	}
 	withAskHeader := askRuleLine + "\n  Ask · Suite\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n"
-	if screenShowsQuestion(withAskHeader, lookalike, "") {
+	if screenShowsQuestion(withAskHeader, lookalike, askOpeningState(lookalike)) {
 		t.Error("dernière ligne « No » acceptée à la place de la ligne de réponse libre")
 	}
 }
@@ -457,15 +499,15 @@ func TestScreenShowsQuestionRejectsPermissionLookalike(t *testing.T) {
 func TestScreenShowsQuestionRequiresAskHeaderAndFullLabels(t *testing.T) {
 	question := askQuestion{Question: "Quelle suite ?", Options: optionsNamed("Garder le plan actuel tel quel", "B")}
 	withoutHeader := askRuleLine + "\n  Quelle suite ?\n  ❯ 1. Garder le plan actuel tel quel\n    2. B\n    3. Type something else\n"
-	if screenShowsQuestion(withoutHeader, question, "") {
+	if screenShowsQuestion(withoutHeader, question, askOpeningState(question)) {
 		t.Error("dialogue sans en-tête Ask accepté")
 	}
 	truncatedLabel := askRuleLine + "\n  Ask · Suite\n  Quelle suite ?\n  ❯ 1. Garder le plan\n       et tout supprimer\n    2. B\n    3. Type something else\n"
-	if screenShowsQuestion(truncatedLabel, question, "") {
+	if screenShowsQuestion(truncatedLabel, question, askOpeningState(question)) {
 		t.Error("libellé tronqué accepté alors que la suite affichée n'est pas la sienne")
 	}
 	wrappedLabel := askRuleLine + "\n  Ask · Suite\n  Quelle suite ?\n  ❯ 1. Garder le plan\n       actuel tel quel\n       une description\n    2. B\n    3. Type something else\n"
-	if !screenShowsQuestion(wrappedLabel, question, "") {
+	if !screenShowsQuestion(wrappedLabel, question, askOpeningState(question)) {
 		t.Error("libellé replié sur deux lignes non reconnu")
 	}
 }
@@ -478,5 +520,95 @@ func TestAnswersKeepNoLockOnceTheSendIsOver(t *testing.T) {
 	defer askSendsMu.Unlock()
 	if len(askSendsInFlight) != 0 {
 		t.Fatalf("verrous gardés après la fin des envois : %v", askSendsInFlight)
+	}
+}
+
+func askRealScreen(t *testing.T, name string) string {
+	t.Helper()
+	content, err := os.ReadFile("testdata/ask/screens/" + name + ".txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
+}
+
+var (
+	askRealFruits = askQuestion{Question: "Quels fruits ?", Header: "Fruits", MultiSelect: true, Options: optionsNamed("Pomme", "Poire", "Kiwi")}
+	askRealColour = askQuestion{Question: "Quelle couleur ?", Header: "Couleur", Options: optionsNamed("Rouge", "Vert")}
+)
+
+func TestScreenShowsQuestionFollowsRealScreensStepByStep(t *testing.T) {
+	cases := []struct {
+		screenName string
+		question   askQuestion
+		state      askDialogState
+	}{
+		{"multi-fresh", askRealFruits, askOpeningState(askRealFruits)},
+		{"multi-checked", askRealFruits, askDialogState{checked: []bool{true, false, false, false}}},
+		{"multi-cursor-2", askRealFruits, askDialogState{cursorRow: 1, checked: []bool{true, false, false, false}}},
+		{"multi-free-typed", askRealFruits, askDialogState{cursorRow: 3, checked: []bool{true, false, false, true}, typedText: "Mangue bien mure"}},
+		{"multi-on-next", askRealFruits, askDialogState{cursorRow: 4, checked: []bool{true, false, false, true}, typedText: "Mangue bien mure"}},
+		{"single-fresh", askRealColour, askOpeningState(askRealColour)},
+		{"single-free-typed", askRealColour, askDialogState{cursorRow: 2, checked: []bool{false, false, false}, typedText: "Mauve"}},
+	}
+	for _, testCase := range cases {
+		if !screenShowsQuestion(askRealScreen(t, testCase.screenName), testCase.question, testCase.state) {
+			t.Errorf("%s : écran réel non reconnu dans l'état attendu", testCase.screenName)
+		}
+	}
+	if !screenShowsSubmitTab(askRealScreen(t, "submit-tab"), []askQuestion{askRealFruits, askRealColour}) {
+		t.Error("onglet final réel non reconnu")
+	}
+}
+
+func TestScreenShowsQuestionRefusesAnotherStateOfTheSameDialog(t *testing.T) {
+	typedOnSingle := askDialogState{cursorRow: 2, checked: []bool{false, false, false}, typedText: "Mauve"}
+	refused := []struct {
+		reason     string
+		screenName string
+		question   askQuestion
+		state      askDialogState
+	}{
+		{"case déjà cochée à l'ouverture", "multi-checked", askRealFruits, askOpeningState(askRealFruits)},
+		{"curseur déjà descendu à l'ouverture", "multi-cursor-2", askRealFruits, askDialogState{checked: []bool{true, false, false, false}}},
+		{"case attendue cochée mais vide à l'écran", "multi-fresh", askRealFruits, askDialogState{checked: []bool{true, false, false, false}}},
+		{"texte libre non arrivé sur sa ligne", "single-fresh", askRealColour, typedOnSingle},
+		{"autre texte que celui collé", "single-free-typed", askRealColour, askDialogState{cursorRow: 2, checked: []bool{false, false, false}, typedText: "Orange"}},
+		{"curseur encore sur la ligne libre au lieu de Next", "multi-free-typed", askRealFruits, askDialogState{cursorRow: 4, checked: []bool{true, false, false, true}, typedText: "Mangue bien mure"}},
+	}
+	for _, testCase := range refused {
+		if screenShowsQuestion(askRealScreen(t, testCase.screenName), testCase.question, testCase.state) {
+			t.Errorf("%s : écran accepté", testCase.reason)
+		}
+	}
+}
+
+func TestAnswersRefuseADialogAlreadyTouchedInTheTerminal(t *testing.T) {
+	harness := newAskHarness(t, "multi.jsonl")
+	touched := askSimulatedDialog{checked: map[int]bool{}}
+	touched.receive(harness.questions, answerStep{Key: "1"})
+	harness.setScreen(touched.screen(harness.questions))
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[0]}]}`, 409)
+	if len(harness.sentSteps) != 0 {
+		t.Fatalf("touches envoyées dans un dialogue déjà modifié : %v", harness.sentSteps)
+	}
+	_, response, raw := call(t, harness.handler, "GET", "/v1/sessions/"+id1+"/question", "")
+	if question, isPresent := response["question"]; !isPresent || question != nil {
+		t.Fatalf("carte structurée proposée pour un dialogue déjà modifié : %s", raw)
+	}
+}
+
+func TestAnswersStopBeforeEnterWhenThePastedTextDidNotLand(t *testing.T) {
+	harness := newAskHarness(t, "single.jsonl")
+	askPasteText = func(string, string) error { return nil }
+	optionCount := len(harness.questions[0].Options)
+	status(t, harness.handler, "POST", askAnswersPath(), `{"toolUseId":"toolu_question","answers":[{"selected":[],"other":"Mauve"}]}`, 409)
+	for _, step := range harness.sentSteps {
+		if step.Key == "Enter" {
+			t.Fatalf("Entrée envoyée alors que le texte n'est pas sur la ligne libre : %v", harness.sentSteps)
+		}
+	}
+	if len(harness.sentSteps) != optionCount {
+		t.Fatalf("%d touches envoyées, attendu les %d descentes seulement", len(harness.sentSteps), optionCount)
 	}
 }

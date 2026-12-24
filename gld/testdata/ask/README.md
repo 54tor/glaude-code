@@ -18,3 +18,11 @@ numéro `nombre d'options + 1`.
 
 Résultat enregistré : `"question"="réponse"`, les cases cochées jointes par `, `, la réponse libre telle que saisie.
 Une question seule n'a pas d'onglet final.
+
+## Écrans relevés
+
+`screens/*.txt` : le bas de l'écran tmux (depuis le dernier filet) d'un même dialogue à deux questions, à chaque étape :
+ouverture d'une question à cases (`multi-fresh`), case 1 cochée (`multi-checked`), curseur descendu d'une ligne
+(`multi-cursor-2`), réponse libre collée (`multi-free-typed`), curseur sur « Next » (`multi-on-next`), ouverture d'un choix
+unique (`single-fresh`), réponse libre collée (`single-free-typed`), onglet final (`submit-tab`). Les gardes de
+`askanswer.go` sont testées sur ces écrans.

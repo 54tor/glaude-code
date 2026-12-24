@@ -1,0 +1,10 @@
+● Un message de Claude plus haut.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Fruits ✔   Couleur   Submit
+  Quelle couleur ?
+    1. Rouge
+       Couleur chaude et vive.
+    2. Vert
+       Couleur fraîche et naturelle.
+  ❯ 3. Mauve
+  ↑/↓ to navigate · enter to submit · ctrl+g to edit in VS Code · esc to cancel

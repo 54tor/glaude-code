@@ -1,0 +1,8 @@
+● Un message de Claude plus haut.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Fruits ✔   Couleur ✔   Submit
+  Fruits:   Pomme, Mangue bien mure
+  Couleur:  Mauve
+  ❯ 1. Submit answers
+    2. Cancel
+  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel

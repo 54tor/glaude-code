@@ -68,7 +68,7 @@ const (
 
 var (
 	askDialogRule   = regexp.MustCompile(`^\s*[─━]{8,}\s*$`)
-	askNumberedLine = regexp.MustCompile(`^\s*([❯>›])?\s*([1-9])[.)]\s+(?:\[.\]\s+)?(\S.*?)\s*$`)
+	askNumberedLine = regexp.MustCompile(`^\s*([❯>›])?\s*([1-9])[.)]\s+(?:\[(.)\]\s+)?(\S.*?)\s*$`)
 	askCursorLine   = regexp.MustCompile(`^\s*[❯>›]`)
 )
 
@@ -77,6 +77,37 @@ type askListEntry struct {
 	number    int
 	text      string
 	hasCursor bool
+	isChecked bool
+}
+
+// askDialogState : où en est un onglet de question pendant l'envoi. cursorRow compte les lignes de la liste depuis 0 ;
+// len(options)+1 désigne la ligne « Next »/« Submit » placée sous la liste d'une question à cases.
+type askDialogState struct {
+	cursorRow int
+	checked   []bool
+	typedText string
+}
+
+// askOpeningState : l'onglet tel que la CLI l'ouvre, seul état d'où la suite de touches calculée est juste.
+func askOpeningState(question askQuestion) askDialogState {
+	return askDialogState{checked: make([]bool, len(question.Options)+1)}
+}
+
+// after : l'état attendu une fois l'étape jouée (testdata/ask/README.md).
+func (state askDialogState) after(question askQuestion, step answerStep) askDialogState {
+	next := askDialogState{cursorRow: state.cursorRow, checked: slices.Clone(state.checked), typedText: state.typedText}
+	freeRow := len(question.Options)
+	switch {
+	case step.Text != "":
+		next.typedText = step.Text
+		next.checked[freeRow] = question.MultiSelect
+	case step.Key == "Down":
+		next.cursorRow++
+	case question.MultiSelect && len(step.Key) == 1 && step.Key[0] >= '1' && step.Key[0] <= '9':
+		optionIndex := int(step.Key[0] - '1')
+		next.checked[optionIndex] = !next.checked[optionIndex]
+	}
+	return next
 }
 
 // askDialogBlock : les lignes sous le dernier filet horizontal, là où la CLI dessine le dialogue actif. La capture contient
@@ -101,7 +132,8 @@ func lastNumberedList(blockLines []string) []askListEntry {
 			continue
 		}
 		numberedEntries = append(numberedEntries, askListEntry{
-			lineIndex: lineIndex, number: int(numbered[2][0] - '0'), text: collapseSpaces(numbered[3]), hasCursor: numbered[1] != "",
+			lineIndex: lineIndex, number: int(numbered[2][0] - '0'), text: collapseSpaces(numbered[4]), hasCursor: numbered[1] != "",
+			isChecked: strings.TrimSpace(numbered[3]) != "",
 		})
 	}
 	if len(numberedEntries) == 0 {
@@ -120,13 +152,32 @@ func lastNumberedList(blockLines []string) []askListEntry {
 	return numberedEntries[firstEntryIndex:]
 }
 
-func hasCursorFrom(blockLines []string, firstLineIndex int) bool {
-	for _, line := range blockLines[firstLineIndex:] {
+// isCursorOnRow : le curseur est sur la ligne attendue de la liste et nulle part ailleurs ; au-delà de la liste, il est
+// sur une ligne placée dessous (« Next », « Submit »).
+func isCursorOnRow(blockLines []string, choiceList []askListEntry, cursorRow int) bool {
+	for rowIndex, entry := range choiceList {
+		if entry.hasCursor != (rowIndex == cursorRow) {
+			return false
+		}
+	}
+	if cursorRow < len(choiceList) {
+		return true
+	}
+	for _, line := range blockLines[choiceList[len(choiceList)-1].lineIndex+1:] {
 		if askCursorLine.MatchString(line) {
 			return true
 		}
 	}
 	return false
+}
+
+func hasCheckedRows(choiceList []askListEntry, checked []bool) bool {
+	for rowIndex, entry := range choiceList {
+		if entry.isChecked != (rowIndex < len(checked) && checked[rowIndex]) {
+			return false
+		}
+	}
+	return true
 }
 
 func startsWithAskHeader(blockLines []string) bool {
@@ -145,16 +196,19 @@ func isOptionShown(blockLines []string, entry askListEntry, nextEntryLine int, l
 	return entry.text != "" && strings.HasPrefix(expectedLabel, entry.text) && strings.HasPrefix(shownWithFollowingLines, expectedLabel)
 }
 
-// isFreeAnswerRow : la dernière ligne est celle de la réponse libre, vide, ou porte le début du texte que gld vient d'y coller.
+// isFreeAnswerRow : la dernière ligne porte son libellé d'origine tant que rien n'est collé, puis le début du texte collé.
 func isFreeAnswerRow(rowText, typedText string) bool {
-	hasTypedText := typedText != "" && rowText != "" && strings.HasPrefix(collapseSpaces(typedText), rowText)
-	return rowText == askFreeLabel || hasTypedText
+	if typedText == "" {
+		return rowText == askFreeLabel
+	}
+	return rowText != "" && strings.HasPrefix(collapseSpaces(typedText), rowText)
 }
 
-// screenShowsQuestion : le dialogue actif est bien cette question. Les touches partent à l'aveugle : sans ce lien, un
-// chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent). Sont exigés : l'en-tête « Ask », le
-// texte de la question juste au-dessus de la liste, les options dans l'ordre, la ligne de réponse libre et le curseur.
-func screenShowsQuestion(screen string, question askQuestion, typedText string) bool {
+// screenShowsQuestion : le dialogue actif est bien cette question, dans l'état attendu. Les touches partent à l'aveugle :
+// sans ce lien, un chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent), décocher une case
+// déjà cochée ou valider la ligne sous un curseur déplacé. Sont exigés : l'en-tête « Ask », le texte de la question juste
+// au-dessus de la liste, les options dans l'ordre, la ligne de réponse libre, les cases cochées et la place du curseur.
+func screenShowsQuestion(screen string, question askQuestion, state askDialogState) bool {
 	blockLines, found := askDialogBlock(screen)
 	questionText := collapseSpaces(question.Question)
 	choiceList := lastNumberedList(blockLines)
@@ -168,12 +222,12 @@ func screenShowsQuestion(screen string, question askQuestion, typedText string) 
 			return false
 		}
 	}
-	if !isFreeAnswerRow(choiceList[optionCount].text, typedText) {
+	if !isFreeAnswerRow(choiceList[optionCount].text, state.typedText) {
 		return false
 	}
-	firstListLine := choiceList[0].lineIndex
-	textAboveList := collapseSpaces(strings.Join(blockLines[:firstListLine], " "))
-	return strings.HasSuffix(textAboveList, questionText) && hasCursorFrom(blockLines, firstListLine)
+	textAboveList := collapseSpaces(strings.Join(blockLines[:choiceList[0].lineIndex], " "))
+	return strings.HasSuffix(textAboveList, questionText) && hasCheckedRows(choiceList, state.checked) &&
+		isCursorOnRow(blockLines, choiceList, state.cursorRow)
 }
 
 func isTabLineOf(line string, questions []askQuestion) bool {
@@ -218,7 +272,7 @@ func currentQuestion(sessionID string) *pendingAsk {
 		return nil
 	}
 	screen, screenErr := screenFn(sessionID)
-	if screenErr != nil || !screenAsks(screen) || !screenShowsQuestion(screen, question.Questions[0], "") {
+	if screenErr != nil || !screenAsks(screen) || !screenShowsQuestion(screen, question.Questions[0], askOpeningState(question.Questions[0])) {
 		return nil
 	}
 	return question
@@ -230,7 +284,7 @@ type askAttempt struct {
 	question  *pendingAsk
 }
 
-func (attempt askAttempt) isExpectedDialogShown(groupIndex int, typedText string) bool {
+func (attempt askAttempt) isExpectedDialogShown(groupIndex int, state askDialogState) bool {
 	pending := pendingQuestion(attempt.sessionID)
 	if pending == nil || pending.ToolUseID != attempt.question.ToolUseID {
 		return false
@@ -241,16 +295,16 @@ func (attempt askAttempt) isExpectedDialogShown(groupIndex int, typedText string
 	}
 	isQuestionTab := groupIndex < len(attempt.question.Questions)
 	if isQuestionTab {
-		return screenShowsQuestion(screen, attempt.question.Questions[groupIndex], typedText)
+		return screenShowsQuestion(screen, attempt.question.Questions[groupIndex], state)
 	}
 	return screenShowsSubmitTab(screen, attempt.question.Questions)
 }
 
 // awaitExpectedDialog laisse à la TUI le temps d'afficher l'onglet suivant avant de conclure que le dialogue a changé.
-func (attempt askAttempt) awaitExpectedDialog(groupIndex int, typedText string) bool {
+func (attempt askAttempt) awaitExpectedDialog(groupIndex int, state askDialogState) bool {
 	deadline := time.Now().Add(askGuardWait)
 	for {
-		if attempt.isExpectedDialogShown(groupIndex, typedText) {
+		if attempt.isExpectedDialogShown(groupIndex, state) {
 			return true
 		}
 		remaining := time.Until(deadline)
@@ -263,21 +317,25 @@ func (attempt askAttempt) awaitExpectedDialog(groupIndex int, typedText string) 
 
 func (attempt askAttempt) play(stepGroups [][]answerStep) error {
 	for groupIndex, steps := range stepGroups {
-		typedText := "" // réponse libre déjà collée dans cet onglet : sa ligne ne porte plus le libellé d'origine
+		var question askQuestion // l'onglet final n'a pas de question : son état n'est pas lu
+		if groupIndex < len(attempt.question.Questions) {
+			question = attempt.question.Questions[groupIndex]
+		}
+		state := askOpeningState(question)
 		for _, step := range steps {
-			if !attempt.awaitExpectedDialog(groupIndex, typedText) {
+			if !attempt.awaitExpectedDialog(groupIndex, state) {
 				return terr("srv.askanswer.interrompu")
 			}
 			var stepErr error
 			if step.Text != "" {
 				stepErr = askPasteText(attempt.sessionID, step.Text)
-				typedText = step.Text
 			} else {
 				stepErr = askSendKey(attempt.sessionID, step.Key)
 			}
 			if stepErr != nil {
 				return stepErr
 			}
+			state = state.after(question, step)
 			time.Sleep(askKeyInterval)
 		}
 	}

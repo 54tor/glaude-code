@@ -1,0 +1,13 @@
+● Un message de Claude plus haut.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Fruits ✔   Couleur   Submit
+  Quels fruits ?
+    1. [✔] Pomme
+           Fruit à pépins, croquant et sucré.
+    2. [ ] Poire
+           Fruit fondant et juteux.
+    3. [ ] Kiwi
+           Petit fruit acidulé à chair verte.
+    4. [✔] Mangue bien mure
+  ❯    Next
+  ↑/↓ to navigate · enter to confirm · esc to cancel
