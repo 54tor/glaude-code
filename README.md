@@ -87,7 +87,7 @@ Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le je
 
 > **Tout votre dossier personnel est monté** : Claude dans le conteneur lit et écrit vos fichiers, clés SSH comprises. Les projets rangés ailleurs sont à ajouter dans `volumes`.
 
-gld et Claude tournent sous le propriétaire de `~/.claude`.
+gld et Claude tournent sous le propriétaire de votre dossier personnel.
 
 **Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`) ; réservez ce dossier à vous seul.
 

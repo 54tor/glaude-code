@@ -1,10 +1,10 @@
 #!/bin/sh
-# Installe les dépendances de /deps en root, puis lance la commande sous l'UID du point de montage.
+# Installe les dépendances de /deps en root, puis lance la commande sous l'UID du dossier personnel monté.
 set -eu
 
-# Le propriétaire de ~/.claude monté est l'utilisateur de l'hôte.
-uid=$(stat -c %u "$HOME/.claude")
-gid=$(stat -c %g "$HOME/.claude")
+# Le propriétaire du point de montage est l'utilisateur de l'hôte ; il ne peut pas être remplacé depuis le conteneur.
+uid=$(stat -c %u "$HOME")
+gid=$(stat -c %g "$HOME")
 deps=/deps
 
 # Les listes peuvent venir d'un éditeur Windows et porter des commentaires.

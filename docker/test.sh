@@ -81,6 +81,8 @@ docker exec -u "$uid" "$container" test -x "$home/.local/bin/gld-web" || fail "l
 [ "$(status -b "$work/jar" -H 'Content-Type: application/json' -d "{\"cwd\":\"$home\",\"prompt\":\"bonjour\"}" "http://$address/v1/sessions")" = 201 ] || fail "ouverture de session refusée"
 docker exec -u "$uid" "$container" tmux ls || fail "aucune session tmux"
 docker exec -u "$uid" "$container" sh -c "mv '$home/.local' '$home/.local.ancien' && ln -s /usr/share '$home/.local'"
+as_root 'mkdir /work/home/u/dossier-root'
+docker exec -u "$uid" "$container" sh -c "mv '$home/.claude' '$home/.claude.ancien' && mv '$home/dossier-root' '$home/.claude'"
 docker restart "$container" >/dev/null
 for _ in $(seq 120); do
 	[ "$(docker exec "$container" stat -c %u /proc/1 2>/dev/null)" = "$uid" ] && break
