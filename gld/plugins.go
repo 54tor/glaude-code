@@ -180,7 +180,8 @@ func listMarketplaces() ([]Marketplace, error) {
 
 // marketplaceAct : add (source = dépôt « owner/repo » ou URL https), remove, update (name vide = tous).
 // marketInternal : une URL https vers la machine, un réseau privé ou le lien local (métadonnées cloud), écrite en clair.
-// Un nom d'hôte est résolu : une seule adresse interne parmi les réponses suffit à le refuser. Nom introuvable : accepté, claude échouera de même.
+// Un nom d'hôte est résolu : une seule adresse interne parmi les réponses suffit à le refuser. Nom introuvable ou sans adresse : refusé,
+// car git lit comme adresses des formes que Go ne reconnaît pas (« 127.1 », « 2130706433 », « 0x7f.1 »).
 // ponytail: c'est claude (git) qui télécharge ensuite ; un DNS qui change de réponse entre ce contrôle et le téléchargement passe, sans parade tant que gld ne fait pas la requête lui-même.
 func marketInternal(source string) bool {
 	host, isHTTPS := strings.CutPrefix(source, "https://")
@@ -200,7 +201,10 @@ func marketInternal(source string) bool {
 	}
 	resolveContext, cancel := context.WithTimeout(context.Background(), marketResolveTimeout)
 	defer cancel()
-	resolvedAddresses, _ := marketResolve(resolveContext, host)
+	resolvedAddresses, resolveErr := marketResolve(resolveContext, host)
+	if resolveErr != nil || len(resolvedAddresses) == 0 {
+		return true
+	}
 	return slices.ContainsFunc(resolvedAddresses, internalAddress)
 }
 
@@ -211,9 +215,30 @@ var marketResolve = func(resolveContext context.Context, host string) ([]netip.A
 	return net.DefaultResolver.LookupNetIP(resolveContext, "ip", host)
 }
 
+// nat64Prefix : préfixe NAT64 bien connu ; l'adresse IPv4 visée occupe les 4 derniers octets (DNS64 y traduit les hôtes publics sans IPv6).
+var nat64Prefix = netip.MustParsePrefix("64:ff9b::/96")
+
+// marketReservedPrefixes : plages non routables sur Internet que IsGlobalUnicast et IsPrivate laissent passer.
+var marketReservedPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("64:ff9b:1::/48"),
+	netip.MustParsePrefix("2002::/16"),
+}
+
 func internalAddress(address netip.Addr) bool {
 	address = address.Unmap()
-	return address.IsUnspecified() || !externalIP(address.String())
+	if nat64Prefix.Contains(address) {
+		addressBytes := address.As16()
+		address = netip.AddrFrom4([4]byte(addressBytes[12:]))
+	}
+	if !address.IsGlobalUnicast() || address.IsPrivate() {
+		return true
+	}
+	return slices.ContainsFunc(marketReservedPrefixes, func(reserved netip.Prefix) bool { return reserved.Contains(address) })
 }
 
 func marketplaceAct(action, source, name string) (string, error) {

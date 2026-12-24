@@ -19,7 +19,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Push d'un dépôt associé à la session (liste des dépôts) : en cas d'échec, le rapport est envoyé à la session qui a lancé le push, comme pour le dépôt principal.
 - Suivi d'un push quand gld reste injoignable : les tentatives s'espacent, de 1,5 s jusqu'à une toutes les 30 s, au lieu d'une requête toutes les 1,5 s sans fin.
 - Sécurité : le lien « mise à jour disponible » ne peut plus pointer que vers les releases du dépôt ; tout autre lien reçu de GitHub est remplacé par la page des releases.
-- Sécurité : l'ajout d'une marketplace par URL https est refusé quand le nom d'hôte résout vers la machine, un réseau privé ou le lien local, et plus seulement quand l'adresse est écrite en clair.
+- Sécurité : l'ajout d'une marketplace par URL https est refusé quand le nom d'hôte résout vers la machine, un réseau privé, le lien local ou une plage réservée (CGNAT, test, 6to4), ou ne se résout pas, et plus seulement quand l'adresse interne est écrite en clair.
 - Mémoire : l'état de file d'attente gardé par transcript est plafonné à 4096 entrées, au lieu de croître tant que gld tourne.
 
 ## [0.25.2] - 2026-12-19

@@ -156,7 +156,15 @@ func TestMarketInternalResoutLeNomAvantDAccepter(t *testing.T) {
 		{"une adresse interne parmi des publiques", adresses("93.184.216.34", "::1"), nil, true},
 		{"adresse privée en IPv6 mappée", adresses("::ffff:10.0.0.5"), nil, true},
 		{"adresse non spécifiée", adresses("0.0.0.0"), nil, true},
-		{"nom introuvable", nil, errors.New("no such host"), false},
+		{"nom vers une plage CGNAT", adresses("100.64.0.1"), nil, true},
+		{"nom vers une plage de test", adresses("198.18.0.1"), nil, true},
+		{"nom vers une plage réservée", adresses("240.0.0.1"), nil, true},
+		{"nom vers la multidiffusion", adresses("224.0.0.1"), nil, true},
+		{"nom vers 6to4", adresses("2002:7f00:1::"), nil, true},
+		{"NAT64 d'une adresse publique", adresses("64:ff9b::5db8:d822"), nil, false},
+		{"NAT64 de la boucle locale", adresses("64:ff9b::7f00:1"), nil, true},
+		{"nom introuvable", nil, errors.New("no such host"), true},
+		{"aucune adresse", nil, nil, true},
 	} {
 		var nomDemande string
 		marketResolve = func(_ context.Context, host string) ([]netip.Addr, error) {
@@ -174,7 +182,7 @@ func TestMarketInternalResoutLeNomAvantDAccepter(t *testing.T) {
 		t.Error("une adresse littérale ne se résout pas")
 		return nil, nil
 	}
-	if !marketInternal("https://10.0.0.5/r") || marketInternal("https://93.184.216.34/r") {
+	if !marketInternal("https://10.0.0.5/r") || !marketInternal("https://100.64.0.1/r") || marketInternal("https://93.184.216.34/r") {
 		t.Error("adresse littérale mal classée")
 	}
 }
