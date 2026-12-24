@@ -481,6 +481,33 @@ func TestIsReviewableRepoRefusesObjectsReadFromElsewhere(t *testing.T) {
 			}
 			writeReviewFile(t, repo, ".git", "gitdir: "+filepath.Join(foreign, ".git")+"\n")
 		},
+		"objects/pack en lien symbolique": func(repo string) {
+			replaceBySymlink(t, filepath.Join(repo, ".git", "objects", "pack"), filepath.Join(foreign, ".git", "objects", "pack"))
+		},
+		"dossier d'objets à deux caractères en lien symbolique": func(repo string) {
+			fanOuts, _ := filepath.Glob(filepath.Join(repo, ".git", "objects", "[0-9a-f][0-9a-f]"))
+			if len(fanOuts) == 0 {
+				t.Fatal("aucun dossier d'objets")
+			}
+			replaceBySymlink(t, fanOuts[0], filepath.Join(foreign, ".git", "objects", "pack"))
+		},
+		"refs/heads en lien symbolique": func(repo string) {
+			replaceBySymlink(t, filepath.Join(repo, ".git", "refs", "heads"), filepath.Join(foreign, ".git", "refs", "heads"))
+		},
+		"packed-refs en lien symbolique": func(repo string) {
+			writeReviewFile(t, foreign, "refs-etrangeres", "")
+			if err := os.Symlink(filepath.Join(foreign, "refs-etrangeres"), filepath.Join(repo, ".git", "packed-refs")); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"fichier .git vers l'entrée de worktree d'un autre dossier": func(repo string) {
+			registered := filepath.Join(t.TempDir(), "arbre")
+			git(t, foreign, "worktree", "add", "-q", "-b", "essai-"+filepath.Base(repo), registered)
+			if err := os.RemoveAll(filepath.Join(repo, ".git")); err != nil {
+				t.Fatal(err)
+			}
+			writeReviewFile(t, repo, ".git", "gitdir: "+filepath.Join(foreign, ".git", "worktrees", "arbre")+"\n")
+		},
 		"dossier .git en lien symbolique": func(repo string) {
 			if err := os.RemoveAll(filepath.Join(repo, ".git")); err != nil {
 				t.Fatal(err)
@@ -516,5 +543,15 @@ func TestIsReviewableRepoRefusesAWorktreeOfAForbiddenRepository(t *testing.T) {
 	git(t, home, "worktree", "add", "-q", "-b", "essai", worktree)
 	if isReviewableRepo(worktree) {
 		t.Fatal("worktree d'un dépôt interdit accepté")
+	}
+}
+
+func replaceBySymlink(t *testing.T, path, target string) {
+	t.Helper()
+	if err := os.Rename(path, path+".vrai"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, path); err != nil {
+		t.Fatal(err)
 	}
 }

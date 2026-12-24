@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"maps"
 	"net/http"
 	"os"
@@ -292,27 +293,58 @@ func resolvedPath(path string) string {
 	return resolved
 }
 
-// isSelfContainedGitDir : git lira les objets et les références dans ce dossier même, pas ailleurs par un lien symbolique
-// ou par objects/info/alternates.
-func isSelfContainedGitDir(commonDir string) bool {
+// gitSingleFiles : ce que git lit à la racine d'un dossier git, en plus des objets et des références.
+var gitSingleFiles = []string{"HEAD", "index", "packed-refs", "commondir", "gitdir"}
+
+// hasNoSymlink : aucun lien symbolique sous dir, à aucun niveau. Un dossier absent n'en contient pas.
+// ponytail: parcours complet à chaque requête ; garder le résultat par dépôt si un dépôt aux objets non empaquetés le rend lent.
+func hasNoSymlink(dir string) bool {
+	walkErr := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, entryErr error) error {
+		if entryErr != nil {
+			return entryErr
+		}
+		if entry.Type()&fs.ModeSymlink != 0 {
+			return fs.ErrInvalid
+		}
+		return nil
+	})
+	return walkErr == nil || errors.Is(walkErr, fs.ErrNotExist)
+}
+
+// isSelfContainedGitDir : git lira les objets, les références et ses fichiers d'état dans ce dossier même, jamais ailleurs
+// par un lien symbolique (à quelque niveau que ce soit) ni par objects/info/alternates.
+func isSelfContainedGitDir(gitDir string) bool {
 	for _, storeName := range []string{"objects", "refs"} {
-		storePath := filepath.Join(commonDir, storeName)
-		if resolvedPath(storePath) != storePath {
+		if !hasNoSymlink(filepath.Join(gitDir, storeName)) {
 			return false
 		}
 	}
-	_, alternatesErr := os.Lstat(filepath.Join(commonDir, "objects", "info", "alternates")) // #nosec G703 -- chemin construit sous un dossier git déjà vérifié
+	for _, fileName := range gitSingleFiles {
+		fileInfo, err := os.Lstat(filepath.Join(gitDir, fileName)) // #nosec G703 -- chemin construit sous un dossier git déjà résolu
+		if err == nil && !fileInfo.Mode().IsRegular() {
+			return false
+		}
+	}
+	_, alternatesErr := os.Lstat(filepath.Join(gitDir, "objects", "info", "alternates")) // #nosec G703 -- idem
 	return os.IsNotExist(alternatesErr)
 }
 
-// isLinkedWorktreeOf : gitDir est l'entrée <dépôt principal>/.git/worktrees/<nom> de ce dossier de travail, et elle le
-// désigne en retour.
+// isLinkedWorktreeOf : gitDir est une entrée <dépôt principal>/.git/worktrees/<nom>, et le dépôt principal compte bien ce
+// dossier de travail parmi les siens (c'est git qui lit ses fichiers de renvoi, pas gld).
 func isLinkedWorktreeOf(topLevel, gitDir, commonDir string) bool {
 	if filepath.Dir(gitDir) != filepath.Join(commonDir, gitWorktreesDirName) {
 		return false
 	}
-	backReference, err := readTrusted(filepath.Join(gitDir, "gitdir"))
-	return err == nil && resolvedPath(filepath.Dir(strings.TrimSpace(string(backReference)))) == topLevel
+	worktreeList, isCapped, _, err := reviewGitRun(topLevel, nil, "worktree", "list", "--porcelain", "-z")
+	if err != nil || isCapped {
+		return false
+	}
+	for _, field := range strings.Split(worktreeList, "\x00") {
+		if listedPath, isWorktreeLine := strings.CutPrefix(field, "worktree "); isWorktreeLine && resolvedPath(listedPath) == topLevel {
+			return true
+		}
+	}
+	return false
 }
 
 // isReviewableRepo : git travaillera dans le dossier vérifié et n'y lira que ses propres objets. Seules deux formes sont
@@ -333,7 +365,7 @@ func isReviewableRepo(repo string) bool {
 	if topLevel == "" || gitDir == "" || commonDir == "" || resolvedRepo == "" {
 		return false
 	}
-	if ideForbiddenRoot(topLevel) || !pathUnder(resolvedRepo, topLevel) || !isSelfContainedGitDir(commonDir) {
+	if ideForbiddenRoot(topLevel) || !pathUnder(resolvedRepo, topLevel) || !isSelfContainedGitDir(commonDir) || !isSelfContainedGitDir(gitDir) {
 		return false
 	}
 	isPlainRepo := gitDir == filepath.Join(topLevel, gitDirName) && commonDir == gitDir
