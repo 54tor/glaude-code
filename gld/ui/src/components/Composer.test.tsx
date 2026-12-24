@@ -457,7 +457,7 @@ describe("Composer, mode écran brut", () => {
   })
 })
 
-describe("Composer, carte de question lue dans le transcript", () => {
+describe("Composer, carte de question donnée par le serveur", () => {
   const ECRAN_COULEUR = [
     "  Ask · Couleur",
     "  Quelle couleur ?",
@@ -504,7 +504,7 @@ describe("Composer, carte de question lue dans le transcript", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
     validate()
     await waitFor(() =>
-      expect(sendAnswers).toHaveBeenCalledWith("/d", "s1", "toolu_1", [
+      expect(sendAnswers).toHaveBeenCalledWith("s1", "toolu_1", [
         { selected: [1] },
       ])
     )

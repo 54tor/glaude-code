@@ -443,7 +443,7 @@ export type AskOutcome = {
   recorded: { q: string; a: string }[]
   mismatch: boolean
 }
-// La suite de touches est jouée côté serveur, puis le transcript est attendu : plus long qu'un appel ordinaire.
+// La suite de touches est jouée côté serveur, puis la réponse enregistrée est attendue : plus long qu'un appel ordinaire.
 const ANSWERS_TIMEOUT_MS = 60_000
 export type SentNote = { id: string; at: number; text: string; to: string }
 // Le serveur plafonne une requête multiple à 100 éléments ; les ?item= restent sous ~6 Ko d'URL pour les proxys.
@@ -978,18 +978,11 @@ export const api = {
     ),
   sessionKey: (id: string, key: string) =>
     http.post<Said>(`/sessions/${seg(id)}/keystrokes`, { key }),
-  sessionQuestion: (dir: string, id: string) =>
-    http.get<{ question: PendingAsk | null }>(
-      `/sessions/${seg(id)}/question${qs({ dir })}`
-    ),
-  sessionAnswers: (
-    dir: string,
-    id: string,
-    toolUseId: string,
-    answers: AskReply[]
-  ) =>
+  sessionQuestion: (id: string) =>
+    http.get<{ question: PendingAsk | null }>(`/sessions/${seg(id)}/question`),
+  sessionAnswers: (id: string, toolUseId: string, answers: AskReply[]) =>
     http.post<AskOutcome>(
-      `/sessions/${seg(id)}/answers${qs({ dir })}`,
+      `/sessions/${seg(id)}/answers`,
       { toolUseId, answers },
       ANSWERS_TIMEOUT_MS
     ),

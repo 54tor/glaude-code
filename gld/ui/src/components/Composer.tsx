@@ -733,7 +733,6 @@ function LiveSend({
       <div className="mx-auto max-w-page space-y-2">
         <TerminalPanel
           id={id}
-          dir={dir}
           onAsk={(isAsking) => {
             setAsking(isAsking)
             onAsk?.(isAsking)
@@ -1081,14 +1080,12 @@ function LiveModeButton({ id, disabled }: { id: string; disabled: boolean }) {
 // L'écran du terminal de la session (tmux) relu toutes les 1,5 s, pour proposer en boutons les options détectées.
 function TerminalPanel({
   id,
-  dir,
   onAsk,
   onLead,
   onSent,
   extra,
 }: {
   id: string
-  dir: string
   onAsk?: (asking: boolean) => void
   onLead?: (lead: string | null) => void
   onSent: () => void
@@ -1096,14 +1093,14 @@ function TerminalPanel({
 }) {
   const { t } = useTranslation()
   const [screen, setScreen] = useState("")
-  const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null) // question lue dans le transcript : elle remplace la carte tirée de l'écran
+  const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null) // question donnée par le hook de Claude Code : elle remplace la carte tirée de l'écran
   const [askOutcome, setAskOutcome] = useState<AskOutcome | null>(null)
   const busy = useRef(false) // une touche vient d'être envoyée : l'écran affiché peut être périmé
   useEffect(() => {
     let isMounted = true
     const load = () => {
       if (busy.current) return
-      api.sessionQuestion(dir, id).then(
+      api.sessionQuestion(id).then(
         (pending) => {
           if (isMounted && !busy.current) setPendingAsk(pending.question)
         },
@@ -1126,7 +1123,7 @@ function TerminalPanel({
       isMounted = false
       clearInterval(pollTimer)
     }
-  }, [id, dir])
+  }, [id])
   // Une ou plusieurs touches, l'une après l'autre (déplacer la sélection puis valider). Les boutons restent bloqués tant que l'écran
   // n'a pas changé (ou 4 s) : cliquer sur une question déjà quittée désynchroniserait la sélection.
   const [pressing, setPressing] = useState(false)
@@ -1167,7 +1164,6 @@ function TerminalPanel({
     setPressing(true)
     try {
       const outcome = await api.sessionAnswers(
-        dir,
         id,
         pendingAsk.toolUseId,
         answers
