@@ -458,7 +458,10 @@ export function Notes({
                     key={row.s.id}
                     onSelect={() => void sendTo(row)}
                   >
-                    <Live waiting={actions.waiting.has(row.s.id)} />
+                    <Live
+                      waiting={actions.waiting.has(row.s.id)}
+                      shell={actions.shell.has(row.s.id)}
+                    />
                     <span className="truncate">{rowLabel(row)}</span>
                   </DropdownMenuItem>
                 ))}

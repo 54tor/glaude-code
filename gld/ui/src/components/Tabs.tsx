@@ -228,6 +228,7 @@ export function Tabs({
                     <Live
                       className="text-xs"
                       waiting={actions.waiting.has(savedSession.id)}
+                      shell={actions.shell.has(savedSession.id)}
                     />
                   )}
                   <span className="hidden shrink-0 truncate text-xs text-muted-foreground sm:block">
