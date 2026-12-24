@@ -12,6 +12,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Debian 13 : paquet `gld-wrapper` joint à la release, qui télécharge `gld` et le met à jour au démarrage.
 
 ### Modifié
+- Règles intégrées de gld : la règle sur les questions demande à Claude un en-tête court et distinct par question (le titre de son onglet), un libellé bref et une description en une ligne par option, plusieurs décisions dans un seul appel, et aucune option « Autre » (la carte a son champ libre).
 - Dépendances de l’interface : dompurify 3.5.2, radix-ui 1.9.1, lucide-react 1.96.0, i18next 27.2.16, react-i18next 18.0.4, vite 8.4.5, @vitejs/plugin-react 6.4.0, diff 10.0.1, strip-ansi 8.0.0.
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
