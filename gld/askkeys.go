@@ -5,6 +5,7 @@ package main
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -52,7 +53,7 @@ func answerKeys(questions []askQuestion, replies []askReply) ([]answerStep, erro
 
 func isAskReplyValid(question askQuestion, reply askReply) bool {
 	hasOther := reply.Other != ""
-	isOtherUsable := strings.TrimSpace(reply.Other) != "" && len(reply.Other) <= sendMax && !strings.ContainsAny(reply.Other, "\r\n")
+	isOtherUsable := checkSendText(reply.Other) == nil && !strings.ContainsAny(reply.Other, "\r\n\t")
 	if hasOther && !isOtherUsable {
 		return false
 	}
@@ -87,7 +88,7 @@ func singleSelectSteps(question askQuestion, reply askReply) []answerStep {
 
 func multiSelectSteps(question askQuestion, reply askReply) []answerStep {
 	var steps []answerStep
-	for _, optionIndex := range reply.Selected {
+	for _, optionIndex := range slices.Sorted(slices.Values(reply.Selected)) {
 		steps = append(steps, answerStep{Key: digitKey(optionIndex)})
 	}
 	steps = append(steps, downSteps(len(question.Options))...)

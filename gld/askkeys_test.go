@@ -40,6 +40,7 @@ var answerKeysCases = []struct {
 }{
 	{"une question à choix unique", []askQuestion{colourQuestion}, []askReply{{Selected: []int{1}}}, keySteps("2")},
 	{"une question à cases", []askQuestion{fruitQuestion}, []askReply{{Selected: []int{0, 2}}}, keySteps("1", "3", "Down", "Down", "Down", "Down", "Enter")},
+	{"cases données dans le désordre", []askQuestion{fruitQuestion}, []askReply{{Selected: []int{2, 0}}}, keySteps("1", "3", "Down", "Down", "Down", "Down", "Enter")},
 	{"réponse libre sur un choix unique", []askQuestion{colourQuestion}, []askReply{{Other: "Mauve"}},
 		append(keySteps("Down", "Down", "Down"), answerStep{Text: "Mauve"}, answerStep{Key: "Enter"})},
 	{"réponse libre avec des cases", []askQuestion{sportQuestion}, []askReply{{Selected: []int{1}, Other: "Escrime"}},
@@ -90,6 +91,12 @@ func TestAnswerKeysRejectsInvalidReplies(t *testing.T) {
 		{"réponse libre faite d'espaces", []askQuestion{colourQuestion}, []askReply{{Other: "   "}}},
 		{"réponse libre trop longue", []askQuestion{colourQuestion}, []askReply{{Other: strings.Repeat("a", sendMax+1)}}},
 		{"réponse libre sur plusieurs lignes", []askQuestion{colourQuestion}, []askReply{{Other: "ligne\nautre"}}},
+		{"réponse libre avec tabulation", []askQuestion{colourQuestion}, []askReply{{Other: "a\tb"}}},
+		{"réponse libre fermant le collage protégé", []askQuestion{colourQuestion}, []askReply{{Other: "a\x1b[201~1"}}},
+		{"réponse libre avec Ctrl+C", []askQuestion{colourQuestion}, []askReply{{Other: "a\x03"}}},
+		{"réponse libre avec DEL", []askQuestion{colourQuestion}, []askReply{{Other: "a\x7f"}}},
+		{"réponse libre avec contrôle C1", []askQuestion{colourQuestion}, []askReply{{Other: "a\u009b31m"}}},
+		{"réponse libre en UTF-8 invalide", []askQuestion{colourQuestion}, []askReply{{Other: "a\xff"}}},
 	}
 	for _, testCase := range casRefuses {
 		if steps, err := answerKeys(testCase.questions, testCase.replies); err == nil {
