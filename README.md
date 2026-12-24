@@ -276,8 +276,18 @@ révocation, expiration ou changement de mot de passe : l'appareil ne reçoit pl
 un compte a au plus 10 appareils abonnés. Les clés et les abonnements sont dans `gld-web-push.json`
 (permissions 0600) du dossier de configuration de la passerelle ; seuls les services push des navigateurs (Apple, Google, Mozilla,
 Microsoft) sont acceptés comme destination. Limites : un dossier de configuration secondaire n'envoie qu'une fois son
-processus lancé, un onglet ouvert ne coupe pas les notifications, et le clic ouvre la session dans le dossier de configuration
-choisi dans le navigateur (pour une session d'un autre dossier, changez d'abord de dossier).
+processus lancé, et le clic ouvre la session dans le dossier de configuration
+choisi dans le navigateur (pour une session d'un autre dossier, changez d'abord de dossier). Une notification porte les boutons
+« Ouvrir » et « Ignorer » (iOS ne les affiche pas). Quand l'application est visible à l'écran, la notification n'est pas affichée,
+sauf sur les appareils Apple, qui exigent une notification par message reçu. Une notification reste affichée jusqu'à l'ouverture de
+l'application sur l'appareil : elle est alors retirée si la session n'attend plus. Si le navigateur renouvelle l'abonnement, le
+nouvel abonnement reprend les réglages de l'ancien.
+
+**Application installée** : la même fenêtre propose « Installer l'application » quand le navigateur le permet (Chrome, Edge) et
+donne la marche à suivre sur iPhone et iPad. L'icône de l'application installée porte le nombre de sessions qui posent une question
+ou attendent un message. Sans réseau, l'interface s'ouvre quand même et affiche « Hors ligne » ; les sessions reviennent avec le
+réseau. Quand une nouvelle version de l'interface est installée sur la passerelle, l'application restée ouverte le signale au
+retour au premier plan et propose de recharger.
 
 ## Raccourcis clavier
 
