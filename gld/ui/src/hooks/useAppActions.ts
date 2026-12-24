@@ -692,6 +692,7 @@ export function useAppActions(context: {
     background: new Set(data?.background),
     rc: new Set(data?.rc),
     waiting,
+    shell: new Set(data?.shell),
     asking: new Set(data?.asking),
     hit: (id) => hitMap?.get(id),
     registeredDirs: data?.dirs ?? [],

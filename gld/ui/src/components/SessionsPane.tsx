@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { Actions, Row } from "./actions"
+import { useActions, type Actions, type Row } from "./actions"
 import { ProjectHead } from "./ProjectHead"
 import { ProjectOverview } from "./ProjectOverview"
 import { Notes } from "./Notes"
@@ -95,6 +95,7 @@ export function SessionsPane({
   grouped: { n: number; hide: boolean; setHide: (flag: boolean) => void } // sessions déjà groupées du dossier affiché
 }) {
   const { t } = useTranslation()
+  const { shell } = useActions()
   // Tirer vers le bas depuis le haut de la liste : au-delà de 70 px, on recharge. Suivi en pixels pour l'indicateur.
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
@@ -270,6 +271,9 @@ export function SessionsPane({
                       waiting={projectRows.some((projectRow) =>
                         waiting.has(projectRow.s.id)
                       )}
+                      shell={projectRows
+                        .filter((projectRow) => waiting.has(projectRow.s.id))
+                        .every((projectRow) => shell.has(projectRow.s.id))}
                     />
                   )}
                   {!projectRows[0].g.missing && (

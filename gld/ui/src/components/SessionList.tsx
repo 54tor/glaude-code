@@ -58,16 +58,29 @@ export function BgBadge({ id }: { id: string }) {
 export function Live({
   className,
   waiting,
+  shell,
 }: {
   className?: string
   waiting?: boolean
+  shell?: boolean
 }) {
   const { t } = useTranslation()
+  const isBehindShell = !!waiting && !!shell
+  const stateColor = isBehindShell
+    ? "text-info"
+    : waiting
+      ? "text-warning"
+      : "text-success"
+  const stateLabel = isBehindShell
+    ? t("shell.list.shell")
+    : waiting
+      ? t("shell.list.waiting")
+      : t("shell.list.running")
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 font-medium",
-        waiting ? "text-warning" : "text-success",
+        stateColor,
         className
       )}
     >
@@ -77,7 +90,7 @@ export function Live({
           !waiting && "animate-pulse"
         )}
       />{" "}
-      {waiting ? t("shell.list.waiting") : t("shell.list.running")}
+      {stateLabel}
     </span>
   )
 }
@@ -193,7 +206,12 @@ const Row = memo(function Row({
               {session.title}
             </span>
             <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-              {live && <Live waiting={actions.waiting.has(session.id)} />}
+              {live && (
+                <Live
+                  waiting={actions.waiting.has(session.id)}
+                  shell={actions.shell.has(session.id)}
+                />
+              )}
               {live && <BgBadge id={session.id} />}
               {live && actions.rc.has(session.id) && (
                 <Globe

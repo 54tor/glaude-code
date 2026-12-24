@@ -187,6 +187,33 @@ describe("useLive", () => {
 })
 
 describe("LiveBar", () => {
+  it("session au repos derrière un shell de fond : couleur d'information, pas d'avertissement", () => {
+    render(
+      <LiveBar
+        live={live({
+          status: "idle",
+          shell: true,
+          activity: "au repos, shell de fond actif",
+        })}
+        id="s1"
+      />
+    )
+    const status = screen.getByTitle("au repos, shell de fond actif")
+    expect(status.parentElement?.className).toContain("text-info")
+    expect(status.parentElement?.className).not.toContain("text-warning")
+  })
+
+  it("session qui attend un message : couleur d'avertissement", () => {
+    render(
+      <LiveBar
+        live={live({ status: "idle", activity: "attend votre message" })}
+        id="s1"
+      />
+    )
+    const status = screen.getByTitle("attend votre message")
+    expect(status.parentElement?.className).toContain("text-warning")
+  })
+
   it("rien sans relevé", () => {
     const { container } = render(<LiveBar live={live(null)} id="s1" />)
     expect(container.textContent).toBe("")

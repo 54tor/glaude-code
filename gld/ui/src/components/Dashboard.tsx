@@ -24,7 +24,7 @@ import {
 import { toast } from "@/lib/notify"
 import { cn, copyText } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import type { Row } from "./actions"
+import { useActions, type Row } from "./actions"
 import { CM, SessionItems } from "./SessionMenu"
 import { SessionStatusIcon } from "./SessionStatusIcon"
 
@@ -64,6 +64,29 @@ function DashboardCard({
   )
 }
 
+// Pastille d'une session ouverte au repos : « attend », ou « shell de fond » quand une commande de fond tourne encore.
+function WaitingBadge({
+  waiting,
+  shell,
+}: {
+  waiting: boolean
+  shell: boolean
+}) {
+  const { t } = useTranslation()
+  if (!waiting) return <span />
+  if (shell)
+    return (
+      <span className="rounded bg-info/15 px-1 text-2xs text-info">
+        {t("shell.dash.shell")}
+      </span>
+    )
+  return (
+    <span className="rounded bg-warning/15 px-1 text-2xs text-warning">
+      {t("shell.dash.waiting")}
+    </span>
+  )
+}
+
 // Accueil : ce qui demande un œil maintenant. Sessions ouvertes (celles qui attendent d'abord), dernières fermées encore au
 // cache, état des serveurs MCP et mise à jour disponible.
 export function Dashboard({
@@ -86,6 +109,7 @@ export function Dashboard({
   read: (record: { id: string }) => void
 }) {
   const { t } = useTranslation()
+  const { shell } = useActions()
   const [mcp, setMcp] = useState<McpServer[] | null>(null)
   const [status, setStatus] = useState<Record<string, string> | null>(null)
   const [checking, setChecking] = useState(true) // la première vérification part au montage
@@ -149,13 +173,10 @@ export function Dashboard({
                 >
                   <SessionStatusIcon session={row.s} now={now} ttl={ttl} />
                   <span className="truncate">{row.s.title}</span>
-                  {waiting.has(row.s.id) ? (
-                    <span className="rounded bg-warning/15 px-1 text-2xs text-warning">
-                      {t("shell.dash.waiting")}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
+                  <WaitingBadge
+                    waiting={waiting.has(row.s.id)}
+                    shell={shell.has(row.s.id)}
+                  />
                   <span className="col-start-2 col-end-4 flex min-w-0 gap-2 text-xs text-muted-foreground">
                     <span className="truncate">
                       {tilde(row.g.project, home)}

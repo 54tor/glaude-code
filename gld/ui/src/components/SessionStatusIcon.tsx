@@ -6,6 +6,7 @@ import {
   Info,
   Microwave,
   Snowflake,
+  SquareTerminal,
 } from "lucide-react"
 import { useKeepWarm } from "@/hooks/useKeepWarm"
 import { useActions } from "./actions"
@@ -43,6 +44,13 @@ export function SessionStatusIcon({
       <Fan
         className="size-4 shrink-0 animate-spin text-success"
         aria-label={t("shell.sidebar.working")}
+      />
+    )
+  if (actions.shell.has(session.id))
+    return (
+      <SquareTerminal
+        className="size-4 shrink-0 text-info"
+        aria-label={t("shell.sidebar.shellIdle")}
       />
     )
   if (isExpiringSoon)

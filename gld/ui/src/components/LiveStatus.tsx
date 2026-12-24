@@ -1,7 +1,14 @@
 import { i18n, loc } from "@/i18n"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { BarChart3, Bot, Fan, OctagonAlert, Wrench } from "lucide-react"
+import {
+  BarChart3,
+  Bot,
+  Fan,
+  OctagonAlert,
+  SquareTerminal,
+  Wrench,
+} from "lucide-react"
 import {
   api,
   type Detail,
@@ -190,11 +197,17 @@ export function LiveBar({
           <span
             className={cn(
               "flex min-w-0 items-center gap-1.5 font-medium",
-              st.thinking ? "text-success" : "text-warning"
+              st.thinking
+                ? "text-success"
+                : st.shell
+                  ? "text-info"
+                  : "text-warning"
             )}
           >
             {st.thinking ? (
               <Fan className="size-3.5 shrink-0 animate-spin" />
+            ) : st.shell ? (
+              <SquareTerminal className="size-3.5 shrink-0" />
             ) : (
               <span className="size-1.5 shrink-0 rounded-full bg-current" />
             )}

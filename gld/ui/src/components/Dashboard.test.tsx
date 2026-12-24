@@ -58,7 +58,12 @@ const update = (
   ...overrides,
 })
 
-type Props = { open?: Row[]; closed?: Row[]; waiting?: string[] }
+type Props = {
+  open?: Row[]
+  closed?: Row[]
+  waiting?: string[]
+  shell?: string[]
+}
 const mount = async (props: Props = {}) => {
   const go = vi.fn<(route: Route) => void>()
   const read = vi.fn()
@@ -70,6 +75,7 @@ const mount = async (props: Props = {}) => {
     live: new Set(),
     asking: new Set(),
     waiting: new Set(),
+    shell: new Set(props.shell ?? []),
     vgroups: [],
     inGroup: null,
     caps: () => ({}),
@@ -138,6 +144,29 @@ describe("Dashboard — sessions", () => {
     expect(screen.getAllByText("attend")).toHaveLength(1)
     expect(
       within(screen.getByRole("button", { name: /Titre 2/ })).getByText(
+        "attend"
+      )
+    ).toBeTruthy()
+  })
+
+  it("session au repos derrière un shell de fond : pastille « shell de fond » au lieu de « attend »", async () => {
+    await mount({
+      open: [row("1"), row("2")],
+      waiting: ["1", "2"],
+      shell: ["2"],
+    })
+    expect(
+      within(screen.getByRole("button", { name: /Titre 2/ })).getByText(
+        "shell de fond"
+      )
+    ).toBeTruthy()
+    expect(
+      within(screen.getByRole("button", { name: /Titre 2/ })).queryByText(
+        "attend"
+      )
+    ).toBeNull()
+    expect(
+      within(screen.getByRole("button", { name: /Titre 1/ })).getByText(
         "attend"
       )
     ).toBeTruthy()

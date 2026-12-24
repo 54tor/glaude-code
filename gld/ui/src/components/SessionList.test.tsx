@@ -65,6 +65,7 @@ const buildActions = (overrides: Overrides = {}) => {
     rc: new Set<string>(),
     background: new Set<string>(),
     waiting: new Set<string>(),
+    shell: new Set<string>(),
     asking: new Set<string>(),
     favs: new Set<string>(),
     picked: new Set<string>(),
@@ -396,6 +397,14 @@ describe("Live", () => {
     render(<Live waiting />)
     const badge = screen.getByText("attend")
     expect(badge.className).toContain("text-warning")
+    expect(badge.querySelector(".animate-pulse")).toBeNull()
+  })
+
+  it("variante « shell de fond » en couleur d'information, sans pulsation", () => {
+    render(<Live waiting shell />)
+    const badge = screen.getByText("shell de fond")
+    expect(badge.className).toContain("text-info")
+    expect(badge.className).not.toContain("text-warning")
     expect(badge.querySelector(".animate-pulse")).toBeNull()
   })
 

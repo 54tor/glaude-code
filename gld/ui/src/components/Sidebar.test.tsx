@@ -72,6 +72,7 @@ const buildActions = (overrides: ActionOverrides = {}) => {
     home: HOME,
     live: new Set<string>(),
     waiting: new Set<string>(),
+    shell: new Set<string>(),
     asking: new Set<string>(),
     rc: new Set<string>(),
     background: new Set<string>(),

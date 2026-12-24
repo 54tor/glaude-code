@@ -48,6 +48,7 @@ export type Actions = {
   rc: Set<string> // parmi `live`, les sessions reliées à claude.ai (remote control)
   background: Set<string> // parmi `live`, les tâches de fond (sans terminal)
   waiting: Set<string> // ouvertes, en attente de votre message
+  shell: Set<string> // parmi `waiting`, celles dont un shell de fond tourne encore
   asking: Set<string> // ouvertes, avec une question ou une demande d'autorisation ouverte dans leur terminal
   hit: (id: string) => Hit | undefined
   registeredDirs: string[] // dossiers ajoutés à la main, sans session

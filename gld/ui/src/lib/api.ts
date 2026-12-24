@@ -45,6 +45,7 @@ export type Data = {
   live: string[]
   background?: string[]
   waiting: string[]
+  shell?: string[]
   rc?: string[]
   asking?: string[]
   vgroups: VGroup[]
@@ -340,6 +341,7 @@ export type BgTask = {
 export type LiveState = {
   said?: string
   open: boolean
+  shell?: boolean
   status: string
   activity: string
   thinking: boolean
