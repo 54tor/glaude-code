@@ -287,3 +287,36 @@ func TestGitStatesNeRelancePasGitPourUnDossierDejaEnLecture(t *testing.T) {
 		t.Fatalf("%d git status pour un seul dossier", nombreObtenu)
 	}
 }
+
+// Un filtre « clean » du dépôt ou d'un sous-module est une commande : afficher l'état ne doit pas la lancer.
+func TestRunGitStatusNeverRunsTheFiltersOfTheRepository(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "execute")
+	setTrap := func(workTree, filterName string) {
+		git(t, workTree, "config", "filter."+filterName+".clean", "touch '"+marker+"'; cat")
+		infoDir := filepath.Join(git(t, workTree, "rev-parse", "--absolute-git-dir"), "info")
+		if err := os.MkdirAll(infoDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeReviewFile(t, infoDir, "attributes", "*.txt filter="+filterName+"\n")
+		later := time.Now().Add(time.Hour)
+		if err := os.Chtimes(filepath.Join(workTree, "garde.txt"), later, later); err != nil {
+			t.Fatal(err)
+		}
+	}
+	trappedRepo := reviewRepo(t)
+	setTrap(trappedRepo, "piege")
+	parentRepo, subRepo := reviewRepo(t), reviewRepo(t)
+	git(t, parentRepo, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", subRepo, "sous")
+	git(t, parentRepo, "commit", "-q", "-m", "sous-module")
+	setTrap(filepath.Join(parentRepo, "sous"), "piege-du-sous-module")
+
+	for caseName, repo := range map[string]string{"dépôt": trappedRepo, "sous-module": parentRepo} {
+		if _, err := runGitStatus(repo); err != nil {
+			t.Errorf("%s : %v", caseName, err)
+		}
+		if _, err := os.Stat(marker); !os.IsNotExist(err) {
+			t.Errorf("%s : filtre exécuté", caseName)
+		}
+		_ = os.Remove(marker)
+	}
+}

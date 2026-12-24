@@ -130,13 +130,18 @@ func parseGitStatus(statusOutput string) GitState {
 	return state
 }
 
-// runGitStatus : core.fsmonitor est neutralisé, car un dépôt qui ne nous appartient pas pourrait y mettre une commande à exécuter.
+// runGitStatus : core.fsmonitor et les filtres sont neutralisés, car un dépôt qui ne nous appartient pas pourrait y mettre une
+// commande à exécuter. L'intérieur des sous-modules est ignoré : leurs filtres ne sont pas connus d'ici.
 func runGitStatus(dir string) (string, error) {
+	filterEnv, err := reviewFilterEnv(dir)
+	if err != nil {
+		return "", err
+	}
 	commandContext, cancel := context.WithTimeout(context.Background(), gitCommandTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(commandContext, "git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", dir, "status", "--porcelain=v2", "--branch", "-z") // #nosec G702 -- exécutable fixe, arguments en tableau, sans shell
+	cmd := exec.CommandContext(commandContext, "git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", dir, "status", "--porcelain=v2", "--branch", "--ignore-submodules=dirty", "-z") // #nosec G702 -- exécutable fixe, arguments en tableau, sans shell
 	cmd.WaitDelay = time.Second
-	cmd.Env = append(childEnv(), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(append(childEnv(), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0"), filterEnv...)
 	applyRunAs(cmd)
 	output, err := cmd.Output()
 	return string(output), err

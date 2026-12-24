@@ -151,6 +151,9 @@ commentaires en attente sont gardés sur le serveur : une revue commencée sur u
 sous-modules ne sont pas montrés, et les filtres git (git-lfs, par exemple) sont désactivés pendant la lecture. Seuls
 un dépôt classique (`.git` dans le dossier) et ses worktrees liés sont revus.
 
+L'état git affiché à côté des dossiers est lu avec la même prudence : filtres désactivés et contenu des sous-modules
+ignoré. Un fichier git-lfs intact, mais dont la date a changé, peut donc y apparaître « modifié ».
+
 Un clic droit sur un message du lecteur propose « Bifurquer d'ici » : gld crée une copie de la session arrêtée à ce
 message et l'ouvre, sans toucher à l'originale, même ouverte. La copie se reprend comme toute session fermée ; son en-tête
 renvoie à la session d'origine. Les fichiers modifiés par Claude après ce message ne sont pas restaurés.

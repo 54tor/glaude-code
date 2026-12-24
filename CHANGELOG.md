@@ -21,6 +21,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
+- Sécurité : afficher l'état git d'un dossier n'exécute plus les filtres définis par la configuration du dépôt ou de ses sous-modules. Un fichier git-lfs intact dont la date a changé peut apparaître « modifié », et les modifications à l'intérieur d'un sous-module ne sont plus comptées.
 - Sécurité : lister les commits non poussés ne lance plus le programme de signature (`gpg.program`) désigné par la configuration du dépôt.
 - Pièces jointes : un fichier envoyé à une session est gardé tant que la session existe, corbeille comprise, au lieu d'être effacé après 14 jours.
 - Poussée git : deux demandes envoyées au même instant pour un dépôt n'en lancent plus qu'une ; l'autre reçoit « Une poussée de ce dépôt est déjà en cours ».
