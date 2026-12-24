@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -112,28 +113,20 @@ var gitReadsEnvConfig = sync.OnceValue(func() bool {
 	return gitVersionAtLeast(versionOutput, 2, 31)
 })
 
-// reviewFilterEnv : de quoi rendre inertes les filtres déclarés par le dépôt (git les lance pour comparer un fichier modifié
-// à sa version enregistrée). Les filtres du compte (git-lfs) restent actifs. Les clés sont triées ici, par octets, et non
-// par une expression de git ; les neutralisations passent par l'environnement, clé et valeur séparées, car un nom de
-// filtre peut contenir « = ». Au moindre doute, aucun diff n'est lancé.
+// reviewFilterEnv : de quoi rendre inertes tous les filtres connus de git (il les lance pour comparer un fichier modifié à
+// sa version enregistrée). Ceux du compte le sont aussi : un réglage local du dépôt peut leur faire lancer une commande.
+// Les clés sont triées ici, par octets, et non par une expression de git ; les neutralisations passent par
+// l'environnement, clé et valeur séparées, car un nom de filtre peut contenir « = ». Au moindre doute, aucun diff n'est lancé.
 func reviewFilterEnv(repo string) ([]string, error) {
-	configList, isCapped, _, err := reviewGitRun(repo, nil, "config", "--show-scope", "-z", "--name-only", "--list")
+	configKeys, isCapped, _, err := reviewGitRun(repo, nil, "config", "-z", "--name-only", "--list")
 	if err != nil || isCapped {
 		return nil, errReviewUnsafeRepo
 	}
-	fields := strings.Split(strings.TrimSuffix(configList, "\x00"), "\x00")
-	if configList != "" && len(fields)%2 != 0 {
-		return nil, errReviewUnsafeRepo
-	}
 	overrides := map[string]string{}
-	for fieldIndex := 0; fieldIndex+1 < len(fields); fieldIndex += 2 {
-		scope, configKey := fields[fieldIndex], fields[fieldIndex+1]
-		isAccountScope := scope == "system" || scope == "global"
+	for _, configKey := range strings.Split(configKeys, "\x00") {
 		lastDot := strings.LastIndexByte(configKey, '.')
-		if isAccountScope || !strings.HasPrefix(configKey, "filter.") || lastDot < len("filter") {
-			continue
-		}
-		if !slices.Contains(reviewFilterVariables, configKey[lastDot+1:]) {
+		isFilterKey := strings.HasPrefix(configKey, "filter.") && lastDot >= len("filter") && slices.Contains(reviewFilterVariables, configKey[lastDot+1:])
+		if !isFilterKey {
 			continue
 		}
 		filterKey := configKey[:lastDot]
@@ -285,20 +278,30 @@ func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, erro
 	return ReviewDiff{Diff: strings.Join(diffLines, "\n"), Truncated: isCapped}, nil
 }
 
+// isReviewableRepo : git travaillera bien dans le dossier vérifié. core.worktree ou un dossier .git déplacé lui feraient
+// lire un autre endroit, y compris un dossier interdit à l'espace de travail (home, config Claude, auth de gld).
+func isReviewableRepo(repo string) bool {
+	if ideForbiddenRoot(repo) {
+		return false
+	}
+	topLevel, topErr := reviewGit(repo, "rev-parse", "--show-toplevel")
+	gitDir, gitDirErr := reviewGit(repo, "rev-parse", "--absolute-git-dir")
+	if topErr != nil || gitDirErr != nil || topLevel == "" || ideForbiddenRoot(topLevel) || ideForbiddenRoot(gitDir) {
+		return false
+	}
+	resolvedRepo, repoErr := filepath.EvalSymlinks(repo)
+	resolvedTop, resolveErr := filepath.EvalSymlinks(topLevel)
+	return repoErr == nil && resolveErr == nil && pathUnder(resolvedRepo, resolvedTop)
+}
+
 // sessionReviewRepos : les dépôts où la session travaille, son dossier d'abord s'il en est un.
 func sessionReviewRepos(sessionDir string) []string {
 	repos := []string{}
 	if sessionDir == "" {
 		return repos
 	}
-	// Le home et la config Claude sont interdits à l'espace de travail : la revue n'y lance pas git non plus.
-	if !ideForbiddenRoot(sessionDir) {
-		if _, err := reviewGit(sessionDir, "rev-parse", "--git-dir"); err == nil {
-			repos = append(repos, sessionDir)
-		}
-	}
-	for _, repo := range sessionRepos(sessionDir) {
-		if !ideForbiddenRoot(repo) {
+	for _, repo := range append([]string{sessionDir}, sessionRepos(sessionDir)...) {
+		if isReviewableRepo(repo) {
 			repos = append(repos, repo)
 		}
 	}

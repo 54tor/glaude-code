@@ -366,12 +366,11 @@ func TestReviewIgnoresRepositoriesForbiddenToTheWorkspace(t *testing.T) {
 	status(t, handler, "GET", reviewURL("/diff", url.Values{"repo": {home}, "path": {"secret.txt"}}), "", 400)
 }
 
-// Seuls les filtres déclarés par le dépôt sont neutralisés : ceux du compte (git-lfs, par exemple) continuent de servir.
-func TestReviewFilterEnvNeutralisesOnlyTheRepositoryFilters(t *testing.T) {
+// Les filtres du compte sont neutralisés eux aussi : un réglage local du dépôt (lfs.extension.*) peut leur faire lancer une
+// commande.
+func TestReviewFilterEnvNeutralisesEveryFilter(t *testing.T) {
 	repo := reviewRepo(t)
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("GIT_CONFIG_GLOBAL", "")
 	home, _ := os.UserHomeDir()
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[filter \"compte\"]\n\tclean = cat\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -387,14 +386,24 @@ func TestReviewFilterEnvNeutralisesOnlyTheRepositoryFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	joined := strings.Join(environment, "\n")
-	for _, neutralisedKey := range []string{"=filter.depot.clean", "=filter.a=b.process", "=filter.\xffz.clean", "=filter..clean"} {
+	for _, neutralisedKey := range []string{"=filter.compte.clean", "=filter.depot.clean", "=filter.a=b.process", "=filter.\xffz.clean", "=filter..clean"} {
 		if !strings.Contains(joined, neutralisedKey+"\n") {
 			t.Errorf("%q non neutralisé :\n%q", neutralisedKey, joined)
 		}
 	}
-	if strings.Contains(joined, "filter.compte") {
-		t.Errorf("filtre du compte neutralisé :\n%q", joined)
+}
+
+// core.worktree ferait lire à git un autre dossier que celui qu'on a vérifié : un tel dépôt n'est pas proposé.
+func TestReviewIgnoresARepositoryWhoseWorktreeIsElsewhere(t *testing.T) {
+	handler, repo := reviewHarness(t)
+	elsewhere := t.TempDir()
+	writeReviewFile(t, elsewhere, "garde.txt", "contenu d'ailleurs\n")
+	git(t, repo, "config", "core.worktree", elsewhere)
+	_, response, raw := call(t, handler, "GET", reviewURL("", url.Values{}), "")
+	if repos, _ := response["repos"].([]any); len(repos) != 0 {
+		t.Fatalf("dépôt au dossier de travail déplacé proposé : %s", raw)
 	}
+	status(t, handler, "GET", reviewURL("/diff", url.Values{"repo": {repo}, "path": {"garde.txt"}}), "", 400)
 }
 
 func TestGitVersionAtLeast(t *testing.T) {
