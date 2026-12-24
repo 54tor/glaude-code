@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.26.0] - 2026-12-24
+
 ### Ajouté
 - Lecteur : bouton « Changements », la revue d'une session. Diff git de son dépôt (non commité, depuis le remote ou depuis un commit choisi), filtre « Touchés par cette session » coché par défaut (fichiers édités par la session ou ses sous-agents ; les modifications faites par Bash ne sont pas attribuées), commentaires par ligne gardés sur le serveur puis déposés en une revue dans le champ de message. Fermé aux invités ; sans le droit `exec`, le diff se lit sans commentaires. Pendant la lecture, gld n'exécute aucune commande de la configuration git du dépôt, ignore les sous-modules et ne lit qu'un dépôt autonome : `<dépôt>/.git`, ou un worktree lié dont le dépôt principal est lui-même autorisé. Un dossier de travail ou un dossier git déporté, des objets empruntés (`alternates`, lien symbolique) ou un dépôt du home ou de la configuration Claude sont refusés. API : `GET /v1/sessions/{id}/review` (droit `sessions_read`), `GET /v1/sessions/{id}/review/diff` (droit `fs_read`), `GET`/`PUT`/`DELETE /v1/sessions/{id}/review/comments` (droit `exec`).
 - Lecteur : « Bifurquer d'ici » dans le menu d'un message crée une copie de la session arrêtée à ce message et l'ouvre, fermée, sous le titre de l'originale suivi de « (bifurcation) ». L'originale n'est pas modifiée et peut être ouverte. L'en-tête de la copie renvoie à la session d'origine. Refusé tant que le message attend le résultat d'un outil. API : `POST /v1/sessions/{id}/forks` (droit `exec`), et `forks` dans `GET /v1/state`.
@@ -1039,7 +1041,9 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.25.1...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/54tor/glaude-code/compare/v0.25.2...v0.26.0
+[0.25.2]: https://github.com/54tor/glaude-code/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/54tor/glaude-code/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/54tor/glaude-code/compare/v0.24.2...v0.25.0
 [0.24.2]: https://github.com/54tor/glaude-code/compare/v0.24.1...v0.24.2
