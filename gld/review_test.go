@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -345,6 +346,65 @@ func TestReviewReadRoutesRightsAndGuests(t *testing.T) {
 	for pattern, right := range valeurAttendue {
 		if guestRoutes[pattern] || routeRights[pattern] != right {
 			t.Errorf("%s : invité %v, droit %v, attendu %v", pattern, guestRoutes[pattern], routeRights[pattern], right)
+		}
+	}
+}
+
+// Le home et la config Claude sont interdits à l'espace de travail : la revue n'y lance pas git non plus.
+func TestReviewIgnoresRepositoriesForbiddenToTheWorkspace(t *testing.T) {
+	handler, _ := reviewHarness(t)
+	home, _ := os.UserHomeDir()
+	git(t, home, "init", "-q", "-b", "main")
+	writeReviewFile(t, home, "secret.txt", "x\n")
+	put(t, filepath.Join(home, ".claude", "projects", "-p", id1+".jsonl"),
+		`{"type":"user","cwd":"`+home+`","message":{"content":"corrige"}}`+"\n", old)
+	_, response, raw := call(t, handler, "GET", reviewURL("", url.Values{}), "")
+	repos, _ := response["repos"].([]any)
+	if slices.Contains(repos, any(home)) || response["repo"] == home {
+		t.Fatalf("dépôt interdit proposé : %s", raw)
+	}
+	status(t, handler, "GET", reviewURL("/diff", url.Values{"repo": {home}, "path": {"secret.txt"}}), "", 400)
+}
+
+// Seuls les filtres déclarés par le dépôt sont neutralisés : ceux du compte (git-lfs, par exemple) continuent de servir.
+func TestReviewFilterEnvNeutralisesOnlyTheRepositoryFilters(t *testing.T) {
+	repo := reviewRepo(t)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("GIT_CONFIG_GLOBAL", "")
+	home, _ := os.UserHomeDir()
+	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[filter \"compte\"]\n\tclean = cat\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitConfigPath := filepath.Join(repo, ".git", "config")
+	gitConfig, _ := os.ReadFile(gitConfigPath)
+	localFilters := "[filter \"depot\"]\n\tclean = cat\n[filter \"a=b\"]\n\tprocess = cat\n[filter \"\xffz\"]\n\tsmudge = cat\n[filter \"\"]\n\tclean = cat\n"
+	if err := os.WriteFile(gitConfigPath, append(gitConfig, []byte(localFilters)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	environment, err := reviewFilterEnv(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(environment, "\n")
+	for _, neutralisedKey := range []string{"=filter.depot.clean", "=filter.a=b.process", "=filter.\xffz.clean", "=filter..clean"} {
+		if !strings.Contains(joined, neutralisedKey+"\n") {
+			t.Errorf("%q non neutralisé :\n%q", neutralisedKey, joined)
+		}
+	}
+	if strings.Contains(joined, "filter.compte") {
+		t.Errorf("filtre du compte neutralisé :\n%q", joined)
+	}
+}
+
+func TestGitVersionAtLeast(t *testing.T) {
+	versions := map[string]bool{
+		"git version 2.56.1": true, "git version 2.31.0": true, "git version 2.30.9": false, "git version 1.9.5": false,
+		"git version 3.0.0": true, "git version 2.39.5 (Apple Git-154)": true, "": false, "n'importe quoi": false,
+	}
+	for versionOutput, valeurAttendue := range versions {
+		if valeurObtenue := gitVersionAtLeast(versionOutput, 2, 31); valeurObtenue != valeurAttendue {
+			t.Errorf("%q : %v, attendu %v", versionOutput, valeurObtenue, valeurAttendue)
 		}
 	}
 }

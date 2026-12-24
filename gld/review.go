@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const (
@@ -49,11 +50,12 @@ type ReviewBase struct {
 // pilotes de diff, conversions de texte, filtres, vérification de signature) ni aucun transport ne doit s'exécuter pendant
 // une simple lecture.
 var (
-	reviewGitHardening  = []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"}
-	reviewDiffHardening = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--submodule=short"}
-	reviewGitEnv        = []string{"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0"}
-	reviewFilterKeyRe   = regexp.MustCompile(`(?s)^filter\.(.*)\.(clean|smudge|process|required)$`)
-	errReviewUnsafeRepo = terr("srv.review.depotNonSur")
+	reviewGitHardening    = []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"}
+	reviewDiffHardening   = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--submodule=short"}
+	reviewGitEnv          = []string{"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0"}
+	reviewFilterVariables = []string{"clean", "smudge", "process", "required"}
+	gitVersionRe          = regexp.MustCompile(`^git version (\d+)\.(\d+)`)
+	errReviewUnsafeRepo   = terr("srv.review.depotNonSur")
 )
 
 // reviewGitRun : une commande git de lecture sur un dépôt de session, sortie coupée à reviewDiffBytesMax octets (un fichier
@@ -93,27 +95,56 @@ func reviewGit(repo string, args ...string) (string, error) {
 	return output, err
 }
 
-// reviewFilterEnv : de quoi rendre inertes les filtres déclarés par le dépôt (git les lance pour comparer un fichier modifié
-// à sa version enregistrée). Les neutralisations passent par l'environnement, clé et valeur séparées : un nom de filtre peut
-// contenir « = ». Si la liste des filtres ne peut pas être lue ou comprise, aucun diff n'est lancé.
-func reviewFilterEnv(repo string) ([]string, error) {
-	configKeys, isCapped, exitCode, err := reviewGitRun(repo, nil, "config", "-z", "--name-only", "--get-regexp", `^filter\..*\.(clean|smudge|process|required)$`)
-	hasNoFilter := exitCode == 1 && configKeys == ""
-	if hasNoFilter {
-		return nil, nil
+// gitVersionAtLeast lit la sortie de `git version`.
+func gitVersionAtLeast(versionOutput string, wantMajor, wantMinor int) bool {
+	match := gitVersionRe.FindStringSubmatch(versionOutput)
+	if match == nil {
+		return false
 	}
+	major, _ := strconv.Atoi(match[1])
+	minor, _ := strconv.Atoi(match[2])
+	return major > wantMajor || (major == wantMajor && minor >= wantMinor)
+}
+
+// gitReadsEnvConfig : GIT_CONFIG_COUNT n'existe que depuis git 2.31 ; un git plus ancien l'ignorerait sans rien dire.
+var gitReadsEnvConfig = sync.OnceValue(func() bool {
+	versionOutput, _ := gitOut1(".", "version")
+	return gitVersionAtLeast(versionOutput, 2, 31)
+})
+
+// reviewFilterEnv : de quoi rendre inertes les filtres déclarés par le dépôt (git les lance pour comparer un fichier modifié
+// à sa version enregistrée). Les filtres du compte (git-lfs) restent actifs. Les clés sont triées ici, par octets, et non
+// par une expression de git ; les neutralisations passent par l'environnement, clé et valeur séparées, car un nom de
+// filtre peut contenir « = ». Au moindre doute, aucun diff n'est lancé.
+func reviewFilterEnv(repo string) ([]string, error) {
+	configList, isCapped, _, err := reviewGitRun(repo, nil, "config", "--show-scope", "-z", "--name-only", "--list")
 	if err != nil || isCapped {
 		return nil, errReviewUnsafeRepo
 	}
+	fields := strings.Split(strings.TrimSuffix(configList, "\x00"), "\x00")
+	if configList != "" && len(fields)%2 != 0 {
+		return nil, errReviewUnsafeRepo
+	}
 	overrides := map[string]string{}
-	for _, configKey := range strings.Split(strings.TrimRight(configKeys, "\x00"), "\x00") {
-		match := reviewFilterKeyRe.FindStringSubmatch(configKey)
-		if match == nil {
-			return nil, errReviewUnsafeRepo
+	for fieldIndex := 0; fieldIndex+1 < len(fields); fieldIndex += 2 {
+		scope, configKey := fields[fieldIndex], fields[fieldIndex+1]
+		isAccountScope := scope == "system" || scope == "global"
+		lastDot := strings.LastIndexByte(configKey, '.')
+		if isAccountScope || !strings.HasPrefix(configKey, "filter.") || lastDot < len("filter") {
+			continue
 		}
-		filterKey := "filter." + match[1]
+		if !slices.Contains(reviewFilterVariables, configKey[lastDot+1:]) {
+			continue
+		}
+		filterKey := configKey[:lastDot]
 		overrides[filterKey+".clean"], overrides[filterKey+".smudge"], overrides[filterKey+".process"] = "", "", ""
 		overrides[filterKey+".required"] = "false"
+	}
+	if len(overrides) == 0 {
+		return nil, nil
+	}
+	if !gitReadsEnvConfig() {
+		return nil, errReviewUnsafeRepo
 	}
 	overrideKeys := slices.Sorted(maps.Keys(overrides))
 	environment := []string{"GIT_CONFIG_COUNT=" + strconv.Itoa(len(overrideKeys))}
@@ -260,10 +291,18 @@ func sessionReviewRepos(sessionDir string) []string {
 	if sessionDir == "" {
 		return repos
 	}
-	if _, err := reviewGit(sessionDir, "rev-parse", "--git-dir"); err == nil {
-		repos = append(repos, sessionDir)
+	// Le home et la config Claude sont interdits à l'espace de travail : la revue n'y lance pas git non plus.
+	if !ideForbiddenRoot(sessionDir) {
+		if _, err := reviewGit(sessionDir, "rev-parse", "--git-dir"); err == nil {
+			repos = append(repos, sessionDir)
+		}
 	}
-	return append(repos, sessionRepos(sessionDir)...)
+	for _, repo := range sessionRepos(sessionDir) {
+		if !ideForbiddenRoot(repo) {
+			repos = append(repos, repo)
+		}
+	}
+	return repos
 }
 
 type reviewTarget struct {
