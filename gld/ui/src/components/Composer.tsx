@@ -1331,21 +1331,22 @@ function TerminalPanel({
         </div>
       )}
       {pendingAsk && !debug && (
-        <div className="max-h-[min(65dvh,36rem)] overflow-y-auto overscroll-contain rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm max-md:max-h-[52dvh]">
+        <div className="max-h-[min(65dvh,36rem)] overflow-hidden rounded-lg border border-warning/50 bg-warning/10 text-sm max-md:max-h-[52dvh]">
           <QuestionCard
             ask={pendingAsk}
             busy={pressing}
             onSubmit={submitAnswers}
-          />
-          <Button
-            size="sm"
-            disabled={pressing}
-            variant="ghost"
-            className="mt-1.5 justify-start"
-            onClick={() => press("Escape")}
           >
-            {t("conversation.composer.escape")}
-          </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={pressing}
+              variant="ghost"
+              onClick={() => press("Escape")}
+            >
+              {t("conversation.composer.escape")}
+            </Button>
+          </QuestionCard>
         </div>
       )}
       {prompt && !pendingAsk && !debug && questionCollapsed && (
