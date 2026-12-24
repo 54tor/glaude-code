@@ -29,7 +29,7 @@
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.1",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "fflate": "^0.8.4",
     "i18next": "^27.2.16",
     "lucide-react": "^1.96.0",
