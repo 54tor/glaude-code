@@ -1,9 +1,10 @@
 #!/bin/sh
-# Installe les dépendances de /deps en root, puis lance la commande sous l'UID de l'hôte.
+# Installe les dépendances de /deps en root, puis lance la commande sous l'UID du point de montage.
 set -eu
 
-uid=${GLD_UID:-1000}
-gid=${GLD_GID:-1000}
+# Le propriétaire de ~/.claude monté est l'utilisateur de l'hôte.
+uid=$(stat -c %u "$HOME/.claude")
+gid=$(stat -c %g "$HOME/.claude")
 deps=/deps
 
 # Les listes peuvent venir d'un éditeur Windows et porter des commentaires.
@@ -34,12 +35,16 @@ install_packages
 getent group "$gid" >/dev/null || groupadd -g "$gid" gld
 getent passwd "$uid" >/dev/null || useradd -u "$uid" -g "$gid" -d "$HOME" -M -s /bin/bash gld
 
-# Docker crée en root les parents des montages.
-mkdir -p "$HOME/.config" "$HOME/.local/bin"
-chown "$uid:$gid" "$HOME" "$HOME/.config" "$HOME/.local" "$HOME/.local/bin"
+# Docker crée en root les parents des montages. -h : ne jamais suivre un lien posé par l'utilisateur.
+mkdir -p "$HOME/.config"
+chown -h "$uid:$gid" "$HOME" "$HOME/.config"
 
-# Les hooks de session appellent gld par ce chemin ; un fichier déjà là (HOME monté) est gardé.
-hook_binary=$HOME/.local/bin/gld-web
-[ -e "$hook_binary" ] || [ -L "$hook_binary" ] || ln -s /usr/local/bin/gld "$hook_binary"
+# Les hooks de session appellent gld par ce chemin ; créé sous l'UID cible, un fichier déjà là est gardé.
+# shellcheck disable=SC2016 # $HOME est développé par le shell cible
+setpriv --reuid "$uid" --regid "$gid" --init-groups sh -c '
+	hook_binary=$HOME/.local/bin/gld-web
+	mkdir -p "$HOME/.local/bin" || exit
+	[ -e "$hook_binary" ] || [ -L "$hook_binary" ] || ln -s /usr/local/bin/gld "$hook_binary"
+' || echo "entrypoint: lien gld-web non créé, hooks de session inactifs" >&2
 
 exec setpriv --reuid "$uid" --regid "$gid" --init-groups "$@"

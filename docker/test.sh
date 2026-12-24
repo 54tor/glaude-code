@@ -31,7 +31,7 @@ fail() {
 }
 
 run_args=(
-	-e "GLD_UID=$uid" -e "GLD_GID=$uid" -e "HOME=$home" -e "GLD_WEB_TOKEN=$token"
+	-e "HOME=$home" -e "GLD_WEB_TOKEN=$token"
 	-v "$home/.claude:$home/.claude" -v "$home/.claude.json:$home/.claude.json"
 	-v "$home/.config/gld:$home/.config/gld" -v "$work/deps:/deps:ro"
 )
@@ -72,13 +72,21 @@ docker exec "$container" jq --version || fail "paquet de la liste absent"
 docker exec "$container" test -e /setup-ran || fail "setup.sh non exécuté"
 docker exec "$container" tmux -V || fail "tmux absent"
 grep -q 'Claude Code' <<<"$(docker exec "$container" claude --version)" || fail "claude absent"
-[ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "gld ne tourne pas avec l'UID demandé"
+[ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "gld ne tourne pas avec l'UID du montage"
 docker exec -u "$uid" -e "HOME=$home" "$container" claude mcp add --scope user sonde -- true || fail "claude mcp add"
 as_root "grep -q sonde /work/home/u/.claude.json" || fail "l'écriture de .claude.json n'arrive pas sur l'hôte"
 [ "$(stat -c %u "$home/.claude.json")" = "$uid" ] || fail ".claude.json a changé de propriétaire"
 docker exec -u "$uid" "$container" test -x "$home/.local/bin/gld-web" || fail "les hooks de session n'ont pas de gld-web"
 [ "$(status -b "$work/jar" -H 'Content-Type: application/json' -d "{\"cwd\":\"$home\",\"prompt\":\"bonjour\"}" "http://$address/v1/sessions")" = 201 ] || fail "ouverture de session refusée"
 docker exec -u "$uid" "$container" tmux ls || fail "aucune session tmux"
+docker exec -u "$uid" "$container" sh -c "mv '$home/.local' '$home/.local.ancien' && ln -s /usr/share '$home/.local'"
+docker restart "$container" >/dev/null
+for _ in $(seq 120); do
+	[ "$(docker exec "$container" stat -c %u /proc/1 2>/dev/null)" = "$uid" ] && break
+	sleep 1
+done
+[ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "un lien posé sur .local empêche le redémarrage"
+[ "$(docker exec "$container" stat -c %u /usr/share)" = 0 ] || fail "root a suivi un lien posé par l'utilisateur"
 docker stop "$container" >/dev/null
 
 echo 'paquet-qui-nexiste-pas' >"$work/deps/packages.apt"

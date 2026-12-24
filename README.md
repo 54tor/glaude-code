@@ -80,12 +80,14 @@ Au démarrage du serveur, elle télécharge la dernière release dans `~/.local/
 
 ```sh
 mkdir -p ~/.config/gld
-export GLD_UID=$(id -u) GLD_GID=$(id -g) GLD_PROJECTS="$HOME/projets"
+export GLD_PROJECTS="$HOME/projets"
 docker compose --profile debian up -d --build
 docker compose --profile debian logs
 ```
 
 Le journal donne l'adresse ; ouvrez **http://127.0.0.1:8799** et saisissez le jeton. Fixez-le avec `GLD_WEB_TOKEN`, sinon il est généré et conservé dans `~/.config/gld/web.token`. Le port n'est publié que sur la machine ; si un `gld` y tourne déjà en 8799, choisissez-en un autre avec `GLD_WEB_PORT`.
+
+gld et Claude tournent sous le propriétaire de `~/.claude`.
 
 **Ajouter des dépendances**, sans reconstruire l'image : créez dans `docker/deps/` `packages.apt` ou `packages.apk` (un paquet par ligne, `#` pour commenter) et, au besoin, `setup.sh`. Ils sont exécutés **en root** au démarrage du conteneur (`docker compose restart`) ; réservez ce dossier à vous seul.
 
