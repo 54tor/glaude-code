@@ -432,7 +432,7 @@ export type Ls = {
 }
 // Réponse textuelle d'une action de l'API /v1 (toast).
 export type Said = { message: string }
-export type AskOption = { label: string; description?: string }
+type AskOption = { label: string; description?: string }
 export type AskQuestion = {
   question: string
   header?: string
