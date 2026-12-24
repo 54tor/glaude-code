@@ -19,6 +19,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Dépendances Go : coder/websocket 1.8.17 (correctifs de la fermeture des connexions temps réel), gofakeit 7.20.1.
 
 ### Corrigé
+- Pièces jointes : un fichier envoyé à une session est gardé tant que la session existe, corbeille comprise, au lieu d'être effacé après 14 jours.
 - Sécurité : « Maintenir au chaud », le rapport d'un push en échec et l'envoi d'un message ne peuvent plus répondre à un dialogue ouvert dans le terminal. Leur touche Entrée pouvait accepter une demande d'autorisation à votre place ; l'envoi est maintenant refusé, et le rapport de push attend dans la file de messages.
 - Configuration › Exporter : « Dossiers temporaires orphelins » ne compte plus et n'efface plus ceux des sessions d'un autre dossier Claude (compte pro, perso…) ni ceux des sessions en corbeille.
 - `projects/` remplacé par un lien symbolique : les pièces jointes, collages et instantanés de shell encore cités par une conversation ne sont plus pris pour des restes.

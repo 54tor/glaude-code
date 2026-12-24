@@ -15,7 +15,8 @@ const (
 	attachGrace    = 24 * time.Hour
 	orphanTrashSub = ".trash"
 	// ownerKept : fichier restauré à la main, rangé dans l'index pour que la passe de fond ne le remette pas à la corbeille.
-	ownerKept = "-"
+	ownerKept       = "-"
+	sessionIDLength = 36
 )
 
 var errOrphanName = terr("srv.attachtrash.nomInvalide")
@@ -40,8 +41,7 @@ func validOrphanName(name string) bool {
 }
 
 func hasSessionPrefix(name string) bool {
-	const idLength = 36
-	return len(name) > idLength && name[idLength] == '-' && idRe.MatchString(name[:idLength])
+	return len(name) > sessionIDLength && name[sessionIDLength] == '-' && idRe.MatchString(name[:sessionIDLength])
 }
 
 func isUnownedCandidate(name string) bool {

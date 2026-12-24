@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io/fs"
 	"path/filepath"
 	"regexp"
@@ -47,6 +48,21 @@ func attachmentCitations() map[string][]string {
 	}
 	walkTranscripts(visit)
 	return citations
+}
+
+// sessionsWithTranscript : les sessions de projects/ et de la corbeille. Un projects/ illisible est une erreur : toutes passeraient pour supprimées.
+func sessionsWithTranscript() (map[string]bool, error) {
+	if _, err := readDirTrusted(root); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	sessionIDs := map[string]bool{}
+	walkTranscripts(func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && strings.HasSuffix(path, ".jsonl") {
+			sessionIDs[sessionOfTranscript(path)] = true
+		}
+		return nil
+	})
+	return sessionIDs, nil
 }
 
 // walkTranscripts parcourt projects/ puis la corbeille : une session restaurée ne doit pas trouver absents les fichiers qu'elle cite.

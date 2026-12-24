@@ -55,7 +55,7 @@ func imageExt(content []byte) string {
 	return ""
 }
 
-// saveImage range une image dans le dossier privé et renvoie son chemin ; les images de plus de 14 jours sont retirées au passage.
+// saveImage range une image dans le dossier privé et renvoie son chemin ; celles de plus de 14 jours sans session sont retirées au passage.
 func saveImage(content []byte, sessionID string) (string, error) {
 	if len(content) == 0 || len(content) > imgMax {
 		return "", terr("srv.images.imageVideOuTrop")
@@ -94,14 +94,7 @@ func saveBlob(content []byte, ext, sessionID string) (string, error) {
 	if mkdirErr := rMkdirAll(cfgDir(), dir, 0o700); mkdirErr != nil {
 		return "", mkdirErr
 	}
-	owners, ownersErr := loadOwners() // index illisible : on ne sait plus quels fichiers garder, rien n'est retiré
-	if entries, listErr := readDirTrusted(dir); listErr == nil && ownersErr == nil {
-		for _, entry := range entries {
-			if fileInfo, infoErr := entry.Info(); infoErr == nil && fileInfo.Mode().IsRegular() && entry.Name() != ownersFile && owners[entry.Name()] != ownerKept && time.Since(fileInfo.ModTime()) > imgKeep {
-				rRemove(cfgDir(), filepath.Join(dir, entry.Name()))
-			}
-		}
-	}
+	purgeOldUploads()
 	var randomSuffix [4]byte
 	rand.Read(randomSuffix[:])
 	filePath := filepath.Join(dir, sessionID+time.Now().Format("20060102-150405")+"-"+hex.EncodeToString(randomSuffix[:])+ext)
@@ -118,6 +111,42 @@ func saveBlob(content []byte, ext, sessionID string) (string, error) {
 		return "", err
 	}
 	return filePath, nil
+}
+
+// purgeOldUploads retire les fichiers de plus de 14 jours qui n'appartiennent à aucune session existante, corbeille comprise.
+func purgeOldUploads() {
+	owners, ownersErr := loadOwners() // index illisible : on ne sait plus quels fichiers garder, rien n'est retiré
+	entries, listErr := readDirTrusted(imagesDir())
+	if ownersErr != nil || listErr != nil {
+		return
+	}
+	var existingSessions map[string]bool
+	for _, entry := range entries {
+		name := entry.Name()
+		fileInfo, infoErr := entry.Info()
+		if infoErr != nil || !fileInfo.Mode().IsRegular() || name == ownersFile || time.Since(fileInfo.ModTime()) <= imgKeep {
+			continue
+		}
+		owner := owners[name]
+		if hasSessionPrefix(name) {
+			owner = name[:sessionIDLength]
+		}
+		if owner == ownerKept {
+			continue
+		}
+		if owner != "" {
+			if existingSessions == nil {
+				var err error
+				if existingSessions, err = sessionsWithTranscript(); err != nil {
+					return
+				}
+			}
+			if existingSessions[owner] {
+				continue
+			}
+		}
+		rRemove(cfgDir(), filepath.Join(imagesDir(), name))
+	}
 }
 
 // dropSessionFiles retire les images et fichiers joints déposés pour ces sessions (préfixe « <id>- »).

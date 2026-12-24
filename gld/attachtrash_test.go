@@ -219,3 +219,47 @@ func TestCitationsFollowASymlinkedProjectsFolder(t *testing.T) {
 		t.Fatalf("valeurObtenue=%v, valeurAttendue=[%s]", valeurObtenue, id1)
 	}
 }
+
+func TestAgePurgeKeepsFilesOfExistingSessions(t *testing.T) {
+	cfg := t.TempDir()
+	use(cfg)
+	const age = 20 * 24 * time.Hour
+	sessionCorbeille, sessionDisparue := "aaaaaaaa-0000-0000-0000-000000000001", "aaaaaaaa-0000-0000-0000-000000000002"
+	put(t, filepath.Join(root, "-p", sessionA+".jsonl"), "{}\n", old)
+	put(t, filepath.Join(sessionTrashDir(), sessionCorbeille, sessionCorbeille+".jsonl"), "{}\n", old)
+	gardes := []string{
+		deposerFichier(t, sessionA+"-prefixe.png", age),
+		deposerFichier(t, "indexe.png", age),
+		deposerFichier(t, sessionCorbeille+"-corbeille.png", age),
+	}
+	retires := []string{
+		deposerFichier(t, sessionDisparue+"-prefixe.png", age),
+		deposerFichier(t, "indexe-disparu.png", age),
+	}
+	saveOwners(map[string]string{"indexe.png": sessionA, "indexe-disparu.png": sessionDisparue})
+	if _, erreur := saveBlob([]byte("x"), ".png", ""); erreur != nil {
+		t.Fatal(erreur)
+	}
+	for _, chemin := range gardes {
+		if !existe(chemin) {
+			t.Errorf("%s effacé alors que sa session existe", filepath.Base(chemin))
+		}
+	}
+	for _, chemin := range retires {
+		if existe(chemin) {
+			t.Errorf("%s gardé alors que sa session n'existe plus", filepath.Base(chemin))
+		}
+	}
+}
+
+func TestAgePurgeSparesSessionFilesWhenProjectsCannotBeRead(t *testing.T) {
+	use(t.TempDir())
+	put(t, root, "pas un dossier", 0)
+	chemin := deposerFichier(t, sessionA+"-prefixe.png", 20*24*time.Hour)
+	if _, erreur := saveBlob([]byte("x"), ".png", ""); erreur != nil {
+		t.Fatal(erreur)
+	}
+	if !existe(chemin) {
+		t.Fatal("fichier effacé sans savoir si sa session existe")
+	}
+}
