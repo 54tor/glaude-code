@@ -318,6 +318,7 @@ func reviewTargetOf(responseWriter http.ResponseWriter, request *http.Request) (
 }
 
 func registerReviewRoutes(mux *http.ServeMux) {
+	registerReviewCommentRoutes(mux)
 	mux.HandleFunc("GET /v1/sessions/{id}/review", func(responseWriter http.ResponseWriter, request *http.Request) {
 		target, isValid := reviewTargetOf(responseWriter, request)
 		if !isValid {

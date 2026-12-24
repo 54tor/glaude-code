@@ -574,6 +574,7 @@
   },
   "srv.review.baseIndisponible": "Base de comparaison indisponible pour ce dépôt",
   "srv.review.depotNonSur": "Configuration git du dépôt illisible : diff non lancé",
+  "srv.review.fichierIllisible": "Fichier des revues illisible : {{.A1}}",
   "srv.rewind.fait": "Session ramenée à ce message : {{.A1}} message(s) retiré(s)",
   "srv.rewind.sessionOuverte": "session ouverte : ferme-la avant de revenir en arrière",
   "srv.http_util.tropDElements": "trop d'éléments dans la requête",

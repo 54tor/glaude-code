@@ -112,7 +112,8 @@ var routeRights = map[string]Right{
 	"GET /v1/trust/pending": RightExec, "POST /v1/trust/answers": RightExec, "PUT /v1/sessions/{id}/process": RightExec, "PUT /v1/projects/{dir}/process": RightExec, "POST /v1/git/pushes": RightExec, "POST /v1/git/push-runs": RightExec, "GET /v1/git/push-runs": RightExec, "GET /v1/git/push-runs/{id}/output": RightExec, "DELETE /v1/git/push-runs/{id}": RightExec, "DELETE /v1/git/push-runs/{id}/process": RightExec,
 	"GET /v1/directories": RightExec, "POST /v1/directories": RightExec, "DELETE /v1/directories": RightExec, "POST /v1/uploads/images": RightExec, "POST /v1/uploads/files": RightExec,
 	// Agissent sur les sessions : fermeture, suppression de transcriptions, tours de modèle.
-	"DELETE /v1/sessions": RightExec, "DELETE /v1/sessions/{id}/conversation": RightExec, "POST /v1/sessions/{id}/forks": RightExec, "PATCH /v1/sessions/{id}": RightExec, "PATCH /v1/sessions": RightExec, "PUT /v1/keepwarm": RightExec,
+	"DELETE /v1/sessions": RightExec, "DELETE /v1/sessions/{id}/conversation": RightExec, "POST /v1/sessions/{id}/forks": RightExec,
+	"GET /v1/sessions/{id}/review/comments": RightExec, "PUT /v1/sessions/{id}/review/comments": RightExec, "DELETE /v1/sessions/{id}/review/comments": RightExec, "PATCH /v1/sessions/{id}": RightExec, "PATCH /v1/sessions": RightExec, "PUT /v1/keepwarm": RightExec,
 	"GET /v1/teams/catalog": RightSessionsRead, "POST /v1/teams/compositions": RightSessionsRead, "GET /v1/teams": RightSessionsRead,
 	"GET /v1/teams/{team}/run": RightSessionsRead, "GET /v1/teams/{team}/run/screen": RightSessionsRead,
 	"POST /v1/teams/{team}/runs": RightExec, "POST /v1/teams/{team}/run/messages": RightExec, "POST /v1/teams/{team}/run/keystrokes": RightExec, "DELETE /v1/teams/{team}/run": RightExec,

@@ -574,6 +574,7 @@
   },
   "srv.review.baseIndisponible": "Comparison base unavailable for this repository",
   "srv.review.depotNonSur": "Unreadable git configuration for this repository: diff not run",
+  "srv.review.fichierIllisible": "Unreadable reviews file: {{.A1}}",
   "srv.rewind.fait": "Session rewound to this message: {{.A1}} message(s) removed",
   "srv.rewind.sessionOuverte": "session is open: close it before rewinding",
   "srv.http_util.tropDElements": "too many items in the request",

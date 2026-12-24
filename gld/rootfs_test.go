@@ -105,8 +105,11 @@ func TestFichiersDeDonneesNeSuiventPasLesLiens(t *testing.T) {
 	use(cfg)
 	victim := filepath.Join(out, "victime")
 	os.WriteFile(victim, []byte("intact"), 0o600)
-	for _, filePath := range []string{"gld-web-notes.json.tmp", "gld-web-tabs.json.tmp", "gld-web-groups.json.tmp"} {
+	for _, filePath := range []string{"gld-web-notes.json.tmp", "gld-web-tabs.json.tmp", "gld-web-groups.json.tmp", "gld-web-reviews.json.tmp"} {
 		os.Symlink(victim, filepath.Join(cfg, filePath))
+	}
+	if err := saveReviewComments(id1, []ReviewComment{{Repo: "/home/u/p", Path: "a.go", Side: reviewSideNew, Line: 1, Text: "x"}}); err != nil {
+		t.Fatal(err)
 	}
 	if err := notesSave(map[string]string{"p/x": "y"}); err != nil {
 		t.Fatal(err)

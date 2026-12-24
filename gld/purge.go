@@ -238,6 +238,9 @@ func purgeOne(dir, sessionID string, snaps map[string]bool) (removedCount int, f
 			removedCount++
 		}
 	}
+	if forgetErr := saveReviewComments(sessionID, nil); forgetErr != nil {
+		fails = append(fails, forgetErr.Error())
+	}
 	scratchRemoved, scratchFails := purgeScratch(dir, sessionID)
 	return removedCount + scratchRemoved, append(fails, scratchFails...)
 }
