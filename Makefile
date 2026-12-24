@@ -40,6 +40,7 @@ deb:
 
 test-docker:
 	bash docker/test.sh debian
+	bash docker/test.sh alpine
 
 test-deb:
 	sh packaging/deb/test.sh

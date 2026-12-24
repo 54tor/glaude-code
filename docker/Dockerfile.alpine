@@ -1,0 +1,28 @@
+# hadolint global ignore=DL3007,DL3008,DL3018
+# Versions flottantes voulues : aucune image ni paquet épinglé.
+FROM node:lts-slim AS ui
+WORKDIR /src/gld
+COPY gld/ ./
+WORKDIR /src/gld/ui
+RUN npm ci && npm run build
+
+FROM golang:latest AS build
+ARG VERSION=dev
+WORKDIR /src/gld
+COPY gld/ ./
+COPY --from=ui /src/gld/ui/dist ./ui/dist
+RUN CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=${VERSION}" -o /out/gld .
+
+FROM alpine:latest
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+RUN apk add --no-cache bash ca-certificates curl git ripgrep setpriv shadow tmux \
+ && curl -fsSL https://downloads.claude.ai/keys/claude-code.rsa.pub -o /etc/apk/keys/claude-code.rsa.pub \
+ && echo '395759c1f7449ef4cdef305a42e820f3c766d6090d142634ebdb049f113168b6  /etc/apk/keys/claude-code.rsa.pub' | sha256sum -c - \
+ && echo 'https://downloads.claude.ai/claude-code/apk/stable' >> /etc/apk/repositories \
+ && apk add --no-cache claude-code
+COPY --from=build /out/gld /usr/local/bin/gld
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+ENV GLD_WEB_LISTEN=0.0.0.0 DISABLE_AUTOUPDATER=1 LANG=C.UTF-8 USE_BUILTIN_RIPGREP=0
+EXPOSE 8799
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["gld"]
