@@ -143,6 +143,9 @@ func syncSessionHooks(enabled bool) (bool, error) {
 	if readErr == nil && jsonEquivalent(current, wanted) {
 		return false, nil
 	}
+	if isSymlink(settingsPath) { // l'écriture remplacerait le lien, et le dépôt de dotfiles ne serait plus à jour
+		return false, terr("srv.configwrite.estUnLienSymbolique", "A1", settingsPath)
+	}
 	return true, rWriteAtomic(cfgDir(), settingsPath, wanted, settingsFileModes)
 }
 

@@ -127,3 +127,26 @@ func TestSyncSessionHooksLimitsToolHooksToAskUserQuestion(t *testing.T) {
 		t.Errorf("désinstallation incomplète : %+v", afterRemoval)
 	}
 }
+
+func TestSyncSessionHooksLeavesASymlinkedSettingsFileAlone(t *testing.T) {
+	settingsPath := useTempConfigDir(t)
+	os.MkdirAll(filepath.Dir(settingsPath), 0o755)
+	cible := filepath.Join(t.TempDir(), "settings.json")
+	const contenuCible = `{"model":"x"}`
+	os.WriteFile(cible, []byte(contenuCible), 0o600)
+	if err := os.Symlink(cible, settingsPath); err != nil {
+		t.Skip("liens symboliques indisponibles")
+	}
+	if changed, err := syncSessionHooks(true); err == nil || changed {
+		t.Errorf("changed=%v err=%v, valeurAttendue=refus", changed, err)
+	}
+	if valeurObtenue, err := os.Readlink(settingsPath); err != nil || valeurObtenue != cible {
+		t.Errorf("lien remplacé : %q %v", valeurObtenue, err)
+	}
+	if valeurObtenue, _ := os.ReadFile(cible); string(valeurObtenue) != contenuCible {
+		t.Errorf("cible modifiée : %s", valeurObtenue)
+	}
+	if changed, err := syncSessionHooks(false); err != nil || changed {
+		t.Errorf("rien à retirer : changed=%v err=%v, valeurAttendue=aucune erreur", changed, err)
+	}
+}
