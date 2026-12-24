@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { toast } from "@/lib/notify"
@@ -523,6 +524,21 @@ describe("Composer, carte de question donnée par le serveur", () => {
     validate()
     await screen.findByText(i18n.t("conversation.composer.answerMismatch"))
     expect(screen.getByText(/Quelle couleur \? : Rouge/)).toBeTruthy()
+  })
+
+  it("ferme le bandeau d'écart à la demande", async () => {
+    vi.spyOn(api, "sessionAnswers").mockResolvedValue({
+      recorded: [{ q: "Quelle couleur ?", a: "Rouge" }],
+      mismatch: true,
+    })
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    const banner = await screen.findByRole("alert")
+    fireEvent.click(
+      within(banner).getByRole("button", { name: i18n.t("common.close") })
+    )
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 
   it("retire le bandeau d'écart quand une nouvelle question arrive", async () => {

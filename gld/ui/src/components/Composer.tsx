@@ -1311,11 +1311,25 @@ function TerminalPanel({
           role="alert"
           className="rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm"
         >
-          <p className="font-medium">
-            {askOutcome.recorded.length > 0
-              ? t("conversation.composer.answerMismatch")
-              : t("conversation.composer.answerNotRecorded")}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-medium">
+              {askOutcome.recorded.length > 0
+                ? t("conversation.composer.answerMismatch")
+                : t("conversation.composer.answerNotRecorded")}
+            </p>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="shrink-0"
+              onClick={() => {
+                setAskOutcome(null)
+                setDebug(false)
+              }}
+            >
+              {t("common.close")}
+            </Button>
+          </div>
           {askOutcome.recorded.length > 0 && (
             <ul
               className="mt-1 list-disc pl-5"
