@@ -238,3 +238,34 @@ func TestPendingQueueDequeueSkipsHiddenResidue(t *testing.T) {
 		}
 	}
 }
+
+func TestPendingQueueBorneLesEtatsGardes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.jsonl")
+	if err := os.WriteFile(path, []byte(`{"type":"queue-operation","operation":"enqueue","content":"gardé","timestamp":"t"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pqMu.Lock()
+	etatsAvant := pqSeen
+	pqSeen = map[string]pqState{}
+	for indexTranscript := range pqSeenMax {
+		pqSeen[fmt.Sprintf("/absent/%d.jsonl", indexTranscript)] = pqState{}
+	}
+	pqMu.Unlock()
+	t.Cleanup(func() {
+		pqMu.Lock()
+		pqSeen = etatsAvant
+		pqMu.Unlock()
+	})
+
+	messagesEnAttente := pendingQueue(path)
+
+	if len(messagesEnAttente) != 1 || messagesEnAttente[0].T != "gardé" {
+		t.Fatalf("file relue après la purge : %+v", messagesEnAttente)
+	}
+	pqMu.Lock()
+	valeurObtenue := len(pqSeen)
+	pqMu.Unlock()
+	if valeurAttendue := 1; valeurObtenue != valeurAttendue {
+		t.Fatalf("états gardés : %d, attendu %d", valeurObtenue, valeurAttendue)
+	}
+}

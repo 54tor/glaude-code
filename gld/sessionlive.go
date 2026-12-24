@@ -78,11 +78,13 @@ type Queued struct {
 // en charge. « dequeue » retire le plus ancien ; « remove » (l'utilisateur reprend son message) retire celui du même texte.
 // La file se reconstruit depuis le début du transcript (un enqueue ancien, hors d'une fenêtre de fin, ferait retirer au dequeue
 // suivant le mauvais message) ; seules les lignes ajoutées depuis le passage précédent sont lues.
-// ponytail: un état par transcript relevé, jamais oublié ; borner si le nombre de sessions suivies devient grand.
+// ponytail: purge complète à pqSeenMax états, après quoi chaque transcript encore suivi se relit une fois depuis le début ; passer à une éviction du plus ancien si ces relectures pèsent.
 type pqState struct {
 	off int64
 	q   []Queued
 }
+
+const pqSeenMax = 4096
 
 var (
 	pqMu   sync.Mutex
@@ -115,6 +117,9 @@ func pendingQueue(path string) []Queued {
 		if bytes.Contains(transcriptLine, []byte(`"queue-operation"`)) {
 			queueState.q = applyQueueOp(queueState.q, transcriptLine)
 		}
+	}
+	if _, alreadyKept := pqSeen[path]; !alreadyKept && len(pqSeen) >= pqSeenMax {
+		pqSeen = map[string]pqState{}
 	}
 	pqSeen[path] = queueState
 	visible := []Queued{}
