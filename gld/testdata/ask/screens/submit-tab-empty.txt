@@ -1,0 +1,6 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Fruits
+  Fruits:  Not answered
+  ❯ 1. Submit answers
+    2. Cancel
+  ↑/↓ to navigate · ← to go back · enter to select · esc to cancel

@@ -144,8 +144,13 @@ export function QuestionCard({
         draftIndex === questionIndex ? draft : previousDraft
       )
     )
-  const isComplete =
-    drafts.length === ask.questions.length && drafts.every(isAnswered)
+  const hasEveryDraft = drafts.length === ask.questions.length
+  const isAllAnswered = hasEveryDraft && drafts.every(isAnswered)
+  const isSubmittable = // des cases toutes vides sont une réponse admise par la CLI
+    hasEveryDraft &&
+    ask.questions.every(
+      (asked, askedIndex) => asked.multiSelect || isAnswered(drafts[askedIndex])
+    )
   const lastIndex = ask.questions.length - 1
   const questionIndex = Math.min(shownIndex, lastIndex)
   const question = ask.questions[questionIndex]
@@ -154,13 +159,13 @@ export function QuestionCard({
   useEffect(() => {
     shownTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
   }, [questionIndex])
-  const offersSubmit = isComplete || questionIndex === lastIndex
+  const offersSubmit = isAllAnswered || questionIndex === lastIndex
   return (
     <form
       className="flex max-h-[inherit] min-h-0 flex-col"
       onSubmit={(submitEvent) => {
         submitEvent.preventDefault()
-        if (isComplete) {
+        if (offersSubmit && isSubmittable) {
           if (!busy) onSubmit(drafts.map(toReply))
           return
         }
@@ -215,7 +220,7 @@ export function QuestionCard({
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-warning/30 px-3 py-2">
         {offersSubmit ? (
-          <Button type="submit" size="sm" disabled={!isComplete || busy}>
+          <Button type="submit" size="sm" disabled={!isSubmittable || busy}>
             <Send /> {t("conversation.composer.validate")}
           </Button>
         ) : (

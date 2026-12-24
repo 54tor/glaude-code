@@ -14,15 +14,17 @@ numéro `nombre d'options + 1`.
 | Plusieurs questions, cases | `tabs.jsonl` | `1` `3` puis `Down` × 4, `Enter` | Même geste ; la ligne s'appelle « Next » et ouvre l'onglet suivant |
 | Réponse libre, choix unique | `tabs.jsonl` | `Down` × (options), texte collé, `Enter` | Le texte remplace le libellé de la ligne ; `Enter` valide la question |
 | Réponse libre, cases | `multi-other.jsonl` | `Down` × (options), texte collé, `Down`, `Enter` | Le texte coche la ligne ; `Down` atteint « Submit » |
-| Onglet final (plusieurs questions) | `tabs.jsonl` | `1` | « 1. Submit answers » envoie toutes les réponses |
+| Cases sans rien de coché | `screens/submit-tab-empty.txt` (relevé 2.1.358) | `Down` × (options + 1), `Enter` | La question reste « Not answered » ; une question seule ouvre alors l'onglet final |
+| Onglet final (plusieurs questions, ou question seule vide) | `tabs.jsonl` | `1` | « 1. Submit answers » envoie toutes les réponses |
 
 Résultat enregistré : `"question"="réponse"`, les cases cochées jointes par `, `, la réponse libre telle que saisie.
-Une question seule n'a pas d'onglet final.
+Une question seule répondue n'a pas d'onglet final. Rien de répondu : `answers` vaut `{}`.
 
 ## Écrans relevés
 
 `screens/*.txt` : le bas de l'écran tmux (depuis le dernier filet) d'un même dialogue à deux questions, à chaque étape :
 ouverture d'une question à cases (`multi-fresh`), case 1 cochée (`multi-checked`), curseur descendu d'une ligne
 (`multi-cursor-2`), réponse libre collée (`multi-free-typed`), curseur sur « Next » (`multi-on-next`), ouverture d'un choix
-unique (`single-fresh`), réponse libre collée (`single-free-typed`), onglet final (`submit-tab`). Les gardes de
+unique (`single-fresh`), réponse libre collée (`single-free-typed`), onglet final (`submit-tab`), onglet final d'une
+question seule laissée vide (`submit-tab-empty`). Les gardes de
 `askanswer.go` sont testées sur ces écrans.

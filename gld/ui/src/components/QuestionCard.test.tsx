@@ -102,13 +102,25 @@ describe("QuestionCard", () => {
   it("garde Valider désactivé sur la dernière question tant qu'une autre reste sans réponse", () => {
     mount()
     expect(screen.queryByRole("button", { name: "Valider" })).toBeNull()
-    fireEvent.click(screen.getByRole("radio", { name: /Grand/ }))
     openTab("Animal")
     fireEvent.click(screen.getByRole("radio", { name: /Chat/ }))
     expect(submitButton()).toHaveProperty("disabled", true)
-    openTab("Jours")
-    fireEvent.click(screen.getByRole("checkbox", { name: /Lundi/ }))
+    openTab("Taille")
+    fireEvent.click(screen.getByRole("radio", { name: /Grand/ }))
+    openTab("Animal")
     expect(submitButton()).toHaveProperty("disabled", false)
+  })
+
+  it("valide une question à cases sans rien de coché", () => {
+    const onSubmit = vi.fn()
+    const boxesOnly = {
+      ...threeQuestions,
+      questions: [threeQuestions.questions[1]],
+    }
+    render(<QuestionCard ask={boxesOnly} busy={false} onSubmit={onSubmit} />)
+    fireEvent.click(submitButton())
+    const valeurAttendue = [{ selected: [] }]
+    expect(onSubmit).toHaveBeenCalledWith(valeurAttendue)
   })
 
   it("désactive Valider pendant un envoi", () => {

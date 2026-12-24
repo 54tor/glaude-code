@@ -51,12 +51,15 @@ func answerStepGroups(questions []askQuestion, replies []askReply) ([][]answerSt
 			stepGroups = append(stepGroups, singleSelectSteps(question, reply))
 		}
 	}
-	hasSubmitTab := len(questions) > 1
+	// La CLI ajoute aussi l'onglet final à une question seule laissée vide.
+	hasSubmitTab := len(questions) > 1 || isEmptyReply(replies[0])
 	if hasSubmitTab {
 		stepGroups = append(stepGroups, []answerStep{{Key: askSubmitAnswersKey}})
 	}
 	return stepGroups, nil
 }
+
+func isEmptyReply(reply askReply) bool { return len(reply.Selected) == 0 && reply.Other == "" }
 
 func isAskReplyValid(question askQuestion, reply askReply) bool {
 	hasOther := reply.Other != ""
@@ -79,10 +82,7 @@ func isAskReplyValid(question askQuestion, reply askReply) bool {
 	if hasOther {
 		answerCount++
 	}
-	if question.MultiSelect {
-		return answerCount >= 1
-	}
-	return answerCount == 1
+	return question.MultiSelect || answerCount == 1
 }
 
 func singleSelectSteps(question askQuestion, reply askReply) []answerStep {

@@ -231,6 +231,10 @@ func screenShowsQuestion(screen string, question askQuestion, state askDialogSta
 }
 
 func isTabLineOf(line string, questions []askQuestion) bool {
+	if len(questions) == 1 {
+		header := collapseSpaces(questions[0].Header)
+		return header != "" && line == askHeaderWord+" · "+header
+	}
 	searchFrom := 0
 	for _, question := range questions {
 		header := collapseSpaces(question.Header)
@@ -377,7 +381,7 @@ func askOutcomeOf(questions []askQuestion, replies []askReply, answers map[strin
 		if isRecorded {
 			outcome.Recorded = append(outcome.Recorded, askAnswer{Question: question.Question, Answer: recordedAnswer})
 		}
-		if !isRecorded || recordedAnswer != expectedAskAnswer(question, replies[questionIndex]) {
+		if recordedAnswer != expectedAskAnswer(question, replies[questionIndex]) { // question laissée vide : rien d'enregistré
 			outcome.Mismatch = true
 		}
 	}

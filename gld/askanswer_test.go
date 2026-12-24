@@ -612,3 +612,21 @@ func TestAnswersStopBeforeEnterWhenThePastedTextDidNotLand(t *testing.T) {
 		t.Fatalf("%d touches envoyées, attendu les %d descentes seulement", len(harness.sentSteps), optionCount)
 	}
 }
+
+func TestScreenShowsSubmitTabOfOneEmptyQuestion(t *testing.T) {
+	questions := []askQuestion{askRealFruits}
+	if !screenShowsSubmitTab(askRealScreen(t, "submit-tab-empty"), questions) {
+		t.Error("onglet final d'une question laissée vide non reconnu")
+	}
+	otherHeader := askQuestion{Question: "Quelle couleur ?", Header: "Couleur"}
+	if screenShowsSubmitTab(askRealScreen(t, "submit-tab-empty"), []askQuestion{otherHeader}) {
+		t.Error("onglet final d'une autre question accepté")
+	}
+}
+
+func TestAskOutcomeAcceptsAQuestionLeftEmpty(t *testing.T) {
+	valeurObtenue := askOutcomeOf([]askQuestion{askRealFruits}, []askReply{{}}, map[string]string{}, true)
+	if valeurObtenue.Mismatch {
+		t.Error("écart signalé alors que rien n'était demandé ni enregistré")
+	}
+}
