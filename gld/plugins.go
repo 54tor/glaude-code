@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os/exec"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -179,7 +180,8 @@ func listMarketplaces() ([]Marketplace, error) {
 
 // marketplaceAct : add (source = dépôt « owner/repo » ou URL https), remove, update (name vide = tous).
 // marketInternal : une URL https vers la machine, un réseau privé ou le lien local (métadonnées cloud), écrite en clair.
-// ponytail: un nom DNS qui résout vers une adresse interne passe ; résoudre puis épingler l'adresse si cela devient un risque.
+// Un nom d'hôte est résolu : une seule adresse interne parmi les réponses suffit à le refuser. Nom introuvable : accepté, claude échouera de même.
+// ponytail: c'est claude (git) qui télécharge ensuite ; un DNS qui change de réponse entre ce contrôle et le téléchargement passe, sans parade tant que gld ne fait pas la requête lui-même.
 func marketInternal(source string) bool {
 	host, isHTTPS := strings.CutPrefix(source, "https://")
 	if !isHTTPS {
@@ -193,8 +195,25 @@ func marketInternal(source string) bool {
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
 		return true
 	}
-	address, parseErr := netip.ParseAddr(host)
-	return parseErr == nil && (address.IsUnspecified() || !externalIP(address.String()))
+	if address, parseErr := netip.ParseAddr(host); parseErr == nil {
+		return internalAddress(address)
+	}
+	resolveContext, cancel := context.WithTimeout(context.Background(), marketResolveTimeout)
+	defer cancel()
+	resolvedAddresses, _ := marketResolve(resolveContext, host)
+	return slices.ContainsFunc(resolvedAddresses, internalAddress)
+}
+
+const marketResolveTimeout = 3 * time.Second
+
+// marketResolve : les adresses d'un nom d'hôte ; remplaçable en test.
+var marketResolve = func(resolveContext context.Context, host string) ([]netip.Addr, error) {
+	return net.DefaultResolver.LookupNetIP(resolveContext, "ip", host)
+}
+
+func internalAddress(address netip.Addr) bool {
+	address = address.Unmap()
+	return address.IsUnspecified() || !externalIP(address.String())
 }
 
 func marketplaceAct(action, source, name string) (string, error) {

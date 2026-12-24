@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -127,5 +130,51 @@ func TestRunPluginNAttendPasUnPetitEnfantQuiGardeLaSortie(t *testing.T) {
 	runPlugin(t.TempDir(), 10*time.Second, "list")
 	if dureeObtenue := time.Since(debut); dureeObtenue >= dureeDuPetitEnfant-time.Second {
 		t.Fatalf("runPlugin a attendu le petit-enfant : %v", dureeObtenue)
+	}
+}
+
+func TestMarketInternalResoutLeNomAvantDAccepter(t *testing.T) {
+	resolutionAvant := marketResolve
+	t.Cleanup(func() { marketResolve = resolutionAvant })
+	adresses := func(textes ...string) []netip.Addr {
+		var resolues []netip.Addr
+		for _, texte := range textes {
+			resolues = append(resolues, netip.MustParseAddr(texte))
+		}
+		return resolues
+	}
+	for _, cas := range []struct {
+		nom            string
+		resolues       []netip.Addr
+		erreur         error
+		valeurAttendue bool
+	}{
+		{"nom public", adresses("93.184.216.34"), nil, false},
+		{"nom vers un réseau privé", adresses("10.0.0.5"), nil, true},
+		{"nom vers la boucle locale", adresses("127.0.0.1"), nil, true},
+		{"nom vers les métadonnées cloud", adresses("169.254.169.254"), nil, true},
+		{"une adresse interne parmi des publiques", adresses("93.184.216.34", "::1"), nil, true},
+		{"adresse privée en IPv6 mappée", adresses("::ffff:10.0.0.5"), nil, true},
+		{"adresse non spécifiée", adresses("0.0.0.0"), nil, true},
+		{"nom introuvable", nil, errors.New("no such host"), false},
+	} {
+		var nomDemande string
+		marketResolve = func(_ context.Context, host string) ([]netip.Addr, error) {
+			nomDemande = host
+			return cas.resolues, cas.erreur
+		}
+		if valeurObtenue := marketInternal("https://Depot.Example.com:8443/r.git"); valeurObtenue != cas.valeurAttendue {
+			t.Errorf("%s : interne=%v, attendu %v", cas.nom, valeurObtenue, cas.valeurAttendue)
+		}
+		if nomDemande != "depot.example.com" {
+			t.Errorf("%s : nom résolu %q", cas.nom, nomDemande)
+		}
+	}
+	marketResolve = func(context.Context, string) ([]netip.Addr, error) {
+		t.Error("une adresse littérale ne se résout pas")
+		return nil, nil
+	}
+	if !marketInternal("https://10.0.0.5/r") || marketInternal("https://93.184.216.34/r") {
+		t.Error("adresse littérale mal classée")
 	}
 }
