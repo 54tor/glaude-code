@@ -149,7 +149,10 @@ export function ReviewView({
                   {t("conversation.review.noUpstream")}
                 </span>
               )}
-              <label className="flex cursor-pointer items-center gap-2">
+              <label
+                className="flex cursor-pointer items-center gap-2"
+                title={t("conversation.review.touchedHint")}
+              >
                 <Checkbox
                   checked={isTouchedOnly}
                   onCheckedChange={(isChecked) =>
@@ -167,7 +170,7 @@ export function ReviewView({
             </div>
           )}
           {review && review.repos.length > 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground max-md:hidden">
               {t("conversation.review.touchedHint")}
             </p>
           )}

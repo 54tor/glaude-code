@@ -68,7 +68,7 @@ function CommentEditor({
   const { t } = useTranslation()
   const [text, setText] = useState(initialText)
   return (
-    <div className="space-y-2 border-y bg-background p-2">
+    <div className="space-y-2 border-y bg-background p-2 font-sans">
       <textarea
         autoFocus
         value={text}
