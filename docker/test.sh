@@ -88,7 +88,7 @@ for _ in $(seq 120); do
 	[ "$(docker exec "$container" stat -c %u /proc/1 2>/dev/null)" = "$uid" ] && break
 	sleep 1
 done
-[ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "un lien posé sur .local empêche le redémarrage"
+[ "$(docker exec "$container" stat -c %u /proc/1)" = "$uid" ] || fail "après modification du HOME, gld ne redémarre pas sous le même utilisateur"
 [ "$(docker exec "$container" stat -c %u /usr/share)" = 0 ] || fail "root a suivi un lien posé par l'utilisateur"
 docker stop "$container" >/dev/null
 
