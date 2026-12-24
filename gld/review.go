@@ -378,18 +378,34 @@ func isReviewableRepo(repo string) bool {
 	return isPlainRepo || isAllowedWorktree
 }
 
+func sessionReviewCandidates(sessionDir string) []string {
+	if sessionDir == "" {
+		return nil
+	}
+	return append([]string{sessionDir}, sessionRepos(sessionDir)...)
+}
+
 // sessionReviewRepos : les dépôts où la session travaille, son dossier d'abord s'il en est un.
 func sessionReviewRepos(sessionDir string) []string {
 	repos := []string{}
-	if sessionDir == "" {
-		return repos
-	}
-	for _, repo := range append([]string{sessionDir}, sessionRepos(sessionDir)...) {
+	for _, repo := range sessionReviewCandidates(sessionDir) {
 		if isReviewableRepo(repo) {
 			repos = append(repos, repo)
 		}
 	}
 	return repos
+}
+
+// requestedReviewRepo : le seul dépôt demandé, s'il est de la session et revu sans risque ; vérifier tous les autres à chaque
+// fichier ouvert serait lent. Sans dépôt demandé, tous.
+func requestedReviewRepo(sessionDir, requestedRepo string) []string {
+	if requestedRepo == "" {
+		return sessionReviewRepos(sessionDir)
+	}
+	if !slices.Contains(sessionReviewCandidates(sessionDir), requestedRepo) || !isReviewableRepo(requestedRepo) {
+		return nil
+	}
+	return []string{requestedRepo}
 }
 
 type reviewTarget struct {
@@ -402,7 +418,7 @@ type reviewTarget struct {
 
 // reviewTargetOf lit la session, le dépôt et la base d'une requête. Le dépôt doit être l'un de ceux de la session : aucun
 // chemin venu du navigateur n'est interrogé autrement.
-func reviewTargetOf(responseWriter http.ResponseWriter, request *http.Request) (reviewTarget, bool) {
+func reviewTargetOf(responseWriter http.ResponseWriter, request *http.Request, reposOf func(sessionDir, requestedRepo string) []string) (reviewTarget, bool) {
 	refuse := func() (reviewTarget, bool) {
 		writeErr(responseWriter, http.StatusBadRequest, "bad_request", L("srv.http_util.requeteInvalide"))
 		return reviewTarget{}, false
@@ -420,7 +436,7 @@ func reviewTargetOf(responseWriter http.ResponseWriter, request *http.Request) (
 	if err != nil {
 		return refuse()
 	}
-	target := reviewTarget{transcriptPath: transcriptPath, repos: sessionReviewRepos(info(transcriptPath, transcriptInfo).Cwd)}
+	target := reviewTarget{transcriptPath: transcriptPath, repos: reposOf(info(transcriptPath, transcriptInfo).Cwd, query.Get("repo"))}
 	if len(target.repos) == 0 {
 		return target, true
 	}
@@ -445,8 +461,9 @@ func reviewTargetOf(responseWriter http.ResponseWriter, request *http.Request) (
 
 func registerReviewRoutes(mux *http.ServeMux) {
 	registerReviewCommentRoutes(mux)
+	everyRepo := func(sessionDir, _ string) []string { return sessionReviewRepos(sessionDir) }
 	mux.HandleFunc("GET /v1/sessions/{id}/review", func(responseWriter http.ResponseWriter, request *http.Request) {
-		target, isValid := reviewTargetOf(responseWriter, request)
+		target, isValid := reviewTargetOf(responseWriter, request, everyRepo)
 		if !isValid {
 			return
 		}
@@ -467,7 +484,7 @@ func registerReviewRoutes(mux *http.ServeMux) {
 		})
 	})
 	mux.HandleFunc("GET /v1/sessions/{id}/review/diff", func(responseWriter http.ResponseWriter, request *http.Request) {
-		target, isValid := reviewTargetOf(responseWriter, request)
+		target, isValid := reviewTargetOf(responseWriter, request, requestedReviewRepo)
 		if !isValid {
 			return
 		}

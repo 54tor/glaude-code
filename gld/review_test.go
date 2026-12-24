@@ -594,3 +594,22 @@ func TestReviewFileDiffReadsPathsLiterally(t *testing.T) {
 		}
 	}
 }
+
+// Le diff ne vérifie que le dépôt demandé, avec les mêmes refus que la liste.
+func TestRequestedReviewRepoKeepsTheRefusalsOfTheList(t *testing.T) {
+	sessionDir := t.TempDir()
+	for _, name := range []string{"sain", "emprunte"} {
+		if err := os.Rename(reviewRepo(t), filepath.Join(sessionDir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	safeRepo, borrowingRepo, foreignRepo := filepath.Join(sessionDir, "sain"), filepath.Join(sessionDir, "emprunte"), reviewRepo(t)
+	writeReviewFile(t, borrowingRepo, ".git/objects/info/alternates", filepath.Join(foreignRepo, ".git", "objects")+"\n")
+
+	expectedRepos := map[string][]string{safeRepo: {safeRepo}, borrowingRepo: nil, foreignRepo: nil, "": {safeRepo}}
+	for requestedRepo, valeurAttendue := range expectedRepos {
+		if valeurObtenue := requestedReviewRepo(sessionDir, requestedRepo); !slices.Equal(valeurObtenue, valeurAttendue) {
+			t.Errorf("dépôt %q : %v, attendu %v", requestedRepo, valeurObtenue, valeurAttendue)
+		}
+	}
+}
