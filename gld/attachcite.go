@@ -45,8 +45,17 @@ func attachmentCitations() map[string][]string {
 		})
 		return nil
 	}
-	// les sessions en corbeille citent encore leurs fichiers : les restaurer ne doit pas les retrouver absents
-	filepath.WalkDir(root, visit)
-	filepath.WalkDir(sessionTrashDir(), visit)
+	walkTranscripts(visit)
 	return citations
+}
+
+// walkTranscripts parcourt projects/ puis la corbeille : une session restaurée ne doit pas trouver absents les fichiers qu'elle cite.
+// WalkDir ne descend pas dans une racine qui est un lien : projects/ est donc résolu avant.
+func walkTranscripts(visit fs.WalkDirFunc) {
+	projectsDir := root
+	if resolvedDir, err := filepath.EvalSymlinks(root); err == nil {
+		projectsDir = resolvedDir
+	}
+	filepath.WalkDir(projectsDir, visit)
+	filepath.WalkDir(sessionTrashDir(), visit)
 }

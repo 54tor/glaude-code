@@ -331,7 +331,7 @@ func solder(deleted []string, snaps map[string]bool) []string {
 
 	// Tout ce que les données restantes citent encore.
 	refs := map[string]bool{}
-	filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	walkTranscripts(func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return nil
 		}

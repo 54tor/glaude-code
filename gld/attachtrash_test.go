@@ -206,3 +206,16 @@ func TestAgePurgeSparesEverythingWhenTheIndexIsUnreadable(t *testing.T) {
 		t.Fatal("fichier effacé alors que l'index qui le protège est illisible")
 	}
 }
+
+func TestCitationsFollowASymlinkedProjectsFolder(t *testing.T) {
+	cfg, dossierReel := t.TempDir(), t.TempDir()
+	use(cfg)
+	if err := os.Symlink(dossierReel, root); err != nil {
+		t.Skip("liens symboliques indisponibles")
+	}
+	put(t, filepath.Join(dossierReel, "-p", id1+".jsonl"), `{"m":"@/x/`+imgPrefix+`/`+nomFichier+`"}`+"\n", old)
+	valeurObtenue := attachmentCitations()[nomFichier]
+	if len(valeurObtenue) != 1 || valeurObtenue[0] != id1 {
+		t.Fatalf("valeurObtenue=%v, valeurAttendue=[%s]", valeurObtenue, id1)
+	}
+}
