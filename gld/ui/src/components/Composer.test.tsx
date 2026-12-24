@@ -553,6 +553,35 @@ describe("Composer, carte de question donnée par le serveur", () => {
     expect(screen.queryByRole("alert")).toBeNull()
   })
 
+  it("ne garde pas le bandeau d'écart d'une session en passant à une autre", async () => {
+    vi.spyOn(api, "sessionAnswers").mockResolvedValue({
+      recorded: [{ q: "Quelle couleur ?", a: "Rouge" }],
+      mismatch: true,
+    })
+    const view = mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await screen.findByRole("alert")
+    vi.spyOn(api, "sessionQuestion").mockResolvedValue({ question: null })
+    vi.spyOn(api, "screen").mockResolvedValue({ text: "" })
+    const liveState = { st: { open: true, thinking: false }, open: true }
+    view.rerender(
+      <Composer
+        dir="/d"
+        id="s2"
+        args=""
+        defaultChoice={{ model: "", effort: "" } as never}
+        live
+        liveState={liveState as never}
+        onSent={() => {}}
+        turn={null}
+        setTurn={() => {}}
+        onDone={() => {}}
+      />
+    )
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
+  })
+
   it("retire le bandeau d'écart quand une nouvelle question arrive", async () => {
     vi.spyOn(api, "sessionAnswers").mockResolvedValue({
       recorded: [{ q: "Quelle couleur ?", a: "Rouge" }],
