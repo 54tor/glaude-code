@@ -122,8 +122,9 @@ func pushPayloadFor(subscription pushSubscription, event pushEvent) []byte {
 		body = event.SessionID
 	}
 	lang := resolveLang(subscription.Lang, "en")
+	titleKey := "srv.push." + event.Kind
 	encoded, _ := json.Marshal(pushPayload{
-		Title: tr(lang, "srv.push."+event.Kind, nil),
+		Title: tr(lang, titleKey, nil),
 		Body:  body,
 		Tag:   event.SessionID,
 		URL:   "/?s=" + url.PathEscape(event.SessionID),
