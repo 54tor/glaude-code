@@ -7,6 +7,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 )
 
@@ -101,4 +105,112 @@ func forkTranscript(transcriptContent []byte, offset int64, originID, copyID str
 		copyContent = append(append(copyContent, renumbered...), '\n')
 	}
 	return copyContent, nil
+}
+
+const forkBodyMax = 1 << 10
+
+// ForkOrigin : d'où vient une copie (session, dossier de transcripts, octet de début du message choisi).
+type ForkOrigin struct {
+	Session string `json:"session"`
+	Dir     string `json:"dir"`
+	After   int64  `json:"after"`
+}
+
+type forkedSession struct {
+	ID    string `json:"id"`
+	Dir   string `json:"dir"`
+	Title string `json:"title"`
+}
+
+// forkSession écrit la copie à côté de l'originale, la titre et mémorise son origine. L'originale peut être ouverte : elle
+// n'est que lue.
+func forkSession(originID, dir string, after int64) (forkedSession, error) {
+	originPath, found := transcript(dir, originID)
+	if !found {
+		return forkedSession{}, terr("srv.http_util.requeteInvalide")
+	}
+	sessionsMu.Lock()
+	defer sessionsMu.Unlock()
+	originContent, err := readTrusted(originPath)
+	if err != nil {
+		return forkedSession{}, err
+	}
+	originInfo, err := os.Lstat(originPath)
+	if err != nil {
+		return forkedSession{}, err
+	}
+	copyID, err := newUUID4()
+	if err != nil {
+		return forkedSession{}, err
+	}
+	copyContent, err := forkTranscript(originContent, after, originID, copyID)
+	if err != nil {
+		return forkedSession{}, err
+	}
+	copyPath := filepath.Join(filepath.Dir(originPath), copyID+".jsonl")
+	if err := rWriteAtomic(cfgDir(), copyPath, copyContent, originInfo.Mode().Perm()); err != nil {
+		return forkedSession{}, err
+	}
+	copyTitle := L("srv.fork.titre", "A1", info(originPath, originInfo).Title)
+	if err := setTitle(copyPath, copyID, copyTitle); err != nil {
+		return forkedSession{}, err
+	}
+	groupsMu.Lock()
+	defer groupsMu.Unlock()
+	store := loadStore()
+	if store.Forks == nil {
+		store.Forks = map[string]ForkOrigin{}
+	}
+	store.Forks[copyID] = ForkOrigin{Session: originID, Dir: dir, After: after}
+	return forkedSession{ID: copyID, Dir: dir, Title: copyTitle}, saveStore(store)
+}
+
+// forkOrigins : les origines encore valables. Une entrée dont la copie ou l'originale a disparu est oubliée.
+func forkOrigins() map[string]ForkOrigin {
+	groupsMu.Lock()
+	defer groupsMu.Unlock()
+	store := loadStore()
+	origins := map[string]ForkOrigin{}
+	for copyID, origin := range store.Forks {
+		_, hasCopy := transcript(origin.Dir, copyID)
+		_, hasOrigin := transcript(origin.Dir, origin.Session)
+		if hasCopy && hasOrigin {
+			origins[copyID] = origin
+		}
+	}
+	if len(origins) != len(store.Forks) {
+		store.Forks = origins
+		if len(origins) == 0 {
+			store.Forks = nil
+		}
+		_ = saveStore(store)
+	}
+	return origins
+}
+
+func registerForkRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/sessions/{id}/forks", func(responseWriter http.ResponseWriter, request *http.Request) {
+		sessionID, found := pathID(responseWriter, request, "id")
+		if !found {
+			return
+		}
+		var payload struct {
+			Dir   string
+			After int64
+		}
+		if !decodeBody(responseWriter, request, &payload, forkBodyMax) {
+			return
+		}
+		forked, err := forkSession(sessionID, payload.Dir, payload.After)
+		journal("conv-fork %s @%d -> %s : %v", sessionID, payload.After, forked.ID, errOr(err))
+		isRefusedByState := errors.Is(err, errForkPendingTool) || errors.Is(err, errForkUnreadable)
+		switch {
+		case isRefusedByState:
+			writeErr(responseWriter, http.StatusConflict, "conflict", err.Error())
+		case err != nil:
+			writeErr(responseWriter, http.StatusBadRequest, "bad_request", err.Error())
+		default:
+			writeJSON(responseWriter, http.StatusCreated, forked)
+		}
+	})
 }

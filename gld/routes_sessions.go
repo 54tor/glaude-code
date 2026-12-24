@@ -57,6 +57,7 @@ func routesSessions(mux *http.ServeMux) {
 			"asking":     askingSessions(),
 			"vgroups":    store.Groups,
 			"favs":       store.Favs,
+			"forks":      forkOrigins(),
 			"projects":   store.Projects,
 			"providers":  providerInfos(),
 			"lang":       normalizeLang(userLanguageRaw()),
@@ -573,6 +574,7 @@ func routesSessions(mux *http.ServeMux) {
 		}
 		writeJSON(responseWriter, 200, map[string]any{"title": title, "message": L("srv.routes_sessions.renommee", "A1", title)})
 	})
+	registerForkRoutes(mux)
 	mux.HandleFunc("DELETE /v1/sessions/{id}/conversation", func(responseWriter http.ResponseWriter, request *http.Request) {
 		sessionID, found := pathID(responseWriter, request, "id")
 		if !found {
@@ -613,6 +615,7 @@ func routesSessions(mux *http.ServeMux) {
 			return
 		}
 		groupsMu.Lock()
+		store.Forks = loadStore().Forks                 // tenues par le serveur seul : aucun client ne les envoie
 		if store.Projects == nil || store.Dirs == nil { // un client qui ne connaît pas un champ ne l'efface pas
 			storedState := loadStore()
 			if store.Dirs == nil {

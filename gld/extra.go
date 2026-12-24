@@ -262,6 +262,8 @@ type Store struct {
 	Dirs []string `json:"dirs"`
 	// AutoTitles : sessions titrées par /rename automatique, donc re-titrables ; un titre posé à la main les en retire.
 	AutoTitles map[string]AutoTitle `json:"autoTitles,omitempty"`
+	// Forks : sessions bifurquées, par identifiant de la copie.
+	Forks map[string]ForkOrigin `json:"forks,omitempty"`
 }
 
 var groupsMu sync.Mutex
