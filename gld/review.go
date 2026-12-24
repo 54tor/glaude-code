@@ -54,7 +54,7 @@ type ReviewBase struct {
 var (
 	reviewGitHardening    = []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"}
 	reviewDiffHardening   = []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--submodule=short"}
-	reviewGitEnv          = []string{"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0"}
+	reviewGitEnv          = []string{"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0", "GIT_LITERAL_PATHSPECS=1"}
 	reviewFilterVariables = []string{"clean", "smudge", "process", "required"}
 	gitVersionRe          = regexp.MustCompile(`^git version (\d+)\.(\d+)`)
 	errReviewUnsafeRepo   = terr("srv.review.depotNonSur")

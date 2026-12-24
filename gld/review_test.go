@@ -568,3 +568,29 @@ func TestHasNoSymlinkToleratesOnlyAMissingRoot(t *testing.T) {
 		t.Fatal("lien symbolique cassé accepté")
 	}
 }
+
+// Un nom de fichier n'est pas un motif : « [id] » désigne ce dossier, « :x » ce fichier.
+func TestReviewFileDiffReadsPathsLiterally(t *testing.T) {
+	repo := reviewRepo(t)
+	paths := []string{"[id]/page.ts", "i/page.ts", ":x.ts"}
+	for _, dir := range []string{"[id]", "i"} {
+		if err := os.Mkdir(filepath.Join(repo, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range paths {
+		writeReviewFile(t, repo, path, "avant\n")
+	}
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "pages")
+	for _, path := range paths {
+		writeReviewFile(t, repo, path, "après\n")
+	}
+	for _, path := range paths {
+		fileDiff, err := reviewFileDiff(repo, ReviewBase{Kind: "head"}, path)
+		fileCount := strings.Count(fileDiff.Diff, "diff --git ")
+		if err != nil || fileCount != 1 || !strings.Contains(fileDiff.Diff, "+++ b/"+path) {
+			t.Errorf("%s : %d fichier(s) dans le diff, attendu 1 (%v)\n%s", path, fileCount, err, fileDiff.Diff)
+		}
+	}
+}
