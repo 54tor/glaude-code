@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -130,9 +131,12 @@ func hasActivePushRun(dir string) bool {
 	return slices.ContainsFunc(listPushRuns(), func(status PushRunStatus) bool { return status.Dir == dir && isPushRunActive(status) })
 }
 
+var pushStartMu sync.Mutex
+
 var (
 	errPushNoTmux     = terr("srv.gitpushrun.noTmux")
 	errPushNotRunning = terr("srv.gitpushrun.notRunning")
+	errPushRunning    = terr("srv.gitpushrun.alreadyRunning")
 )
 
 // interruptPushRun arrête une poussée en cours en fermant sa session tmux : git et ses hooks reçoivent SIGHUP. L'état reste
@@ -145,11 +149,17 @@ func interruptPushRun(status PushRunStatus) error {
 	return err
 }
 
-// startPushRun écrit l'état initial puis lance la session tmux qui pousse vers chaque remote, l'un après l'autre.
+// startPushRun écrit l'état initial puis lance la session tmux qui pousse vers chaque remote, l'un après l'autre. Une seule
+// poussée par dépôt : le contrôle et le lancement se font d'un bloc.
 func startPushRun(dir string, remotes, tags []string, forceTags bool, origin PushRunStatus) (PushRunStatus, error) {
 	branch, _ := gitOut1(dir, "symbolic-ref", "--short", "-q", "HEAD")
 	if !onPath("tmux") {
 		return PushRunStatus{}, errPushNoTmux
+	}
+	pushStartMu.Lock()
+	defer pushStartMu.Unlock()
+	if hasActivePushRun(dir) {
+		return PushRunStatus{}, errPushRunning
 	}
 	status := PushRunStatus{ID: newPushRunID(), Dir: dir, Branch: branch, Tags: tags, ForceTags: forceTags, Started: time.Now().UnixMilli(), Session: origin.Session, SessionDir: origin.SessionDir}
 	for _, remote := range remotes {
@@ -234,11 +244,11 @@ func routesGitPushRuns(mux *http.ServeMux) {
 			writeErr(responseWriter, http.StatusBadRequest, "bad_request", L("srv.chat.sessionInvalide"))
 			return
 		}
-		if hasActivePushRun(payload.Dir) {
-			writeErr(responseWriter, http.StatusConflict, "conflict", L("srv.gitpushrun.alreadyRunning"))
+		status, err := startPushRun(payload.Dir, payload.Remotes, payload.Tags, payload.ForceTags, PushRunStatus{Session: payload.Session, SessionDir: payload.SessionDir})
+		if errors.Is(err, errPushRunning) {
+			writeErr(responseWriter, http.StatusConflict, "conflict", err.Error())
 			return
 		}
-		status, err := startPushRun(payload.Dir, payload.Remotes, payload.Tags, payload.ForceTags, PushRunStatus{Session: payload.Session, SessionDir: payload.SessionDir})
 		if errors.Is(err, errPushNoTmux) {
 			writeErr(responseWriter, http.StatusNotImplemented, "not_implemented", err.Error())
 			return

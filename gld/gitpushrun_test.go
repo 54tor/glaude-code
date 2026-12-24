@@ -5,7 +5,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -136,4 +138,45 @@ func TestInterruptPushRunRouteRejectsAnUnknownRun(t *testing.T) {
 	handler, _, _ := web(t)
 	fakePushTmux(t)
 	status(t, handler, "DELETE", "/v1/git/push-runs/inconnue01/process", "", 404)
+}
+
+func TestSimultaneousPushRunsStartOnlyOnce(t *testing.T) {
+	if !onPath("tmux") {
+		t.Skip("tmux absent : startPushRun refuse avant le contrôle testé")
+	}
+	use(t.TempDir())
+	previousTmux := tmuxRun
+	t.Cleanup(func() { tmuxRun = previousTmux })
+	var aliveSessions sync.Map
+	tmuxRun = func(_ string, args ...string) (string, error) {
+		switch args[0] {
+		case "new-session":
+			aliveSessions.Store("="+args[slices.Index(args, "-s")+1], true)
+		case "has-session":
+			if _, isAlive := aliveSessions.Load(args[len(args)-1]); !isAlive {
+				return "", errors.New("no session")
+			}
+		}
+		return "", nil
+	}
+	const demandes = 8
+	resultats := make(chan error, demandes)
+	for range demandes {
+		go func() {
+			_, err := startPushRun("/home/u/depot", []string{"origin"}, nil, false, PushRunStatus{})
+			resultats <- err
+		}()
+	}
+	valeurObtenue := 0
+	for range demandes {
+		err := <-resultats
+		if err == nil {
+			valeurObtenue++
+		} else if !errors.Is(err, errPushRunning) {
+			t.Errorf("erreur inattendue : %v", err)
+		}
+	}
+	if valeurObtenue != 1 {
+		t.Fatalf("poussées lancées : valeurObtenue=%d, valeurAttendue=1", valeurObtenue)
+	}
 }

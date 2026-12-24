@@ -20,6 +20,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ### Corrigé
 - Pièces jointes : un fichier envoyé à une session est gardé tant que la session existe, corbeille comprise, au lieu d'être effacé après 14 jours.
+- Poussée git : deux demandes envoyées au même instant pour un dépôt n'en lancent plus qu'une ; l'autre reçoit « Une poussée de ce dépôt est déjà en cours ».
 - Hooks de suivi des sessions : un `settings.json` qui est un lien symbolique (dépôt de dotfiles) n'est plus remplacé par un fichier ordinaire ; gld n'y pose pas ses hooks et le signale.
 - Sécurité : « Maintenir au chaud », le rapport d'un push en échec et l'envoi d'un message ne peuvent plus répondre à un dialogue ouvert dans le terminal. Leur touche Entrée pouvait accepter une demande d'autorisation à votre place ; l'envoi est maintenant refusé, et le rapport de push attend dans la file de messages.
 - Configuration › Exporter : « Dossiers temporaires orphelins » ne compte plus et n'efface plus ceux des sessions d'un autre dossier Claude (compte pro, perso…) ni ceux des sessions en corbeille.
