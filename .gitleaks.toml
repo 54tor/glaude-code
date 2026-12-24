@@ -12,3 +12,9 @@ description = "nom de fonction argon2, pas un secret"
 condition = "AND"
 paths = ['''^gld/auth_password\.go$''']
 regexes = ['''^argon2\.IDKey$''']
+
+[[allowlists]]
+description = "faux jeton du test de l'image Docker"
+condition = "AND"
+paths = ['''^docker/test\.sh$''']
+regexes = ['''^jeton-de-test-0123456789abcdef$''']
