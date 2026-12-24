@@ -514,6 +514,18 @@ describe("Composer, carte de question donnée par le serveur", () => {
     ).toBeNull()
   })
 
+  it("ne retombe pas sur la carte lue à l'écran après la validation, tant que l'écran n'est pas relu", async () => {
+    const sendAnswers = vi
+      .spyOn(api, "sessionAnswers")
+      .mockResolvedValue({ recorded: [], mismatch: false })
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await waitFor(() => expect(sendAnswers).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole("radio")).toBeNull())
+    expect(screen.queryByRole("button", { name: /Rouge/ })).toBeNull()
+  })
+
   it("signale l'écart et montre la réponse réellement enregistrée", async () => {
     vi.spyOn(api, "sessionAnswers").mockResolvedValue({
       recorded: [{ q: "Quelle couleur ?", a: "Rouge" }],

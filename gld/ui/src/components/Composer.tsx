@@ -1171,6 +1171,7 @@ function TerminalPanel({
         answers
       )
       setPendingAsk(null)
+      setScreen("") // l'écran gardé date d'avant l'envoi : il montre encore le dialogue, que la carte lue à l'écran reprendrait
       if (outcome.mismatch) {
         setAskOutcome({ ...outcome, toolUseId: pendingAsk.toolUseId })
         setDebug(true)
