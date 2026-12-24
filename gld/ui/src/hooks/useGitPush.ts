@@ -4,12 +4,14 @@ import { errMsg } from "@/lib/apiError"
 import {
   deletePushRun,
   followGitPush,
+  interruptPushRun,
   listPushRuns,
   streamGitPush,
   type PushOrigin,
   type PushRunInfo,
 } from "@/lib/gitPushStream"
 import { refreshGit } from "@/hooks/useGit"
+import { i18n } from "@/i18n"
 
 // Les pushes en cours (et les derniers, tant que leur toast n'est pas fermé), gardés hors des composants : réduire la fenêtre ou
 // changer de page ne les interrompt pas, et leur sortie reste relisible. Chaque push tourne côté serveur dans sa propre session
@@ -37,6 +39,7 @@ let currentRuns: GitPushRun[] = []
 const outputByRun = new Map<number, RunOutput>()
 const runSubscribers = new Set<() => void>()
 const outputSubscribers = new Map<number, Set<(chunk: Uint8Array) => void>>()
+const interruptedByUser = new Set<number>()
 
 const setRuns = (nextRuns: GitPushRun[]) => {
   currentRuns = nextRuns
@@ -83,9 +86,17 @@ function followRun(
           exitCode,
         }),
       (pushError) =>
-        updateRun(runId, { status: "error", errorMessage: errMsg(pushError) })
+        updateRun(runId, {
+          status: "error",
+          errorMessage: interruptedByUser.has(runId)
+            ? i18n.t("conversation.gitPush.stopped")
+            : errMsg(pushError),
+        })
     )
-    .finally(refreshGit)
+    .finally(() => {
+      interruptedByUser.delete(runId)
+      refreshGit()
+    })
 }
 
 function openRun(
@@ -176,6 +187,19 @@ export function setGitPushTerminalOpen(runId: number, isTerminalOpen: boolean) {
           : run
     )
   )
+}
+
+// Arrête une poussée en cours : le serveur ferme sa session tmux, et le suivi la voit alors interrompue.
+export async function interruptGitPush(runId: number) {
+  const run = currentRuns.find((candidate) => candidate.id === runId)
+  if (!run?.serverId || run.status !== "running") return
+  interruptedByUser.add(runId)
+  try {
+    await interruptPushRun(run.serverId)
+  } catch (interruptError) {
+    interruptedByUser.delete(runId)
+    throw interruptError
+  }
 }
 
 // Fermer le toast d'un push terminé. Sans effet tant qu'il tourne.

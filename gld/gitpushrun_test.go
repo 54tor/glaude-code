@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -59,4 +61,79 @@ func TestRunPushSessionPushesRemotesInOrderAndRecordsStatus(t *testing.T) {
 	if len(loggedOutput) == 0 {
 		t.Error("journal vide")
 	}
+}
+
+// fakePushTmux : un tmux dont les sessions de poussée vivent jusqu'à kill-session.
+func fakePushTmux(t *testing.T, aliveSessions ...string) (killed *[]string) {
+	t.Helper()
+	previousTmux := tmuxRun
+	t.Cleanup(func() { tmuxRun = previousTmux })
+	alive := map[string]bool{}
+	for _, sessionName := range aliveSessions {
+		alive["="+sessionName] = true
+	}
+	killed = &[]string{}
+	tmuxRun = func(_ string, args ...string) (string, error) {
+		target := args[len(args)-1]
+		switch args[0] {
+		case "has-session":
+			if !alive[target] {
+				return "", errors.New("no session")
+			}
+		case "kill-session":
+			if !alive[target] {
+				return "", errors.New("no session")
+			}
+			delete(alive, target)
+			*killed = append(*killed, target)
+		}
+		return "", nil
+	}
+	return killed
+}
+
+func putPushRun(t *testing.T, status PushRunStatus) {
+	t.Helper()
+	if err := mkdirTrusted(pushRunDir(status.ID), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := writePushStatus(status); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInterruptPushRunKillsItsTmuxSessionOnly(t *testing.T) {
+	use(t.TempDir())
+	killed := fakePushTmux(t, pushSessionName("testrun01"), pushSessionName("testrun02"))
+	putPushRun(t, PushRunStatus{ID: "testrun01", Dir: "/home/u/depot", Branch: "main"})
+	running, _ := loadPushRun("testrun01")
+	if err := interruptPushRun(running); err != nil {
+		t.Fatalf("interruption refusée : %v", err)
+	}
+	valeurAttendue := []string{"=" + pushSessionName("testrun01")}
+	if !reflect.DeepEqual(*killed, valeurAttendue) {
+		t.Fatalf("sessions tuées %v, attendu %v", *killed, valeurAttendue)
+	}
+	if interrupted, _ := loadPushRun("testrun01"); !interrupted.Interrupted || isPushRunActive(interrupted) {
+		t.Fatalf("poussée encore active après interruption : %+v", interrupted)
+	}
+}
+
+func TestInterruptPushRunRefusesAFinishedRun(t *testing.T) {
+	use(t.TempDir())
+	killed := fakePushTmux(t, pushSessionName("testrun01"))
+	putPushRun(t, PushRunStatus{ID: "testrun01", Dir: "/home/u/depot", Branch: "main", Done: true})
+	finished, _ := loadPushRun("testrun01")
+	if err := interruptPushRun(finished); !errors.Is(err, errPushNotRunning) {
+		t.Fatalf("erreur %v, attendu errPushNotRunning", err)
+	}
+	if len(*killed) != 0 {
+		t.Fatalf("session tuée pour une poussée finie : %v", *killed)
+	}
+}
+
+func TestInterruptPushRunRouteRejectsAnUnknownRun(t *testing.T) {
+	handler, _, _ := web(t)
+	fakePushTmux(t)
+	status(t, handler, "DELETE", "/v1/git/push-runs/inconnue01/process", "", 404)
 }

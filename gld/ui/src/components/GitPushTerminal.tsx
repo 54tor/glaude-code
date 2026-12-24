@@ -2,15 +2,18 @@ import { useEffect, useState } from "react"
 import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
 import "@xterm/xterm/css/xterm.css"
-import { Minimize2, Send } from "lucide-react"
+import { Minimize2, OctagonX, Send } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import {
+  interruptGitPush,
   readGitPushChunks,
   setGitPushTerminalOpen,
   subscribeGitPushOutput,
   type GitPushRun,
 } from "@/hooks/useGitPush"
 import { Button } from "@/components/ui/button"
+import { errMsg } from "@/lib/apiError"
+import { toast } from "@/lib/notify"
 import {
   Dialog,
   DialogContent,
@@ -107,6 +110,21 @@ export function GitPushTerminal({
           {isFailure && (
             <Button size="sm" onClick={onSend}>
               <Send /> {t("conversation.gitPush.sendToClaude")}
+            </Button>
+          )}
+          {isRunning && (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={!run.serverId}
+              title={t("conversation.gitPush.interruptHint")}
+              onClick={() =>
+                interruptGitPush(run.id).catch((interruptError) =>
+                  toast.error(errMsg(interruptError))
+                )
+              }
+            >
+              <OctagonX /> {t("conversation.gitPush.interrupt")}
             </Button>
           )}
           {isRunning && (

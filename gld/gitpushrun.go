@@ -130,7 +130,20 @@ func hasActivePushRun(dir string) bool {
 	return slices.ContainsFunc(listPushRuns(), func(status PushRunStatus) bool { return status.Dir == dir && isPushRunActive(status) })
 }
 
-var errPushNoTmux = terr("srv.gitpushrun.noTmux")
+var (
+	errPushNoTmux     = terr("srv.gitpushrun.noTmux")
+	errPushNotRunning = terr("srv.gitpushrun.notRunning")
+)
+
+// interruptPushRun arrête une poussée en cours en fermant sa session tmux : git et ses hooks reçoivent SIGHUP. L'état reste
+// sans « done », donc la poussée se lit ensuite « interrompue ».
+func interruptPushRun(status PushRunStatus) error {
+	if !isPushRunActive(status) {
+		return errPushNotRunning
+	}
+	_, err := tmuxRun("", "kill-session", "-t", "="+pushSessionName(status.ID))
+	return err
+}
 
 // startPushRun écrit l'état initial puis lance la session tmux qui pousse vers chaque remote, l'un après l'autre.
 func startPushRun(dir string, remotes, tags []string, forceTags bool, origin PushRunStatus) (PushRunStatus, error) {
@@ -253,6 +266,22 @@ func routesGitPushRuns(mux *http.ServeMux) {
 			gitMu.Unlock()
 		}
 		writeJSON(responseWriter, http.StatusOK, map[string]any{"out": chunk, "next": next, "run": status})
+	})
+	mux.HandleFunc("DELETE /v1/git/push-runs/{id}/process", func(responseWriter http.ResponseWriter, request *http.Request) {
+		status, isKnown := requireKnownRun(responseWriter, request)
+		if !isKnown {
+			return
+		}
+		interruptErr := interruptPushRun(status)
+		if errors.Is(interruptErr, errPushNotRunning) {
+			writeErr(responseWriter, http.StatusConflict, "conflict", interruptErr.Error())
+			return
+		}
+		if interruptErr != nil {
+			writeErr(responseWriter, http.StatusBadGateway, "push_failed", interruptErr.Error())
+			return
+		}
+		responseWriter.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("DELETE /v1/git/push-runs/{id}", func(responseWriter http.ResponseWriter, request *http.Request) {
 		status, isKnown := requireKnownRun(responseWriter, request)

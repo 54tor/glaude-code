@@ -43,6 +43,8 @@ export const listPushRuns = () =>
     .then((response) => response.runs)
 export const deletePushRun = (runId: string) =>
   http.del(`/git/push-runs/${seg(runId)}`)
+export const interruptPushRun = (runId: string) =>
+  http.del(`/git/push-runs/${seg(runId)}/process`)
 
 // Premier code de retour non nul des remotes, 0 si tous ont réussi.
 const exitCodeOfRun = (run: PushRunInfo) =>

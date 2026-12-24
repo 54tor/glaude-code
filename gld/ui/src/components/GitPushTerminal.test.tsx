@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const writtenToTerminal: Uint8Array[] = []
@@ -25,11 +25,16 @@ globalThis.ResizeObserver = class {
   unobserve() {}
 }
 vi.mock("@/hooks/useGit", () => ({ refreshGit: vi.fn() }))
-vi.mock("@/lib/gitPushStream", () => ({ streamGitPush: vi.fn() }))
+vi.mock("@/lib/gitPushStream", () => ({
+  streamGitPush: vi.fn(),
+  interruptPushRun: vi.fn(),
+  deletePushRun: vi.fn(() => Promise.resolve()),
+}))
 
-import { streamGitPush } from "@/lib/gitPushStream"
+import { interruptPushRun, streamGitPush } from "@/lib/gitPushStream"
 import {
   dismissGitPush,
+  resetGitPushes,
   setGitPushTerminalOpen,
   startGitPush,
   listGitPushRuns,
@@ -40,8 +45,10 @@ import { GitPushTerminal } from "./GitPushTerminal"
 afterEach(() => {
   cleanup()
   listGitPushRuns().forEach((run) => dismissGitPush(run.id))
+  resetGitPushes()
   writtenToTerminal.length = 0
   vi.mocked(streamGitPush).mockReset()
+  vi.mocked(interruptPushRun).mockReset()
 })
 
 function TerminalOfFirstRun() {
@@ -50,6 +57,41 @@ function TerminalOfFirstRun() {
 }
 
 describe("GitPushTerminal", () => {
+  it("interrompt la poussée en cours et l'annonce comme demandée", async () => {
+    let failPush: (reason: Error) => void = () => {}
+    vi.mocked(streamGitPush).mockImplementation(
+      (_dir, _remotes, _onOutput, onServerId) => {
+        onServerId?.("run1")
+        return new Promise<number>((_resolve, reject) => {
+          failPush = reject
+        })
+      }
+    )
+    vi.mocked(interruptPushRun).mockResolvedValue(undefined as never)
+    render(<TerminalOfFirstRun />)
+    await act(async () => startGitPush("/depot", "origin", "main"))
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Interrompre" }))
+    )
+    expect(interruptPushRun).toHaveBeenCalledWith("run1")
+    await act(async () => failPush(new Error("session tmux disparue")))
+
+    const alert = await screen.findByRole("alert")
+    expect(alert.textContent).toBe("Poussée interrompue à votre demande")
+    expect(screen.queryByRole("button", { name: "Interrompre" })).toBeNull()
+  })
+
+  it("ne propose pas d'interrompre tant que le serveur n'a pas ouvert la poussée", async () => {
+    vi.mocked(streamGitPush).mockReturnValue(new Promise<number>(() => {}))
+    render(<TerminalOfFirstRun />)
+    await act(async () => startGitPush("/depot", "origin", "main"))
+    expect(screen.getByRole("button", { name: "Interrompre" })).toHaveProperty(
+      "disabled",
+      true
+    )
+  })
+
   it("affiche le code de retour d'un hook qui refuse", async () => {
     vi.mocked(streamGitPush).mockResolvedValue(1)
     render(<TerminalOfFirstRun />)
