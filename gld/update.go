@@ -16,6 +16,15 @@ import (
 )
 
 const releaseAPI = "https://api.github.com/repos/54tor/glaude-code/releases/latest"
+const releasesPage = "https://github.com/54tor/glaude-code/releases"
+
+// trustedReleaseURL : le lien vient de la réponse de GitHub et finit dans un href ; hors des releases du dépôt, la page des releases le remplace.
+func trustedReleaseURL(releaseURL string) string {
+	if strings.HasPrefix(releaseURL, releasesPage+"/") {
+		return releaseURL
+	}
+	return releasesPage
+}
 
 type updateInfo struct {
 	Current string `json:"current"`
@@ -156,7 +165,7 @@ func checkUpdate(requestContext context.Context, force bool) updateInfo {
 	}
 	checkedInfo := updateInfo{Current: version}
 	if tag, url, err := latestRelease(requestContext); err == nil {
-		checkedInfo.Latest, checkedInfo.URL, checkedInfo.Newer = tag, url, newerVersion(version, tag)
+		checkedInfo.Latest, checkedInfo.URL, checkedInfo.Newer = tag, trustedReleaseURL(url), newerVersion(version, tag)
 	}
 	if installedClaude := claudeInstalled(requestContext); installedClaude != "" {
 		checkedInfo.ClaudeCurrent = installedClaude

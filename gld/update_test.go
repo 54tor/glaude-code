@@ -56,3 +56,26 @@ func TestCheckUpdateClaude(t *testing.T) {
 		t.Fatalf("claude absent : %+v", updateInfo)
 	}
 }
+
+func TestCheckUpdateNeRendQuUnLienVersLesReleasesDuDepot(t *testing.T) {
+	oldR, oldI, oldAt := latestRelease, claudeInstalled, updAt
+	t.Cleanup(func() {
+		latestRelease, claudeInstalled, updAt = oldR, oldI, oldAt
+		updInfo = updateInfo{}
+	})
+	claudeInstalled = func(context.Context) string { return "" }
+	lienOfficiel := releasesPage + "/tag/v9.9.9"
+	for lienRecu, valeurAttendue := range map[string]string{
+		lienOfficiel:                       lienOfficiel,
+		"javascript:alert(1)":              releasesPage,
+		"https://example.com/releases/tag": releasesPage,
+		releasesPage + ".example.com/x":    releasesPage,
+		"":                                 releasesPage,
+	} {
+		latestRelease = func(context.Context) (string, string, error) { return "v9.9.9", lienRecu, nil }
+		updAt = time.Time{}
+		if valeurObtenue := checkUpdate(context.Background(), false).URL; valeurObtenue != valeurAttendue {
+			t.Errorf("lien %q : obtenu %q, attendu %q", lienRecu, valeurObtenue, valeurAttendue)
+		}
+	}
+}
