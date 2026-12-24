@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.7
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/creack/pty v1.1.24
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-webauthn/webauthn v0.18.2
