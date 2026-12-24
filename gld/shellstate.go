@@ -16,8 +16,9 @@ func isBehindBackgroundShell(sessionID string) bool {
 // shellWaitingSessions : parmi les sessions en attente, celles qui gardent un shell de fond actif.
 func shellWaitingSessions(waitingIDs []string) []string {
 	shellIDs := []string{}
+	fileStatuses := sessionFileStatuses()
 	for _, sessionID := range waitingIDs {
-		if isBehindBackgroundShell(sessionID) {
+		if fileStatuses[sessionID] == shellFileStatus {
 			shellIDs = append(shellIDs, sessionID)
 		}
 	}

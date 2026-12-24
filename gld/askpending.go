@@ -74,7 +74,14 @@ func areAskQuestionsValid(questions []askQuestion) bool {
 		return false
 	}
 	hasSubmitTab := len(questions) > 1
+	seenTexts := map[string]bool{}
 	for _, question := range questions {
+		// Claude Code range les réponses par texte de question : deux textes égaux ne se distingueraient pas à la comparaison.
+		questionText := collapseSpaces(question.Question)
+		if seenTexts[questionText] {
+			return false
+		}
+		seenTexts[questionText] = true
 		// L'onglet final ne se reconnaît qu'à ses en-têtes : sans eux, aucune touche ne peut y être envoyée sûrement.
 		isHeaderMissing := hasSubmitTab && strings.TrimSpace(question.Header) == ""
 		if len(question.Options) == 0 || len(question.Options) > askMaxDigitOptions || isHeaderMissing {

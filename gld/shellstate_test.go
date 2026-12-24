@@ -71,3 +71,17 @@ func TestStateListsWaitingSessionsBehindAShell(t *testing.T) {
 		t.Fatalf("la session doit rester en attente : %v", waitingIDs)
 	}
 }
+
+func TestShellWaitingSessionsReadsTheSessionFilesOnce(t *testing.T) {
+	use(t.TempDir())
+	putSessionFile(t, "1.json", id1, "shell", os.Getpid())
+	putSessionFile(t, "2.json", id2, "shell", os.Getpid())
+	putSessionFile(t, "3.json", id3, "idle", os.Getpid())
+	valeurAttendue := map[string]string{id1: "shell", id2: "shell", id3: "idle"}
+	if valeurObtenue := sessionFileStatuses(); !reflect.DeepEqual(valeurObtenue, valeurAttendue) {
+		t.Fatalf("obtenu %v, attendu %v", valeurObtenue, valeurAttendue)
+	}
+	if valeurObtenue := shellWaitingSessions([]string{id1, id2, id3}); !reflect.DeepEqual(valeurObtenue, []string{id1, id2}) {
+		t.Fatalf("sessions derrière un shell : %v", valeurObtenue)
+	}
+}

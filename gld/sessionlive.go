@@ -307,6 +307,14 @@ func readSpinnerVerbs(lang, settings string) []string {
 // sessionFileStatus : le statut d'une session ouverte tel que Claude Code l'écrit dans ~/.claude/sessions/*.json
 // (processus encore vivant).
 func sessionFileStatus(id string) (rawStatus string, isOpen bool) {
+	rawStatus, isOpen = sessionFileStatuses()[id]
+	return rawStatus, isOpen
+}
+
+// sessionFileStatuses : le statut de chaque session ouverte, en une seule lecture du dossier. Pour un même identifiant, le
+// premier fichier au processus vivant l'emporte.
+func sessionFileStatuses() map[string]string {
+	statuses := map[string]string{}
 	files, _ := filepath.Glob(filepath.Join(cfgDir(), "sessions", "*.json"))
 	for _, sessionFile := range files {
 		content, err := readTrusted(sessionFile)
@@ -318,15 +326,18 @@ func sessionFileStatus(id string) (rawStatus string, isOpen bool) {
 			SessionId string `json:"sessionId"`
 			Status    string `json:"status"`
 		}
-		if json.Unmarshal(content, &sessionRecord) != nil || sessionRecord.SessionId != id || sessionRecord.Pid <= 0 {
+		if json.Unmarshal(content, &sessionRecord) != nil || sessionRecord.Pid <= 0 {
+			continue
+		}
+		if _, isKnown := statuses[sessionRecord.SessionId]; isKnown {
 			continue
 		}
 		if _, statErr := os.Stat("/proc/" + strconv.Itoa(sessionRecord.Pid)); statErr != nil && pidProbe {
 			continue
 		}
-		return sessionRecord.Status, true
+		statuses[sessionRecord.SessionId] = sessionRecord.Status
 	}
-	return "", false
+	return statuses
 }
 
 // sessionStatus : sessionFileStatus, où « shell » (tour fini, seul un shell de fond tourne encore) vaut « idle » : claude

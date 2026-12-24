@@ -147,3 +147,17 @@ func TestAskAnswersFromEventsFindsTheAnswersOfOneCall(t *testing.T) {
 		t.Fatalf("réponses de l'appel non retrouvées : %v %v", valeurObtenue, found)
 	}
 }
+
+func TestAskQuestionsWithTheSameTextAreNotValid(t *testing.T) {
+	sameText := []askQuestion{
+		{Question: "Laquelle ?", Header: "Une", Options: optionsNamed("A", "B")},
+		{Question: "  Laquelle  ? ", Header: "Deux", Options: optionsNamed("C", "D")},
+	}
+	if areAskQuestionsValid(sameText) {
+		t.Fatal("deux questions au même texte acceptées : leurs réponses enregistrées ne se distinguent pas")
+	}
+	sameText[1].Question = "Laquelle ensuite ?"
+	if !areAskQuestionsValid(sameText) {
+		t.Fatal("deux questions aux textes distincts refusées")
+	}
+}
