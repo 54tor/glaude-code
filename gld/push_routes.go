@@ -33,6 +33,8 @@ type pushSubscribeBody struct {
 	Asking   bool
 	Waiting  bool
 	Lang     string
+	// Replaces : endpoint remplacé par le navigateur (pushsubscriptionchange) ; ses préférences sont reprises.
+	Replaces string
 }
 
 var pushServiceHostSuffixes = []string{
@@ -64,6 +66,20 @@ func (body pushSubscribeBody) isValid() bool {
 	return pushEndpointAllowed(body.Endpoint) && body.Keys.P256dh != "" && body.Keys.Auth != ""
 }
 
+// pushRenewed : l'abonnement à écrire ; quand il en remplace un du même compte, il en reprend préférences et langue.
+// renewed faux : rien à reprendre, l'ancien abonnement (absent ou d'un autre compte) reste intact.
+func pushRenewed(requested pushSubscription, replacedEndpoint string) (subscription pushSubscription, renewed bool, err error) {
+	if replacedEndpoint == "" || replacedEndpoint == requested.Endpoint {
+		return requested, false, nil
+	}
+	replaced, found, findErr := pushSubscriptionFind(replacedEndpoint)
+	if findErr != nil || !found || replaced.UserID != requested.UserID {
+		return requested, false, findErr
+	}
+	requested.Asking, requested.Waiting, requested.Lang = replaced.Asking, replaced.Waiting, replaced.Lang
+	return requested, true, nil
+}
+
 func routesPush(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/push/key", func(responseWriter http.ResponseWriter, request *http.Request) {
 		publicKey, _, keysErr := pushVapidKeys()
@@ -82,11 +98,22 @@ func routesPush(mux *http.ServeMux) {
 			writeErr(responseWriter, http.StatusBadRequest, "bad_request", L("srv.http_util.requeteInvalide"))
 			return
 		}
-		upsertErr := pushSubscriptionUpsert(pushSubscription{
+		subscription, renewed, renewErr := pushRenewed(pushSubscription{
 			Endpoint: body.Endpoint, P256dh: body.Keys.P256dh, Auth: body.Keys.Auth,
 			UserID: pushCallerID(request), SessionID: pushCallerSession(request), Lang: normalizeLang(body.Lang), Asking: body.Asking, Waiting: body.Waiting,
-		})
-		if upsertErr != nil {
+		}, body.Replaces)
+		if renewErr != nil {
+			writeErr(responseWriter, http.StatusInternalServerError, "internal", renewErr.Error())
+			return
+		}
+		// L'ancien part d'abord : au plafond d'abonnements par compte, le renouvellement serait sinon refusé.
+		if renewed {
+			if deleteErr := pushSubscriptionDelete(body.Replaces); deleteErr != nil {
+				writeErr(responseWriter, http.StatusInternalServerError, "internal", deleteErr.Error())
+				return
+			}
+		}
+		if upsertErr := pushSubscriptionUpsert(subscription); upsertErr != nil {
 			writeErr(responseWriter, http.StatusInternalServerError, "internal", upsertErr.Error())
 			return
 		}

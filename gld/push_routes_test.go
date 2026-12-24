@@ -157,3 +157,43 @@ func TestPushEndpointAllowedRefuseLesCiblesInternesEtLesImitations(t *testing.T)
 		}
 	}
 }
+
+const (
+	ancienEndpointPush  = "https://web.push.apple.com/ancien"
+	nouvelEndpointPush  = "https://web.push.apple.com/nouveau"
+	corpsReabonnement   = `{"endpoint":"` + nouvelEndpointPush + `","keys":{"p256dh":"cle2","auth":"secret2"},"replaces":"` + ancienEndpointPush + `"}`
+	proprietaireAncien  = int64(7)
+	autreCompteAppelant = int64(8)
+)
+
+func TestPushRoutesLeReabonnementReprendLesPreferencesDeLAncienAbonnement(t *testing.T) {
+	isolerDossierDeConfigurationPush(t)
+	_ = pushSubscriptionUpsert(pushSubscription{Endpoint: ancienEndpointPush, P256dh: "cle", Auth: "secret", UserID: proprietaireAncien, Lang: "fr", Asking: true})
+
+	reponse := appelerRoutesPush(t, proprietaireAncien, "PUT", "/v1/push/subscriptions", corpsReabonnement)
+
+	if reponse.Code != 204 {
+		t.Fatalf("%d %s", reponse.Code, reponse.Body.String())
+	}
+	nouvelAbonnement, nouveauTrouve, _ := pushSubscriptionFind(nouvelEndpointPush)
+	_, ancienTrouve, _ := pushSubscriptionFind(ancienEndpointPush)
+	if !nouveauTrouve || ancienTrouve {
+		t.Fatalf("nouveau trouvé = %v, ancien trouvé = %v", nouveauTrouve, ancienTrouve)
+	}
+	if !nouvelAbonnement.Asking || nouvelAbonnement.Waiting || nouvelAbonnement.Lang != "fr" || nouvelAbonnement.P256dh != "cle2" {
+		t.Fatalf("abonnement repris : %+v", nouvelAbonnement)
+	}
+}
+
+func TestPushRoutesLeReabonnementIgnoreLAbonnementDUnAutreCompte(t *testing.T) {
+	isolerDossierDeConfigurationPush(t)
+	_ = pushSubscriptionUpsert(pushSubscription{Endpoint: ancienEndpointPush, P256dh: "cle", Auth: "secret", UserID: proprietaireAncien, Lang: "fr", Asking: true})
+
+	appelerRoutesPush(t, autreCompteAppelant, "PUT", "/v1/push/subscriptions", corpsReabonnement)
+
+	nouvelAbonnement, _, _ := pushSubscriptionFind(nouvelEndpointPush)
+	_, ancienTrouve, _ := pushSubscriptionFind(ancienEndpointPush)
+	if !ancienTrouve || nouvelAbonnement.Asking || nouvelAbonnement.UserID != autreCompteAppelant {
+		t.Fatalf("ancien trouvé = %v, nouvel abonnement : %+v", ancienTrouve, nouvelAbonnement)
+	}
+}

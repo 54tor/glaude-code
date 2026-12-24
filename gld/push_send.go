@@ -30,14 +30,25 @@ type pushEvent struct {
 	Kind      string // "asking" ou "waiting"
 }
 
-type pushPayload struct {
-	Title string `json:"title"`
-	Body  string `json:"body"`
-	Tag   string `json:"tag"`
-	URL   string `json:"url"`
+type pushAction struct {
+	Action string `json:"action"`
+	Title  string `json:"title"`
 }
 
-const pushParallelSends = 8
+type pushPayload struct {
+	Title   string       `json:"title"`
+	Body    string       `json:"body"`
+	Tag     string       `json:"tag"`
+	URL     string       `json:"url"`
+	Actions []pushAction `json:"actions"`
+}
+
+const (
+	pushParallelSends = 8
+	// Lus par sw.js : « dismiss » ferme la notification sans ouvrir la session.
+	pushActionOpen    = "open"
+	pushActionDismiss = "dismiss"
+)
 
 var (
 	pushTransport   = webpushSend
@@ -110,11 +121,16 @@ func pushPayloadFor(subscription pushSubscription, event pushEvent) []byte {
 	if body == "" {
 		body = event.SessionID
 	}
+	lang := resolveLang(subscription.Lang, "en")
 	encoded, _ := json.Marshal(pushPayload{
-		Title: tr(resolveLang(subscription.Lang, "en"), "srv.push."+event.Kind, nil),
+		Title: tr(lang, "srv.push."+event.Kind, nil),
 		Body:  body,
 		Tag:   event.SessionID,
 		URL:   "/?s=" + url.PathEscape(event.SessionID),
+		Actions: []pushAction{
+			{pushActionOpen, tr(lang, "srv.push.open", nil)},
+			{pushActionDismiss, tr(lang, "srv.push.dismiss", nil)},
+		},
 	})
 	return encoded
 }

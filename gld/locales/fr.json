@@ -309,6 +309,8 @@
   "srv.push.trop": "trop d'abonnements push",
   "srv.push.asking": "Claude attend votre réponse",
   "srv.push.waiting": "Claude a terminé",
+  "srv.push.open": "Ouvrir",
+  "srv.push.dismiss": "Ignorer",
   "srv.pair.back": "Retour",
   "srv.pair.button": "Connecter",
   "srv.pair.expired": "Ce code a expiré ou a déjà servi. Affichez-en un nouveau sur l'appareil déjà connecté.",

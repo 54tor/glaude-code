@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -264,5 +265,21 @@ func TestPushDispatchEnvoieEnParallele(t *testing.T) {
 	pushDispatch(pushEvent{HomeID: mainHomeID, SessionID: "s1", Kind: "asking"})
 	if dureeObtenue := time.Since(debut); dureeObtenue > 3*dureeDUnEnvoiLent {
 		t.Fatalf("envois en série : %v pour %d abonnements", dureeObtenue, pushParallelSends)
+	}
+}
+
+func TestPushSendCorpsPorteLesBoutonsTraduits(t *testing.T) {
+	envois := installerTransportPushDeTest(t, nil)
+	_ = pushSubscriptionUpsert(pushSubscription{Endpoint: "https://push.example.com/a", Lang: "fr", Asking: true})
+
+	pushDispatch(pushEvent{HomeID: mainHomeID, SessionID: "s1", Kind: "asking"})
+
+	var corpsDecode struct{ Actions []pushAction }
+	if erreur := json.Unmarshal((*envois)[0].corps, &corpsDecode); erreur != nil {
+		t.Fatal(erreur)
+	}
+	valeurAttendue := []pushAction{{"open", "Ouvrir"}, {"dismiss", "Ignorer"}}
+	if valeurObtenue := corpsDecode.Actions; !slices.Equal(valeurObtenue, valeurAttendue) {
+		t.Fatalf("actions = %+v, attendu %+v", valeurObtenue, valeurAttendue)
 	}
 }
