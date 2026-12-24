@@ -64,7 +64,7 @@ func trashSessions(items []item) (movedCount, spared int, err error) {
 			continue
 		}
 		metaJSON, _ := json.Marshal(meta)
-		if metaWriteErr := rWriteFile(cfgDir(), filepath.Join(trashEntryDir, "meta.json"), metaJSON, 0o600); metaWriteErr != nil {
+		if metaWriteErr := rWriteAtomic(cfgDir(), filepath.Join(trashEntryDir, "meta.json"), metaJSON, 0o600); metaWriteErr != nil {
 			rRename(cfgDir(), moved, transcriptPath)
 			return movedCount, spared, metaWriteErr
 		}
