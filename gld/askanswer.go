@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	askSendKey     = sendKey
+	askSendKey     = sendKeyUnlocked
 	askPasteText   = pasteToSession
 	askKeyInterval = 120 * time.Millisecond
 	askResultWait  = 5 * time.Second
@@ -37,6 +37,7 @@ type askOutcome struct {
 }
 
 // pasteToSession colle un texte dans le panneau sans le valider : la touche qui suit appartient à la suite calculée.
+// L'appelant tient lockSessionWrites.
 func pasteToSession(sessionID, text string) error {
 	if checkErr := checkSendText(text); checkErr != nil {
 		return checkErr
@@ -356,7 +357,10 @@ func answerQuestion(sessionID, toolUseID string, replies []askReply) (outcome as
 		return outcome, http.StatusBadRequest, terr("srv.askanswer.reponseInvalide")
 	}
 	attempt := askAttempt{sessionID: sessionID, question: question}
-	if playErr := attempt.play(stepGroups); playErr != nil {
+	unlockWrites := lockSessionWrites(sessionID)
+	playErr := attempt.play(stepGroups)
+	unlockWrites()
+	if playErr != nil {
 		return outcome, http.StatusConflict, playErr
 	}
 	answers, found := awaitAskAnswers(sessionID, toolUseID, askResultWait)

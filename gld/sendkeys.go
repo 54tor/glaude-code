@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -264,6 +265,7 @@ func sendToSession(sessionID, text string) error {
 	if checkErr := checkSendText(text); checkErr != nil {
 		return checkErr
 	}
+	defer lockSessionWrites(sessionID)()
 	panesBySession, err := sendable()
 	if err != nil {
 		return terr("srv.sendkeys.tmuxInutilisableLanceLes", "W1", err)
@@ -355,6 +357,12 @@ func capturePane(pane string) (string, error) {
 
 // sendKey envoie une touche de la liste permise au panneau de la session.
 func sendKey(sessionID, key string) error {
+	defer lockSessionWrites(sessionID)()
+	return sendKeyUnlocked(sessionID, key)
+}
+
+// sendKeyUnlocked : pour un appelant qui tient déjà lockSessionWrites (suite de touches d'une réponse).
+func sendKeyUnlocked(sessionID, key string) error {
 	tmuxKey, isAllowed := allowedKeys[key]
 	if !isAllowed {
 		return terr("srv.sendkeys.toucheNonPermise")
@@ -376,4 +384,37 @@ func btwOpen(screen string) bool {
 		lines = lines[len(lines)-4:]
 	}
 	return btwFoot.MatchString(strings.Join(lines, "\n"))
+}
+
+var (
+	sessionWritesMu sync.Mutex
+	sessionWrites   = map[string]*sessionWriteLock{}
+)
+
+type sessionWriteLock struct {
+	mutex sync.Mutex
+	users int
+}
+
+// lockSessionWrites : une seule écriture à la fois dans le panneau d'une session. Une touche isolée, un message collé et la
+// suite de touches d'une réponse ne s'entrelacent pas ; l'entrée disparaît quand plus personne n'attend.
+func lockSessionWrites(sessionID string) (unlock func()) {
+	sessionWritesMu.Lock()
+	writeLock := sessionWrites[sessionID]
+	if writeLock == nil {
+		writeLock = &sessionWriteLock{}
+		sessionWrites[sessionID] = writeLock
+	}
+	writeLock.users++
+	sessionWritesMu.Unlock()
+	writeLock.mutex.Lock()
+	return func() {
+		writeLock.mutex.Unlock()
+		sessionWritesMu.Lock()
+		writeLock.users--
+		if writeLock.users == 0 {
+			delete(sessionWrites, sessionID)
+		}
+		sessionWritesMu.Unlock()
+	}
 }
