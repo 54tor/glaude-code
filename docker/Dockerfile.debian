@@ -19,7 +19,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends bash ca-certificates curl git gnupg tmux util-linux \
  && install -d -m 0755 /etc/apt/keyrings \
  && curl -fsSL https://downloads.claude.ai/keys/claude-code.asc -o /etc/apt/keyrings/claude-code.asc \
- && gpg --show-keys --with-colons /etc/apt/keyrings/claude-code.asc | grep -q '^fpr:*31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE:' \
+ && gpg --show-keys --with-colons /etc/apt/keyrings/claude-code.asc \
+  | awk -F: '/^pub:/ { keys++ } /^fpr:/ && !primary { primary = $10 } END { exit !(keys == 1 && primary == "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE") }' \
  && echo 'deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main' > /etc/apt/sources.list.d/claude-code.list \
  && apt-get update \
  && apt-get install -y --no-install-recommends claude-code \
