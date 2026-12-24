@@ -278,6 +278,16 @@ func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, erro
 	return ReviewDiff{Diff: strings.Join(diffLines, "\n"), Truncated: isCapped}, nil
 }
 
+// gitDirOwner : le dossier auquel appartient un dossier git (<owner>/.git, <owner>/.git/worktrees/x) ; un dépôt nu est son
+// propre propriétaire.
+func gitDirOwner(gitDir string) string {
+	separator := string(filepath.Separator)
+	if owner, _, hasGitComponent := strings.Cut(gitDir+separator, separator+".git"+separator); hasGitComponent && owner != "" {
+		return owner
+	}
+	return gitDir
+}
+
 // isReviewableRepo : git travaillera bien dans le dossier vérifié. core.worktree ou un dossier .git déplacé lui feraient
 // lire un autre endroit, y compris un dossier interdit à l'espace de travail (home, config Claude, auth de gld).
 func isReviewableRepo(repo string) bool {
@@ -286,8 +296,14 @@ func isReviewableRepo(repo string) bool {
 	}
 	topLevel, topErr := reviewGit(repo, "rev-parse", "--show-toplevel")
 	gitDir, gitDirErr := reviewGit(repo, "rev-parse", "--absolute-git-dir")
-	if topErr != nil || gitDirErr != nil || topLevel == "" || ideForbiddenRoot(topLevel) || ideForbiddenRoot(gitDir) {
+	commonDir, commonDirErr := reviewGit(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if topErr != nil || gitDirErr != nil || commonDirErr != nil || topLevel == "" || ideForbiddenRoot(topLevel) {
 		return false
+	}
+	for _, gitPath := range []string{gitDir, commonDir} {
+		if gitPath == "" || ideForbiddenRoot(gitPath) || ideForbiddenRoot(gitDirOwner(gitPath)) {
+			return false
+		}
 	}
 	resolvedRepo, repoErr := filepath.EvalSymlinks(repo)
 	resolvedTop, resolveErr := filepath.EvalSymlinks(topLevel)

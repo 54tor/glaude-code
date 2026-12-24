@@ -417,3 +417,33 @@ func TestGitVersionAtLeast(t *testing.T) {
 		}
 	}
 }
+
+// Un fichier .git peut renvoyer vers le dépôt d'un dossier interdit (le home) : ses versions enregistrées seraient lisibles.
+func TestReviewIgnoresARepositoryWhoseGitDirBelongsToAForbiddenRoot(t *testing.T) {
+	handler, repo := reviewHarness(t)
+	home, _ := os.UserHomeDir()
+	git(t, home, "init", "-q", "-b", "main")
+	writeReviewFile(t, home, "secret.txt", "x\n")
+	git(t, home, "add", "secret.txt")
+	git(t, home, "commit", "-q", "-m", "secret")
+	if err := os.RemoveAll(filepath.Join(repo, ".git")); err != nil {
+		t.Fatal(err)
+	}
+	writeReviewFile(t, repo, ".git", "gitdir: "+filepath.Join(home, ".git")+"\n")
+	_, response, raw := call(t, handler, "GET", reviewURL("", url.Values{}), "")
+	if repos, _ := response["repos"].([]any); len(repos) != 0 {
+		t.Fatalf("dépôt dont le .git appartient au home proposé : %s", raw)
+	}
+}
+
+func TestGitDirOwner(t *testing.T) {
+	owners := map[string]string{
+		"/home/u/p/.git": "/home/u/p", "/home/u/.git/worktrees/x": "/home/u", "/home/u/.git/modules/lib": "/home/u",
+		"/srv/depot.git": "/srv/depot.git",
+	}
+	for gitDir, valeurAttendue := range owners {
+		if valeurObtenue := gitDirOwner(gitDir); valeurObtenue != valeurAttendue {
+			t.Errorf("%s : %q, attendu %q", gitDir, valeurObtenue, valeurAttendue)
+		}
+	}
+}
