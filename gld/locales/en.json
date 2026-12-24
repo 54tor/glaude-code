@@ -243,6 +243,7 @@
   "srv.live.reading": "is reading your message and thinking",
   "srv.live.result": "is thinking about the result",
   "srv.live.thinking": "is thinking",
+  "srv.live.shell": "idle, background shell running",
   "srv.live.waiting": "is waiting for your message",
   "srv.live.working": "is working",
   "srv.matin.aucunTerminalSupporteDetecte": "no supported terminal detected (--term list)",

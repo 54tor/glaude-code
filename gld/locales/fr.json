@@ -243,6 +243,7 @@
   "srv.live.reading": "lit votre message et réfléchit",
   "srv.live.result": "réfléchit au résultat",
   "srv.live.thinking": "réfléchit",
+  "srv.live.shell": "au repos, shell de fond actif",
   "srv.live.waiting": "attend votre message",
   "srv.live.working": "travaille",
   "srv.matin.aucunTerminalSupporteDetecte": "aucun terminal supporté détecté (--term list)",

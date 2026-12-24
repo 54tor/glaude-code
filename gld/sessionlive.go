@@ -31,6 +31,7 @@ type SubLive struct {
 }
 
 type LiveState struct {
+	Shell       bool      `json:"shell"`          // au repos, mais un shell de fond tourne encore
 	Said        string    `json:"said,omitempty"` // session en attente : dernier paragraphe de la réponse de Claude (souvent la question posée)
 	Open        bool      `json:"open"`
 	Status      string    `json:"status"`   // busy, idle, "" (inconnu)
@@ -220,6 +221,7 @@ var activityIDs = map[string]string{
 	"réfléchit au résultat":          "srv.live.result",
 	"lit votre message et réfléchit": "srv.live.reading",
 	"attend votre message":           "srv.live.waiting",
+	shellIdleActivity:                "srv.live.shell",
 	"travaille":                      "srv.live.working",
 	"terminé":                        "srv.live.done",
 }
@@ -302,8 +304,9 @@ func readSpinnerVerbs(lang, settings string) []string {
 	return append(append([]string{}, thinkingVerbs...), mine...)
 }
 
-// sessionStatus : le statut d'une session ouverte d'après ~/.claude/sessions/*.json (processus encore vivant).
-func sessionStatus(id string) (status string, isOpen bool) {
+// sessionFileStatus : le statut d'une session ouverte tel que Claude Code l'écrit dans ~/.claude/sessions/*.json
+// (processus encore vivant).
+func sessionFileStatus(id string) (rawStatus string, isOpen bool) {
 	files, _ := filepath.Glob(filepath.Join(cfgDir(), "sessions", "*.json"))
 	for _, sessionFile := range files {
 		content, err := readTrusted(sessionFile)
@@ -321,12 +324,19 @@ func sessionStatus(id string) (status string, isOpen bool) {
 		if _, statErr := os.Stat("/proc/" + strconv.Itoa(sessionRecord.Pid)); statErr != nil && pidProbe {
 			continue
 		}
-		if sessionRecord.Status == "shell" {
-			return "idle", true // tour fini, seul un shell de fond tourne encore : claude attend votre message
-		}
 		return sessionRecord.Status, true
 	}
 	return "", false
+}
+
+// sessionStatus : sessionFileStatus, où « shell » (tour fini, seul un shell de fond tourne encore) vaut « idle » : claude
+// attend votre message, et la file d'envoi peut partir.
+func sessionStatus(id string) (status string, isOpen bool) {
+	rawStatus, isOpen := sessionFileStatus(id)
+	if rawStatus == shellFileStatus {
+		return "idle", isOpen
+	}
+	return rawStatus, isOpen
 }
 
 // shownStatus : sessionStatus, mais un « busy » resté figé côté claude passe à « idle » quand l'écran reste au repos,
@@ -507,6 +517,9 @@ func sessionLive(dir, sessionID string) LiveState {
 	state.Context, state.Out = tokenUsage.context(), tokenUsage.Out
 	if state.Open && state.Status == "idle" {
 		state.Activity, state.Thinking = "attend votre message", false
+		if state.Shell = isBehindBackgroundShell(sessionID); state.Shell {
+			state.Activity = shellIdleActivity
+		}
 		state.Said = lastSaid(transcriptPath)
 	} else if state.Open && state.Status == "busy" {
 		state.Thinking = true

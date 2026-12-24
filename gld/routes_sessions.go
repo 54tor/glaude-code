@@ -43,6 +43,7 @@ func routesSessions(mux *http.ServeMux) {
 		groupsMu.Lock()
 		store := loadStore()
 		groupsMu.Unlock()
+		waitingIDs := waiting()
 		writeJSON(responseWriter, 200, map[string]any{
 			"home":       home,
 			"root":       root,
@@ -50,7 +51,8 @@ func routesSessions(mux *http.ServeMux) {
 			"dirs":       store.Dirs,
 			"live":       liveIDs,
 			"background": background,
-			"waiting":    waiting(),
+			"waiting":    waitingIDs,
+			"shell":      shellWaitingSessions(waitingIDs),
 			"rc":         rcSessions(),
 			"asking":     askingSessions(),
 			"vgroups":    store.Groups,
