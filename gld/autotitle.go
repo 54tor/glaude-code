@@ -75,6 +75,7 @@ var liveRenameGiveUp = 10 * time.Minute
 var (
 	liveRenamed   = map[string]bool{}
 	liveRenamedMu sync.Mutex
+	manualRenames = map[string]int{} // renommages manuels demandés par session
 )
 
 // renameLive envoie « /rename » (titre auto de Claude Code) dans une session ouverte, une fois par session, dès qu'elle est au repos ;
@@ -95,13 +96,25 @@ func renameLive(sessionID, transcriptPath string) {
 }
 
 // sendWhenIdle envoie command dans la session ouverte dès qu'elle est au repos ; onSent après un envoi réussi, onGiveUp à l'abandon.
+// Un renommage manuel (« /rename titre ») remplace ceux qui attendent encore : sans cela, ils partiraient dans un ordre quelconque.
 func sendWhenIdle(sessionID, command string, onSent, onGiveUp func()) {
 	deadline := time.Now().Add(liveRenameGiveUp)
+	liveRenamedMu.Lock()
+	if command != "/rename" {
+		manualRenames[sessionID]++
+	}
+	renameRank := manualRenames[sessionID]
+	liveRenamedMu.Unlock()
+	isReplaced := func() bool {
+		liveRenamedMu.Lock()
+		defer liveRenamedMu.Unlock()
+		return manualRenames[sessionID] != renameRank
+	}
 	go func() {
 		ticker := time.NewTicker(queueTick)
 		defer ticker.Stop()
 		for now := range ticker.C {
-			if now.After(deadline) || homeCtx.Err() != nil {
+			if now.After(deadline) || homeCtx.Err() != nil || isReplaced() {
 				onGiveUp() // abandon : une prochaine demande pourra réessayer ; après un envoi, on garde la marque
 				return
 			}

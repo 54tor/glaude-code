@@ -24,6 +24,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - `projects/` remplacé par un lien symbolique : les pièces jointes, collages et instantanés de shell encore cités par une conversation ne sont plus pris pour des restes.
 - Pièces jointes : quand l'index `owners.json` est illisible, la purge des 14 jours ne retire plus rien, au lieu d'effacer aussi les fichiers restaurés à la main.
 - gld ouvert depuis plus de dix jours : titres automatiques, relevé d'usage et état MCP fonctionnent encore après le nettoyage de `/tmp` par le système.
+- Session ouverte renommée deux fois de suite : le dernier titre demandé l'emporte toujours.
 - Sécurité, image Docker Debian : la construction échoue si le fichier de clé du dépôt de Claude Code contient une autre clé que celle attendue.
 - Session ouverte : une touche, un message et la réponse à une question envoyés en même temps à la même session ne se mélangent plus dans le terminal ; chacun attend la fin du précédent.
 - Vue invité : la conversation reste collée à la fin quand la barre d’état change de hauteur.

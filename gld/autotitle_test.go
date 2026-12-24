@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestAutoTitle(t *testing.T) {
@@ -73,3 +74,30 @@ func TestLineMsgsShowsHumanQueuedCommandOnly(t *testing.T) {
 		t.Fatalf("une notification de tâche ne doit pas s'afficher, obtenu %+v", messagesObtenus)
 	}
 }
+
+func TestLastManualRenameWins(t *testing.T) {
+	previousOpen, previousAsking, previousWaiting, previousSend := openFn, askingFn, waiting, sendFn
+	t.Cleanup(func() {
+		openFn, askingFn, waiting, sendFn = previousOpen, previousAsking, previousWaiting, previousSend
+	})
+	openFn = func() map[string]bool { return map[string]bool{idRenommages: true} }
+	askingFn = func() []string { return nil }
+	waiting = func() []string { return []string{idRenommages} }
+	sentCommands := make(chan string, 2)
+	sendFn = func(_, command string) error { sentCommands <- command; return nil }
+	abandoned := make(chan struct{})
+	sendWhenIdle(idRenommages, "/rename ancien", func() {}, func() { close(abandoned) })
+	delivered := make(chan struct{}) // fermé après l'écriture au journal : rien ne tourne encore quand le test suivant change root
+	sendWhenIdle(idRenommages, "/rename nouveau", func() { close(delivered) }, func() {})
+	select {
+	case <-abandoned:
+	case <-time.After(3 * queueTick):
+		t.Fatal("le renommage remplacé n'a pas été abandonné")
+	}
+	if valeurObtenue := <-sentCommands; valeurObtenue != "/rename nouveau" {
+		t.Fatalf("valeurObtenue=%q, valeurAttendue=%q", valeurObtenue, "/rename nouveau")
+	}
+	<-delivered
+}
+
+const idRenommages = "55555555-5555-5555-5555-555555555555"
