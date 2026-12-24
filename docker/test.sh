@@ -9,6 +9,7 @@ image=gld-test:$base
 dockerfile=docker/Dockerfile.$base
 container=gld-test-$base-$$
 missing_container=$container-absent
+refused_container=$container-refuse
 token=jeton-de-test-0123456789abcdef
 uid=1234
 work=$(mktemp -d)
@@ -19,8 +20,8 @@ as_root() {
 }
 
 stop_containers() {
-	docker stop "$container" "$missing_container" >/dev/null 2>&1 || true
-	docker rm "$container" "$missing_container" >/dev/null 2>&1 || true
+	docker stop "$container" "$missing_container" "$refused_container" >/dev/null 2>&1 || true
+	docker rm "$container" "$missing_container" "$refused_container" >/dev/null 2>&1 || true
 }
 trap stop_containers EXIT
 
@@ -50,7 +51,7 @@ echo '{}' >"$home/.claude.json"
 printf '# commentaire\n\njq\r\n' >"$work/deps/packages.apt"
 cp "$work/deps/packages.apt" "$work/deps/packages.apk"
 echo 'touch /setup-ran' >"$work/deps/setup.sh"
-as_root "chown -R $uid:$uid /work/home"
+as_root "chown -R $uid:$uid /work/home && chown root:root /work/deps/* && chmod 644 /work/deps/*"
 
 docker run -d --name "$container" -p 127.0.0.1::8799 "${run_args[@]}" "$image" >/dev/null
 address=$(docker port "$container" 8799)
@@ -92,8 +93,25 @@ done
 [ "$(docker exec "$container" stat -c %u /usr/share)" = 0 ] || fail "root a suivi un lien posé par l'utilisateur"
 docker stop "$container" >/dev/null
 
-echo 'paquet-qui-nexiste-pas' >"$work/deps/packages.apt"
-echo 'paquet-qui-nexiste-pas' >"$work/deps/packages.apk"
+refuses_deps() {
+	docker rm "$refused_container" >/dev/null 2>&1 || true
+	if timeout 60 docker run --name "$refused_container" "${run_args[@]}" "$image" true >"$work/refused.log" 2>&1; then
+		fail "$1 est accepté"
+	fi
+	grep -q 'docker/deps/.* refusé' "$work/refused.log" || fail "les logs n'expliquent pas le refus : $1"
+}
+as_root "chown $uid /work/deps/setup.sh"
+refuses_deps "un setup.sh de l'utilisateur"
+as_root "chown root /work/deps/setup.sh && chmod 646 /work/deps/setup.sh"
+refuses_deps "un setup.sh modifiable par tous"
+as_root "chmod 664 /work/deps/setup.sh"
+refuses_deps "un setup.sh modifiable par son groupe"
+as_root "chmod 644 /work/deps/setup.sh && mv /work/deps/setup.sh /work/deps/ailleurs && ln -s ailleurs /work/deps/setup.sh"
+refuses_deps "un setup.sh symbolique"
+as_root "rm /work/deps/setup.sh && chown $uid /work/deps/packages.apt /work/deps/packages.apk"
+refuses_deps "une liste de paquets de l'utilisateur"
+
+as_root "cd /work/deps && chown root packages.apt packages.apk && echo paquet-qui-nexiste-pas | tee packages.apt >packages.apk"
 if timeout 300 docker run --name "$missing_container" "${run_args[@]}" "$image" >"$work/missing.log" 2>&1; then
 	fail "un paquet inexistant ne stoppe pas le conteneur"
 fi

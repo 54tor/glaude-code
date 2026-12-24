@@ -6,6 +6,24 @@ set -eu
 uid=$(stat -c %u "$HOME")
 gid=$(stat -c %g "$HOME")
 deps=/deps
+trusted=$(mktemp -d)
+
+# /deps est souvent dans le dossier personnel monté : un fichier que son propriétaire peut écrire donnerait root à une session Claude.
+# Propriétaire, droits et contenu viennent du même descripteur : le fichier ne peut pas être échangé entre le contrôle et la lecture.
+take_root_file() {
+	[ -e "$deps/$1" ] || [ -L "$deps/$1" ] || return 0
+	exec 3<"$deps/$1"
+	case $(stat -Lc '%u %A' /proc/self/fd/3) in
+	"0 -"????-??-*) only_root_writes=yes ;;
+	*) only_root_writes=no ;;
+	esac
+	if [ -L "$deps/$1" ] || [ "$only_root_writes" = no ]; then
+		echo "entrypoint: docker/deps/$1 refusé, il serait exécuté en root. Relisez-le, puis : sudo chown root:root docker/deps/$1 && sudo chmod 644 docker/deps/$1" >&2
+		exit 1
+	fi
+	cat <&3 >"$trusted/$1"
+	exec 3<&-
+}
 
 # Les listes peuvent venir d'un éditeur Windows et porter des commentaires.
 packages_in() {
@@ -15,21 +33,24 @@ packages_in() {
 
 install_packages() {
 	if command -v apt-get >/dev/null; then
-		packages=$(packages_in "$deps/packages.apt")
+		packages=$(packages_in "$trusted/packages.apt")
 		printf %s "$packages" | grep -q "[^[:space:]]" || return 0
 		apt-get update
 		# shellcheck disable=SC2086 # un mot par paquet
 		apt-get install -y --no-install-recommends $packages
 	else
-		packages=$(packages_in "$deps/packages.apk")
+		packages=$(packages_in "$trusted/packages.apk")
 		printf %s "$packages" | grep -q "[^[:space:]]" || return 0
 		# shellcheck disable=SC2086
 		apk add --no-cache $packages
 	fi
 }
 
+for deps_file in packages.apt packages.apk setup.sh; do
+	take_root_file "$deps_file"
+done
 install_packages
-[ ! -f "$deps/setup.sh" ] || sh "$deps/setup.sh"
+[ ! -f "$trusted/setup.sh" ] || sh "$trusted/setup.sh"
 
 # claude et ssh exigent une entrée passwd pour l'UID.
 getent group "$gid" >/dev/null || groupadd -g "$gid" gld
