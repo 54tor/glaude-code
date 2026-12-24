@@ -436,14 +436,85 @@ func TestReviewIgnoresARepositoryWhoseGitDirBelongsToAForbiddenRoot(t *testing.T
 	}
 }
 
-func TestGitDirOwner(t *testing.T) {
-	owners := map[string]string{
-		"/home/u/p/.git": "/home/u/p", "/home/u/.git/worktrees/x": "/home/u", "/home/u/.git/modules/lib": "/home/u",
-		"/srv/depot.git": "/srv/depot.git",
+// Seul un dépôt dont git lit les objets sur place est revu : <dépôt>/.git, ou un worktree lié dont le dépôt principal est
+// lui-même autorisé.
+func TestIsReviewableRepoAcceptsAPlainRepositoryAndItsLinkedWorktree(t *testing.T) {
+	repo := reviewRepo(t)
+	worktree := filepath.Join(t.TempDir(), "arbre")
+	git(t, repo, "worktree", "add", "-q", "-b", "essai", worktree)
+	if !isReviewableRepo(repo) || !isReviewableRepo(worktree) {
+		t.Fatalf("dépôt %v, worktree lié %v : les deux devraient être revus", isReviewableRepo(repo), isReviewableRepo(worktree))
 	}
-	for gitDir, valeurAttendue := range owners {
-		if valeurObtenue := gitDirOwner(gitDir); valeurObtenue != valeurAttendue {
-			t.Errorf("%s : %q, attendu %q", gitDir, valeurObtenue, valeurAttendue)
+	writeReviewFile(t, worktree, "garde.txt", "un\nDEUX\ntrois\n")
+	if files, _, err := reviewFiles(worktree, ReviewBase{Kind: "head"}); err != nil || reviewStatuses(files)["garde.txt"] != "M" {
+		t.Fatalf("diff du worktree : %v, %v", files, err)
+	}
+}
+
+func TestIsReviewableRepoRefusesObjectsReadFromElsewhere(t *testing.T) {
+	foreign := reviewRepo(t)
+	refusedSetups := map[string]func(repo string){
+		"alternates": func(repo string) {
+			writeReviewFile(t, filepath.Join(repo, ".git", "objects", "info"), "alternates", filepath.Join(foreign, ".git", "objects")+"\n")
+		},
+		"dossier objects en lien symbolique": func(repo string) {
+			objects := filepath.Join(repo, ".git", "objects")
+			if err := os.Rename(objects, objects+".vrai"); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(filepath.Join(foreign, ".git", "objects"), objects); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"dossier refs en lien symbolique": func(repo string) {
+			refs := filepath.Join(repo, ".git", "refs")
+			if err := os.Rename(refs, refs+".vrai"); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(filepath.Join(foreign, ".git", "refs"), refs); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"fichier .git vers un dossier git étranger": func(repo string) {
+			if err := os.RemoveAll(filepath.Join(repo, ".git")); err != nil {
+				t.Fatal(err)
+			}
+			writeReviewFile(t, repo, ".git", "gitdir: "+filepath.Join(foreign, ".git")+"\n")
+		},
+		"dossier .git en lien symbolique": func(repo string) {
+			if err := os.RemoveAll(filepath.Join(repo, ".git")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(filepath.Join(foreign, ".git"), filepath.Join(repo, ".git")); err != nil {
+				t.Fatal(err)
+			}
+		},
+	}
+	for caseName, setUp := range refusedSetups {
+		repo := reviewRepo(t)
+		if err := os.MkdirAll(filepath.Join(repo, ".git", "objects", "info"), 0o755); err != nil {
+			t.Fatal(err)
 		}
+		setUp(repo)
+		if isReviewableRepo(repo) {
+			t.Errorf("%s : dépôt accepté", caseName)
+		}
+	}
+}
+
+func TestIsReviewableRepoRefusesAWorktreeOfAForbiddenRepository(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git absent")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	git(t, home, "init", "-q", "-b", "main")
+	writeReviewFile(t, home, "secret.txt", "x\n")
+	git(t, home, "add", "secret.txt")
+	git(t, home, "commit", "-q", "-m", "secret")
+	worktree := filepath.Join(t.TempDir(), "arbre")
+	git(t, home, "worktree", "add", "-q", "-b", "essai", worktree)
+	if isReviewableRepo(worktree) {
+		t.Fatal("worktree d'un dépôt interdit accepté")
 	}
 }

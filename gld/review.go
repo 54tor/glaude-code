@@ -278,36 +278,68 @@ func reviewFileDiff(repo string, base ReviewBase, path string) (ReviewDiff, erro
 	return ReviewDiff{Diff: strings.Join(diffLines, "\n"), Truncated: isCapped}, nil
 }
 
-// gitDirOwner : le dossier auquel appartient un dossier git (<owner>/.git, <owner>/.git/worktrees/x) ; un dépôt nu est son
-// propre propriétaire.
-func gitDirOwner(gitDir string) string {
-	separator := string(filepath.Separator)
-	if owner, _, hasGitComponent := strings.Cut(gitDir+separator, separator+".git"+separator); hasGitComponent && owner != "" {
-		return owner
+const (
+	gitDirName          = ".git"
+	gitWorktreesDirName = "worktrees"
+)
+
+// resolvedPath : le chemin sans lien symbolique, ou vide s'il ne se résout pas.
+func resolvedPath(path string) string {
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return ""
 	}
-	return gitDir
+	return resolved
 }
 
-// isReviewableRepo : git travaillera bien dans le dossier vérifié. core.worktree ou un dossier .git déplacé lui feraient
-// lire un autre endroit, y compris un dossier interdit à l'espace de travail (home, config Claude, auth de gld).
+// isSelfContainedGitDir : git lira les objets et les références dans ce dossier même, pas ailleurs par un lien symbolique
+// ou par objects/info/alternates.
+func isSelfContainedGitDir(commonDir string) bool {
+	for _, storeName := range []string{"objects", "refs"} {
+		storePath := filepath.Join(commonDir, storeName)
+		if resolvedPath(storePath) != storePath {
+			return false
+		}
+	}
+	_, alternatesErr := os.Lstat(filepath.Join(commonDir, "objects", "info", "alternates")) // #nosec G703 -- chemin construit sous un dossier git déjà vérifié
+	return os.IsNotExist(alternatesErr)
+}
+
+// isLinkedWorktreeOf : gitDir est l'entrée <dépôt principal>/.git/worktrees/<nom> de ce dossier de travail, et elle le
+// désigne en retour.
+func isLinkedWorktreeOf(topLevel, gitDir, commonDir string) bool {
+	if filepath.Dir(gitDir) != filepath.Join(commonDir, gitWorktreesDirName) {
+		return false
+	}
+	backReference, err := readTrusted(filepath.Join(gitDir, "gitdir"))
+	return err == nil && resolvedPath(filepath.Dir(strings.TrimSpace(string(backReference)))) == topLevel
+}
+
+// isReviewableRepo : git travaillera dans le dossier vérifié et n'y lira que ses propres objets. Seules deux formes sont
+// admises : <dépôt>/.git, ou un worktree lié dont le dépôt principal est lui-même autorisé. core.worktree, un dossier .git
+// déporté ou des objets empruntés lui feraient lire un autre endroit, y compris un dossier interdit à l'espace de travail
+// (home, config Claude, auth de gld).
 func isReviewableRepo(repo string) bool {
 	if ideForbiddenRoot(repo) {
 		return false
 	}
-	topLevel, topErr := reviewGit(repo, "rev-parse", "--show-toplevel")
-	gitDir, gitDirErr := reviewGit(repo, "rev-parse", "--absolute-git-dir")
-	commonDir, commonDirErr := reviewGit(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
-	if topErr != nil || gitDirErr != nil || commonDirErr != nil || topLevel == "" || ideForbiddenRoot(topLevel) {
+	shownTopLevel, topErr := reviewGit(repo, "rev-parse", "--show-toplevel")
+	shownGitDir, gitDirErr := reviewGit(repo, "rev-parse", "--absolute-git-dir")
+	shownCommonDir, commonDirErr := reviewGit(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if topErr != nil || gitDirErr != nil || commonDirErr != nil {
 		return false
 	}
-	for _, gitPath := range []string{gitDir, commonDir} {
-		if gitPath == "" || ideForbiddenRoot(gitPath) || ideForbiddenRoot(gitDirOwner(gitPath)) {
-			return false
-		}
+	topLevel, gitDir, commonDir, resolvedRepo := resolvedPath(shownTopLevel), resolvedPath(shownGitDir), resolvedPath(shownCommonDir), resolvedPath(repo)
+	if topLevel == "" || gitDir == "" || commonDir == "" || resolvedRepo == "" {
+		return false
 	}
-	resolvedRepo, repoErr := filepath.EvalSymlinks(repo)
-	resolvedTop, resolveErr := filepath.EvalSymlinks(topLevel)
-	return repoErr == nil && resolveErr == nil && pathUnder(resolvedRepo, resolvedTop)
+	if ideForbiddenRoot(topLevel) || !pathUnder(resolvedRepo, topLevel) || !isSelfContainedGitDir(commonDir) {
+		return false
+	}
+	isPlainRepo := gitDir == filepath.Join(topLevel, gitDirName) && commonDir == gitDir
+	mainTopLevel := filepath.Dir(commonDir)
+	isAllowedWorktree := filepath.Base(commonDir) == gitDirName && !ideForbiddenRoot(mainTopLevel) && isLinkedWorktreeOf(topLevel, gitDir, commonDir)
+	return isPlainRepo || isAllowedWorktree
 }
 
 // sessionReviewRepos : les dépôts où la session travaille, son dossier d'abord s'il en est un.

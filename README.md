@@ -148,7 +148,8 @@ l'état non commité ou à un commit choisi. Un filtre, coché par défaut, gard
 sous-agents ont édités ; ce qu'une commande Bash a modifié n'est pas attribué, décochez-le pour tout voir. Commentez une
 ligne, puis **Envoyer la revue** : le texte arrive dans le champ de message, vous le relisez et l'envoyez. Les
 commentaires en attente sont gardés sur le serveur : une revue commencée sur un poste se termine sur un autre. Les
-sous-modules ne sont pas montrés, et les filtres git (git-lfs, par exemple) sont désactivés pendant la lecture.
+sous-modules ne sont pas montrés, et les filtres git (git-lfs, par exemple) sont désactivés pendant la lecture. Seuls
+un dépôt classique (`.git` dans le dossier) et ses worktrees liés sont revus.
 
 Un clic droit sur un message du lecteur propose « Bifurquer d'ici » : gld crée une copie de la session arrêtée à ce
 message et l'ouvre, sans toucher à l'originale, même ouverte. La copie se reprend comme toute session fermée ; son en-tête
