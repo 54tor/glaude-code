@@ -525,6 +525,31 @@ describe("Composer, carte de question donnée par le serveur", () => {
     expect(screen.getByText(/Quelle couleur \? : Rouge/)).toBeTruthy()
   })
 
+  it("retire le bandeau d'écart quand une nouvelle question arrive", async () => {
+    vi.spyOn(api, "sessionAnswers").mockResolvedValue({
+      recorded: [{ q: "Quelle couleur ?", a: "Rouge" }],
+      mismatch: true,
+    })
+    const questionSuivante: PendingAsk = {
+      ...questionCouleur,
+      toolUseId: "toolu_2",
+    }
+    mount([], false, ECRAN_COULEUR, questionCouleur)
+    fireEvent.click(await screen.findByRole("radio", { name: /Vert/ }))
+    validate()
+    await screen.findByText(i18n.t("conversation.composer.answerMismatch"))
+    vi.spyOn(api, "sessionQuestion").mockResolvedValue({
+      question: questionSuivante,
+    })
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText(i18n.t("conversation.composer.answerMismatch"))
+        ).toBeNull(),
+      { timeout: 4000 }
+    )
+  })
+
   it("signale l'absence de réponse enregistrée", async () => {
     vi.spyOn(api, "sessionAnswers").mockResolvedValue({
       recorded: [],

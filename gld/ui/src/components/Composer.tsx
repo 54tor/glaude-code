@@ -1094,7 +1094,9 @@ function TerminalPanel({
   const { t } = useTranslation()
   const [screen, setScreen] = useState("")
   const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null) // question donnée par le hook de Claude Code : elle remplace la carte tirée de l'écran
-  const [askOutcome, setAskOutcome] = useState<AskOutcome | null>(null)
+  const [askOutcome, setAskOutcome] = useState<
+    (AskOutcome & { toolUseId: string }) | null
+  >(null)
   const busy = useRef(false) // une touche vient d'être envoyée : l'écran affiché peut être périmé
   useEffect(() => {
     let isMounted = true
@@ -1170,7 +1172,7 @@ function TerminalPanel({
       )
       setPendingAsk(null)
       if (outcome.mismatch) {
-        setAskOutcome(outcome)
+        setAskOutcome({ ...outcome, toolUseId: pendingAsk.toolUseId })
         setDebug(true)
       } else {
         setAskOutcome(null)
@@ -1182,6 +1184,14 @@ function TerminalPanel({
       busy.current = false
       setPressing(false)
     }
+  }
+  const isAnotherQuestionShown =
+    !!askOutcome &&
+    !!pendingAsk &&
+    pendingAsk.toolUseId !== askOutcome.toolUseId
+  if (isAnotherQuestionShown) {
+    setAskOutcome(null)
+    setDebug(false)
   }
   const login = parseLogin(screen)
   const prompt = login ? null : parsePrompt(screen)
