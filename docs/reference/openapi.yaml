@@ -4138,6 +4138,9 @@ paths:
               properties:
                 text:
                   type: string
+                answer:
+                  type: boolean
+                  description: Free-text answer to the dialog open in the terminal, cursor already on its input row. Enter is sent only once the text shows up there.
       x-gld-right: exec
       responses:
         '201':

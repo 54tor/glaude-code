@@ -1032,6 +1032,8 @@ export const api = {
     ),
   sessionSend: (id: string, text: string, timeoutMs?: number) =>
     http.post<Said>(`/sessions/${seg(id)}/messages`, { text }, timeoutMs),
+  sessionAnswerText: (id: string, text: string) =>
+    http.post<Said>(`/sessions/${seg(id)}/messages`, { text, answer: true }),
   sessionSlash: (dir: string, id: string, name: SlashReportName) =>
     http.get<{ report?: string; error?: string }>(
       `/sessions/${seg(id)}/slash/${name}${qs({ dir })}`

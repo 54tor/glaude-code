@@ -328,6 +328,33 @@ Quelles couleurs veux-tu sélectionner ?
 Enter to select · ↑/↓ to navigate · Esc to cancel`
 
 describe("Composer, question à cases avec saisie libre", () => {
+  it("la réponse libre part comme réponse au dialogue ouvert, pas comme message", async () => {
+    vi.spyOn(api, "sessionKey").mockResolvedValue(undefined as never)
+    const envoiMessage = vi
+      .spyOn(api, "sessionSend")
+      .mockResolvedValue({} as never)
+    const envoiReponse = vi
+      .spyOn(api, "sessionAnswerText")
+      .mockResolvedValue({} as never)
+    mount([], false, ECRAN_CASES_A_COCHER)
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Type something/ })
+    )
+    const champReponseLibre = await screen.findByRole("textbox", {
+      name: i18n.t("conversation.composer.answerAria"),
+    })
+    fireEvent.change(champReponseLibre, { target: { value: "ma réponse" } })
+    fireEvent.keyDown(champReponseLibre, { key: "Enter" })
+
+    await waitFor(() =>
+      expect(envoiReponse).toHaveBeenCalledWith(
+        expect.any(String),
+        "ma réponse"
+      )
+    )
+    expect(envoiMessage).not.toHaveBeenCalled()
+  })
+
   it("choisir une option proposée après avoir commencé une réponse libre referme le champ et vide le texte", async () => {
     let touchesEnvoyees = 0
     vi.spyOn(api, "sessionKey").mockImplementation(async () => {

@@ -1233,7 +1233,8 @@ function TerminalPanel({
       for (let erasedCount = 0; erasedCount < editLen.current; erasedCount++)
         await api.sessionKey(id, "Backspace")
       editLen.current = 0
-      await api.sessionSend(id, text)
+      if (typedOption?.chat) await api.sessionSend(id, text)
+      else await api.sessionAnswerText(id, text)
     } catch (error) {
       toast.error(errMsg(error))
       return

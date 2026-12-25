@@ -249,11 +249,19 @@ func routesSessions(mux *http.ServeMux) {
 		if !found {
 			return
 		}
-		var body struct{ Text string }
+		var body struct {
+			Text   string
+			Answer bool // réponse libre au dialogue ouvert dans le terminal
+		}
 		if !decodeBody(responseWriter, request, &body, sendMax+1<<10) {
 			return
 		}
-		err := sendToSession(sessionID, body.Text)
+		var err error
+		if body.Answer {
+			err = answerDialogWithText(sessionID, body.Text)
+		} else {
+			err = sendToSession(sessionID, body.Text)
+		}
 		journal("session-send %s (%d caractères) : %v", sessionID, len(body.Text), errOr(err)) // jamais le texte
 		if err != nil {
 			writeErr(responseWriter, http.StatusConflict, "conflict", err.Error())
