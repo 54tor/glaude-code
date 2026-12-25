@@ -26,5 +26,6 @@ Une question seule répondue n'a pas d'onglet final. Rien de répondu : `answers
 ouverture d'une question à cases (`multi-fresh`), case 1 cochée (`multi-checked`), curseur descendu d'une ligne
 (`multi-cursor-2`), réponse libre collée (`multi-free-typed`), curseur sur « Next » (`multi-on-next`), ouverture d'un choix
 unique (`single-fresh`), réponse libre collée (`single-free-typed`), onglet final (`submit-tab`), onglet final d'une
-question seule laissée vide (`submit-tab-empty`). Les gardes de
+question seule laissée vide (`submit-tab-empty`). `single-long-question` reprend la mise en page relevée en 2.1.358 pour une
+question repliée sur plusieurs lignes : chaque ligne de la question est précédée d'une barre « │ ». Les gardes de
 `askanswer.go` sont testées sur ces écrans.

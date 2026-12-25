@@ -14,6 +14,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ### Modifié
 - Notifications push : aucune notification quand l'application est visible à l'écran, sauf sur les appareils Apple. À l'ouverture de l'application, les notifications des sessions qui n'attendent plus sont retirées.
 
+### Corrigé
+- Question de Claude (AskUserQuestion) : la carte à onglets s'affiche aussi quand le texte de la question tient sur plusieurs lignes du terminal ; l'ancienne carte tirée de l'écran prenait sa place.
+
 ## [0.26.0] - 2026-12-24
 
 ### Ajouté

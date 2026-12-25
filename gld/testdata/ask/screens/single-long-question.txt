@@ -1,0 +1,13 @@
+● Un message de Claude plus haut.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Fruits ✔   Couleur   Submit
+
+  │ Quelle couleur retenir pour la façade, sachant que le voisin a déjà peint la sienne et que la mairie
+  │ impose une teinte claire sur toute la rue ?
+  ❯ 1. Rouge
+       Couleur chaude et vive.
+    2. Vert
+       Couleur fraîche et naturelle.
+    3. Type something else
+
+  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel

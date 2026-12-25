@@ -70,6 +70,7 @@ var (
 	askDialogRule   = regexp.MustCompile(`^\s*[─━]{8,}\s*$`)
 	askNumberedLine = regexp.MustCompile(`^\s*([❯>›])?\s*([1-9])[.)]\s+(?:\[(.)\]\s+)?(\S.*?)\s*$`)
 	askCursorLine   = regexp.MustCompile(`^\s*[❯>›]`)
+	askQuoteBar     = regexp.MustCompile(`^\s*[│┃]\s?`)
 )
 
 type askListEntry struct {
@@ -204,6 +205,15 @@ func isFreeAnswerRow(rowText, typedText string) bool {
 	return rowText != "" && strings.HasPrefix(collapseSpaces(typedText), rowText)
 }
 
+// withoutQuoteBar : la CLI affiche une question repliée sur plusieurs lignes derrière une barre « │ ».
+func withoutQuoteBar(lines []string) []string {
+	unbarredLines := make([]string, len(lines))
+	for lineIndex, line := range lines {
+		unbarredLines[lineIndex] = askQuoteBar.ReplaceAllString(line, "")
+	}
+	return unbarredLines
+}
+
 // screenShowsQuestion : le dialogue actif est bien cette question, dans l'état attendu. Les touches partent à l'aveugle :
 // sans ce lien, un chiffre pourrait valider un autre dialogue (demande d'autorisation d'un sous-agent), décocher une case
 // déjà cochée ou valider la ligne sous un curseur déplacé. Sont exigés : l'en-tête « Ask », le texte de la question juste
@@ -225,7 +235,7 @@ func screenShowsQuestion(screen string, question askQuestion, state askDialogSta
 	if !isFreeAnswerRow(choiceList[optionCount].text, state.typedText) {
 		return false
 	}
-	textAboveList := collapseSpaces(strings.Join(blockLines[:choiceList[0].lineIndex], " "))
+	textAboveList := collapseSpaces(strings.Join(withoutQuoteBar(blockLines[:choiceList[0].lineIndex]), " "))
 	return strings.HasSuffix(textAboveList, questionText) && hasCheckedRows(choiceList, state.checked) &&
 		isCursorOnRow(blockLines, choiceList, state.cursorRow)
 }

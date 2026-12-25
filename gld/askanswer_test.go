@@ -535,6 +535,11 @@ func askRealScreen(t *testing.T, name string) string {
 var (
 	askRealFruits = askQuestion{Question: "Quels fruits ?", Header: "Fruits", MultiSelect: true, Options: optionsNamed("Pomme", "Poire", "Kiwi")}
 	askRealColour = askQuestion{Question: "Quelle couleur ?", Header: "Couleur", Options: optionsNamed("Rouge", "Vert")}
+	// Une question repliée sur plusieurs lignes s'affiche derrière une barre « │ » (relevé 2.1.358).
+	askRealLongColour = askQuestion{
+		Question: "Quelle couleur retenir pour la façade, sachant que le voisin a déjà peint la sienne et que la mairie impose une teinte claire sur toute la rue ?",
+		Header:   "Couleur", Options: optionsNamed("Rouge", "Vert"),
+	}
 )
 
 func TestScreenShowsQuestionFollowsRealScreensStepByStep(t *testing.T) {
@@ -550,6 +555,7 @@ func TestScreenShowsQuestionFollowsRealScreensStepByStep(t *testing.T) {
 		{"multi-on-next", askRealFruits, askDialogState{cursorRow: 4, checked: []bool{true, false, false, true}, typedText: "Mangue bien mure"}},
 		{"single-fresh", askRealColour, askOpeningState(askRealColour)},
 		{"single-free-typed", askRealColour, askDialogState{cursorRow: 2, checked: []bool{false, false, false}, typedText: "Mauve"}},
+		{"single-long-question", askRealLongColour, askOpeningState(askRealLongColour)},
 	}
 	for _, testCase := range cases {
 		if !screenShowsQuestion(askRealScreen(t, testCase.screenName), testCase.question, testCase.state) {
