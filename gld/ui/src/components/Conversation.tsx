@@ -708,6 +708,10 @@ export function Conversation({
         onOpenAutoFocus={(focusEvent) => {
           focusEvent.preventDefault()
           focusComposer()
+          // Zone de saisie absente (écran tactile, question en cours) : le focus resterait sur la ligne cliquée, masquée par aria-hidden.
+          const dialogContent = focusEvent.currentTarget as HTMLElement
+          if (!dialogContent.contains(document.activeElement))
+            dialogContent.focus()
         }}
         onCloseAutoFocus={(focusEvent) =>
           focusRow(lastId.current) && focusEvent.preventDefault()

@@ -17,6 +17,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ### Corrigé
 - Question de Claude (AskUserQuestion) : la carte à onglets s'affiche aussi quand le texte de la question tient sur plusieurs lignes du terminal ; l'ancienne carte tirée de l'écran prenait sa place.
 - Carte tirée de l'écran (demande d'autorisation, question sans hook) : la réponse libre repart dans le dialogue ; elle était refusée par « un dialogue attend une réponse dans le terminal ». Entrée n'est envoyée que si le texte est apparu dans le dialogue. API : champ `answer` de `POST /v1/sessions/{id}/messages`.
+- Lecteur : à l'ouverture, le focus quitte la ligne cliquée même quand la zone de saisie n'est pas disponible (écran tactile, question en cours) ; le navigateur signalait un focus masqué par `aria-hidden`.
 
 ## [0.26.0] - 2026-12-24
 
