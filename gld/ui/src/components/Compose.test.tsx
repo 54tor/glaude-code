@@ -38,6 +38,8 @@ describe("Compose, pièces jointes", () => {
       global: [],
       projects: [],
     } as never)
+    // Vitest 5.1.2 ne lit pas les octets d'un File de jsdom 31.3 ; l'aperçu n'est pas l'objet du test.
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview")
     const run = vi.fn().mockResolvedValue(true)
     const ask = {
       id: "a",
