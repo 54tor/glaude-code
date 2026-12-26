@@ -8,6 +8,9 @@ updates:
   - package-ecosystem: npm
     directory: /gld/ui
     schedule: {interval: weekly}
+    # typescript-eslint exige typescript <6.1 : retirer cette exclusion quand il accepte la 7.
+    ignore:
+      - {dependency-name: typescript, update-types: ["version-update:semver-major"]}
     groups:
       npm-minor-patch: {update-types: [minor, patch]}
   - package-ecosystem: github-actions
