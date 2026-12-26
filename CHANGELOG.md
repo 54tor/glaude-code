@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.27.0] - 2026-12-26
+
 ### Ajouté
 - Application installée : bouton « Installer l'application » dans la fenêtre des notifications (Chrome, Edge), marche à suivre sur iPhone et iPad ; raccourcis « Sessions en cours » et « Toutes les sessions » sur l'icône ; icône adaptée aux formes d'Android.
 - Application installée : l'icône porte le nombre de sessions qui posent une question ou attendent un message.
@@ -1056,7 +1058,8 @@ Première version : `gld`, interface web locale pour parcourir, piloter et confi
 - Terminal intégré désactivé par défaut ; lecture bornée des fichiers de commandes.
 - Refus d'agir quand les sessions ouvertes sont indéterminées.
 
-[Non publié]: https://github.com/54tor/glaude-code/compare/v0.26.0...HEAD
+[Non publié]: https://github.com/54tor/glaude-code/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/54tor/glaude-code/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/54tor/glaude-code/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/54tor/glaude-code/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/54tor/glaude-code/compare/v0.25.0...v0.25.1
