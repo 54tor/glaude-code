@@ -18,6 +18,7 @@ numéro `nombre d'options + 1`.
 | Onglet final (plusieurs questions, ou question seule vide) | `tabs.jsonl` | `1` | « 1. Submit answers » envoie toutes les réponses |
 
 Résultat enregistré : `"question"="réponse"`, les cases cochées jointes par `, `, la réponse libre telle que saisie.
+Question à cases seulement (relevé 2.1.358) : un libellé ou un texte libre contenant `,` ou `"` est écrit en chaîne JSON.
 Une question seule répondue n'a pas d'onglet final. Rien de répondu : `answers` vaut `{}`.
 
 ## Écrans relevés

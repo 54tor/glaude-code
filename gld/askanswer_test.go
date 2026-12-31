@@ -305,7 +305,7 @@ func TestAskOutcomeComparesEachQuestion(t *testing.T) {
 		{Question: "Quels jours ?", MultiSelect: true, Options: optionsNamed("Lundi, tôt", "Mardi", "Jeudi")},
 	}
 	replies := []askReply{{Selected: []int{1}}, {Selected: []int{2, 0}, Other: "x=y"}}
-	matchingAnswers := map[string]string{`Quel "mode" ?`: `"cité"`, "Quels jours ?": "Lundi, tôt, Jeudi, x=y"}
+	matchingAnswers := map[string]string{`Quel "mode" ?`: `"cité"`, "Quels jours ?": `"Lundi, tôt", Jeudi, x=y`}
 	if outcome := askOutcomeOf(questions, replies, matchingAnswers, true); outcome.Mismatch || len(outcome.Recorded) != 2 {
 		t.Errorf("écart signalé à tort : %+v", outcome)
 	}
@@ -634,5 +634,26 @@ func TestAskOutcomeAcceptsAQuestionLeftEmpty(t *testing.T) {
 	valeurObtenue := askOutcomeOf([]askQuestion{askRealFruits}, []askReply{{}}, map[string]string{}, true)
 	if valeurObtenue.Mismatch {
 		t.Error("écart signalé alors que rien n'était demandé ni enregistré")
+	}
+}
+
+// Valeurs relevées sur la CLI 2.1.358 : seule une question à cases entoure les réponses à virgule ou guillemet.
+func TestExpectedAnswerQuotesLikeTheCLI(t *testing.T) {
+	options := []askOption{{Label: "x, y"}, {Label: `say "hi"`}, {Label: "plain"}}
+	cases := []struct {
+		isMultiSelect  bool
+		reply          askReply
+		valeurAttendue string
+	}{
+		{true, askReply{Selected: []int{0, 1, 2}, Other: `a "b", c \ d`}, `"x, y", "say \"hi\"", plain, "a \"b\", c \\ d"`},
+		{true, askReply{Selected: []int{2}, Other: `c:\tmp <&>`}, `plain, c:\tmp <&>`},
+		{true, askReply{Other: "un, <deux> & trois"}, `"un, <deux> & trois"`},
+		{false, askReply{Other: `p, q "r"`}, `p, q "r"`},
+	}
+	for _, testCase := range cases {
+		question := askQuestion{MultiSelect: testCase.isMultiSelect, Options: options}
+		if valeurObtenue := expectedAskAnswer(question, testCase.reply); valeurObtenue != testCase.valeurAttendue {
+			t.Errorf("obtenu %s, attendu %s", valeurObtenue, testCase.valeurAttendue)
+		}
 	}
 }

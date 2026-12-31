@@ -4,6 +4,7 @@ package main
 // réponses que Claude Code a enregistrées (hook PostToolUse) sont comparées à ce qui était demandé.
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"regexp"
@@ -374,13 +375,25 @@ func expectedAskAnswer(question askQuestion, reply askReply) string {
 	var parts []string
 	for optionIndex, option := range question.Options {
 		if slices.Contains(reply.Selected, optionIndex) {
-			parts = append(parts, option.Label)
+			parts = append(parts, recordedAskValue(question, option.Label))
 		}
 	}
 	if reply.Other != "" {
-		parts = append(parts, reply.Other)
+		parts = append(parts, recordedAskValue(question, reply.Other))
 	}
 	return strings.Join(parts, askAnswerSeparator)
+}
+
+// recordedAskValue : dans une question à cases, Claude Code écrit en chaîne JSON une valeur à virgule ou guillemet.
+func recordedAskValue(question askQuestion, value string) string {
+	if !question.MultiSelect || !strings.ContainsAny(value, `,"`) {
+		return value
+	}
+	var encoded strings.Builder
+	encoder := json.NewEncoder(&encoded)
+	encoder.SetEscapeHTML(false)
+	_ = encoder.Encode(value) // une chaîne s'encode toujours
+	return strings.TrimSuffix(encoded.String(), "\n")
 }
 
 // askOutcomeOf compare, question par question, ce que Claude Code a enregistré à ce qui était demandé.
