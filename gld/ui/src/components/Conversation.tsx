@@ -707,7 +707,7 @@ export function Conversation({
           (swipeDirection) => swipeDirection === "right" && onClose(),
           true
         )}
-        className="safe-t safe-b safe-x flex h-[calc(var(--vvh,100dvh)*0.94)] w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none max-md:top-[var(--vvt,0px)] max-md:left-0 max-md:h-[var(--vvh,100dvh)] max-md:w-screen max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 max-md:[&>[data-slot=dialog-close]]:top-[calc(env(safe-area-inset-top)+0.625rem)] max-md:[&>[data-slot=dialog-close]]:right-[calc(env(safe-area-inset-right)+0.625rem)]"
+        className="safe-t safe-b safe-x flex h-[calc(var(--vvh,100dvh)*0.94)] w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none max-md:top-[var(--vvt,0px)] max-md:left-0 max-md:h-[var(--vvh,100dvh)] max-md:w-screen max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 max-md:[&>[data-slot=dialog-close]]:top-[calc(env(safe-area-inset-top)+0.625rem)] max-md:[&>[data-slot=dialog-close]]:right-[calc(env(safe-area-inset-right)+0.625rem)] phone-landscape:in-data-[kb]:[&>[data-slot=dialog-close]]:hidden"
         onOpenAutoFocus={(focusEvent) => {
           focusEvent.preventDefault()
           focusComposer()
@@ -720,7 +720,7 @@ export function Conversation({
           focusRow(lastId.current) && focusEvent.preventDefault()
         }
       >
-        <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 md:px-6 md:pr-12 md:pb-4 max-md:pr-[3.75rem]">
+        <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 md:px-6 md:pr-12 md:pb-4 max-md:pr-[3.75rem] phone-landscape:in-data-[kb]:hidden">
           {/* Téléphone : titre et boutons sur la première ligne, pastilles sur toute la largeur en dessous. */}
           <div className="flex items-start gap-4 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-2 max-md:gap-y-1">
             <div className="min-w-0 flex-1 space-y-1 max-md:contents">
@@ -827,7 +827,8 @@ export function Conversation({
             onShown={setStatsOpen}
           />
         )}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* Paysage, clavier ouvert : 148 px visibles, tout va à la saisie et à son bouton d'envoi. Invisible et non masqué, pour garder la position de défilement. */}
+        <div className="relative flex min-h-0 flex-1 flex-col phone-landscape:in-data-[kb]:invisible">
           {fromTop && (
             <Button
               size="sm"

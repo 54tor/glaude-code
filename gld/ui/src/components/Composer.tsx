@@ -397,7 +397,7 @@ export function Composer({
       />
     )
   return (
-    <div className="border-t bg-muted/20 px-4 py-3">
+    <div className="border-t bg-muted/20 px-4 py-3 phone-landscape:in-data-[kb]:py-1.5">
       <div className="mx-auto max-w-page space-y-2">
         {mention.list}
         {coldHint && <ColdHint {...coldHint} />}
@@ -721,7 +721,7 @@ function LiveSend({
       </div>
     )
   return (
-    <div className="border-t bg-muted/20 px-4 py-3">
+    <div className="border-t bg-muted/20 px-4 py-3 phone-landscape:in-data-[kb]:py-1.5">
       {reportOpen && (
         <SlashDialog
           dir={dir}
