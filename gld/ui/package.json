@@ -32,7 +32,7 @@
     "diff": "^10.0.1",
     "fflate": "^0.8.4",
     "i18next": "^27.2.17",
-    "lucide-react": "^1.97.0",
+    "lucide-react": "^1.98.0",
     "monaco-editor": "^0.58.0",
     "radix-ui": "^1.10.1",
     "react": "^19.3.0",
