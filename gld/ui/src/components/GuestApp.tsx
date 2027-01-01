@@ -618,7 +618,7 @@ function GuestSession({ handle }: { handle: string }) {
                         {queueItem.text}
                       </span>
                       {queueItem.state === "uncertain" && (
-                        <span className="shrink-0 text-amber-600 dark:text-amber-400">
+                        <span className="shrink-0 text-warning">
                           {t("conversation.composer.sendUncertain")}
                         </span>
                       )}

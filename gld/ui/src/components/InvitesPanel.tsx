@@ -234,8 +234,8 @@ function SessionBlock({
     void refresh()
   }
   const stateDotClass = (state: InviteState) => {
-    if (state === "connected") return "bg-green-500"
-    if (state === "away") return "bg-amber-500"
+    if (state === "connected") return "bg-success"
+    if (state === "away") return "bg-warning"
     return "bg-muted-foreground/40"
   }
   const stateLabel = (invite: InviteInfo) => {

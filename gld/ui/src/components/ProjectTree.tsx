@@ -190,7 +190,7 @@ export function GroupRow({
             <span className="truncate">{viewGroup.name}</span>
             {viewGroup.fav && (
               <Star
-                className="size-3 shrink-0 fill-amber-400 text-amber-400"
+                className="size-3 shrink-0 fill-warning text-warning"
                 aria-label={t("shell.list.favorite")}
               />
             )}

@@ -112,7 +112,7 @@ function Snip({ text }: { text: string }) {
         part.isHit ? (
           <mark
             key={partIndex}
-            className="rounded-sm bg-amber-200/70 px-0.5 text-foreground dark:bg-amber-500/30"
+            className="rounded-sm bg-warning/25 px-0.5 text-foreground"
           >
             {part.text}
           </mark>
@@ -199,7 +199,7 @@ const Row = memo(function Row({
             >
               {actions.favs.has(session.id) && (
                 <Star
-                  className="mr-1 inline size-3.5 -translate-y-px fill-amber-400 text-amber-400"
+                  className="mr-1 inline size-3.5 -translate-y-px fill-warning text-warning"
                   aria-label={t("shell.list.favorite")}
                 />
               )}

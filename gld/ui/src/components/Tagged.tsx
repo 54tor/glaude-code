@@ -37,8 +37,8 @@ const USAGE_LABELS: Record<string, string> = {
 const NOTIFICATION_STYLES = {
   completed: {
     Icon: CheckCircle2,
-    card: "border-l-4 border-l-emerald-500 bg-emerald-500/5",
-    icon: "text-emerald-600 dark:text-emerald-400",
+    card: "border-l-4 border-l-success bg-success/5",
+    icon: "text-success",
   },
   failed: {
     Icon: AlertTriangle,
@@ -47,8 +47,8 @@ const NOTIFICATION_STYLES = {
   },
   other: {
     Icon: Bell,
-    card: "border-l-4 border-l-amber-500 bg-amber-500/5",
-    icon: "text-amber-600 dark:text-amber-400",
+    card: "border-l-4 border-l-warning bg-warning/5",
+    icon: "text-warning",
   },
   none: { Icon: Bell, card: "bg-muted/40", icon: "" },
 }

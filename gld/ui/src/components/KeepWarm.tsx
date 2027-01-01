@@ -208,7 +208,7 @@ export function CacheState({ s: session }: { s: Session }) {
     isKeptWarm || (isWorking && !isAsking)
       ? "text-success"
       : isCold
-        ? "text-sky-600 dark:text-sky-300"
+        ? "text-info"
         : "text-warning"
   const chip = (
     <>

@@ -201,7 +201,7 @@ function Form({ ask, onClose }: { ask: ComposeAsk; onClose: () => void }) {
       {ask.warning && (
         <p
           role="alert"
-          className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm"
+          className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm"
         >
           {ask.warning}
         </p>

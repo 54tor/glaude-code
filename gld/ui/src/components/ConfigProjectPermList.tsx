@@ -40,7 +40,7 @@ function OverrideNote({ kind }: { kind?: string }) {
   const { t } = useTranslation()
   if (!kind) return null
   return (
-    <span className="shrink-0 text-2xs text-amber-600 dark:text-amber-400">
+    <span className="shrink-0 text-2xs text-warning">
       {t("config.projects.overriddenBy", {
         kind: t(`config.perms.kind.${kind}`).toLowerCase(),
       })}

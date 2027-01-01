@@ -233,7 +233,7 @@ export function TeamRun({ name }: { name: string }) {
       )
     }
     return (
-      <div className="space-y-2 rounded-lg border border-amber-500/60 p-3">
+      <div className="space-y-2 rounded-lg border border-warning/60 p-3">
         <div className="text-xs font-semibold text-muted-foreground uppercase">
           {t("teams.permission")}
         </div>

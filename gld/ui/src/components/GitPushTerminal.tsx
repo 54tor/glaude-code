@@ -92,7 +92,7 @@ export function GitPushTerminal({
               </p>
             )}
             {isSuccess && (
-              <p role="status" className="font-medium text-green-600">
+              <p role="status" className="font-medium text-success">
                 {t("conversation.gitPush.exitOk")}
               </p>
             )}

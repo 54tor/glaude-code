@@ -987,7 +987,7 @@ export function Conversation({
             <SquareChevronsDown
               role="status"
               aria-label={t("conversation.view.following")}
-              className="absolute right-4 bottom-3 size-5 text-emerald-500"
+              className="absolute right-4 bottom-3 size-5 text-success"
             />
           )}
         </div>
