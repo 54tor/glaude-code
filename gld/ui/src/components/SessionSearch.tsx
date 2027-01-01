@@ -28,7 +28,7 @@ export function SessionSearch({
     keyboardEvent.currentTarget.blur()
   }
   return (
-    <div className="relative w-full md:w-96">
+    <div className="relative w-full md:w-auto md:max-w-96 md:flex-1 md:basis-64">
       <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground pointer-coarse:left-3 pointer-coarse:size-5" />
       <Input
         value={query}

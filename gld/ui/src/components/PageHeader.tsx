@@ -86,7 +86,7 @@ export function PageHeader({
           >
             <Menu />
           </Button>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 md:basis-56">
             <h1 className="truncate text-xl font-semibold tracking-tight">
               {title}
             </h1>
