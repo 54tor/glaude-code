@@ -220,7 +220,8 @@ func (workspace *ideWorkspace) idx() ideIdx {
 // build ne publie que pour sa génération : une invalidation survenue pendant le parcours l'emporte.
 func (workspace *ideWorkspace) build(gen int) {
 	defer func() {
-		if recover() != nil {
+		if panicValue := recover(); panicValue != nil {
+			journal("ide: construction de l'index interrompue : %v", panicValue)
 			workspace.mu.Lock()
 			if workspace.gen == gen {
 				workspace.ix, workspace.failed = &ideIdx{state: "partial", set: map[string]bool{}}, true

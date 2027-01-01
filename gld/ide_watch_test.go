@@ -195,7 +195,7 @@ func TestWatchReleasesWhenIdle(t *testing.T) {
 }
 
 func TestWatchIndexRetriesAfterPanic(t *testing.T) {
-	_, _, proj := web(t)
+	_, cfg, proj := web(t)
 	wsTest(t)
 	mk(t, proj, "a.go")
 	old := ideBuildHook
@@ -208,6 +208,10 @@ func TestWatchIndexRetriesAfterPanic(t *testing.T) {
 	t.Cleanup(func() { ideBuildHook = old })
 	ws, _ := ideWS(proj)
 	until(t, "pas partiel", func() bool { _, st := ws.Index(); return st == "partial" })
+	journalContent, _ := os.ReadFile(filepath.Join(cfg, "gld-web.log"))
+	if valeurAttendue := "casse"; !strings.Contains(string(journalContent), valeurAttendue) {
+		t.Errorf("valeurAttendue panique %q au journal, valeurObtenue %q", valeurAttendue, journalContent)
+	}
 	until(t, "pas reconstruit", func() bool { return indexHas(ws, "a.go") })
 }
 
