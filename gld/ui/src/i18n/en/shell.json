@@ -122,7 +122,9 @@
       "shell": "background shell",
       "running": "running",
       "remoteControl": "Remote control on",
-      "select": "Select",
+      "selectNamed": "Select {{name}}",
+      "resumeNamed": "Resume {{name}} in a terminal",
+      "moreActionsNamed": "More actions for {{name}}",
       "favorite": "favorite",
       "cache": "cache {{left}} min",
       "tokensDetail": "Input {{in}} · output {{out}} · cache write {{cw}} · cache read {{cr}}",
@@ -133,8 +135,7 @@
       "resume": "Resume in a terminal",
       "resumeAnyway": "Already open: resume anyway",
       "subSessions_one": "{{count}} sub-session",
-      "subSessions_other": "{{count}} sub-sessions",
-      "moreActions": "More actions"
+      "subSessions_other": "{{count}} sub-sessions"
     },
     "pane": {
       "pullRefresh": "Refresh",

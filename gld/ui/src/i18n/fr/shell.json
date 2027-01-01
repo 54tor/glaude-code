@@ -122,7 +122,9 @@
       "shell": "shell de fond",
       "running": "en cours",
       "remoteControl": "Remote control actif",
-      "select": "Sélectionner",
+      "selectNamed": "Sélectionner {{name}}",
+      "resumeNamed": "Reprendre {{name}} dans un terminal",
+      "moreActionsNamed": "Plus d'actions pour {{name}}",
       "favorite": "favori",
       "cache": "cache {{left}} min",
       "tokensDetail": "Entrée {{in}} · sortie {{out}} · cache écrit {{cw}} · cache lu {{cr}}",
@@ -133,8 +135,7 @@
       "resume": "Reprendre dans un terminal",
       "resumeAnyway": "Déjà ouverte : reprendre quand même",
       "subSessions_one": "{{count}} sous-session",
-      "subSessions_other": "{{count}} sous-sessions",
-      "moreActions": "Plus d'actions"
+      "subSessions_other": "{{count}} sous-sessions"
     },
     "pane": {
       "pullRefresh": "Recharger",

@@ -202,7 +202,7 @@ describe("SessionList", () => {
       flat: true,
     })
     const resumeButtons = screen.getAllByRole("button", {
-      name: "Reprendre dans un terminal",
+      name: "Reprendre Titre a dans un terminal",
     })
     expect(resumeButtons).toHaveLength(1)
     fireEvent.click(resumeButtons[0])
@@ -211,11 +211,16 @@ describe("SessionList", () => {
 
   it("case à cocher : le clic transmet l'état de Maj pour la sélection par plage", () => {
     const { calls } = mount([row("a")], { flat: true })
-    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner" }), {
-      shiftKey: true,
-    })
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Sélectionner Titre a" }),
+      {
+        shiftKey: true,
+      }
+    )
     expect(calls.pick).toHaveBeenCalledWith("a", true)
-    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner" }))
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Sélectionner Titre a" })
+    )
     expect(calls.pick).toHaveBeenLastCalledWith("a", false)
   })
 
@@ -223,7 +228,7 @@ describe("SessionList", () => {
     mount([row("a")], { flat: true, actions: { picked: new Set(["a"]) } })
     expect(
       screen
-        .getByRole("checkbox", { name: "Sélectionner" })
+        .getByRole("checkbox", { name: "Sélectionner Titre a" })
         .getAttribute("aria-checked")
     ).toBe("true")
   })
@@ -346,7 +351,7 @@ describe("SessionList", () => {
     it("150 sessions : 100 rendues d'abord, la suite quand la fin de liste approche", () => {
       mount(many(150), { flat: true })
       expect(
-        screen.getAllByRole("button", { name: "Plus d'actions" })
+        screen.getAllByRole("button", { name: /^Plus d'actions pour / })
       ).toHaveLength(100)
       act(() =>
         observerCallbacks.forEach((callback) =>
@@ -354,7 +359,7 @@ describe("SessionList", () => {
         )
       )
       expect(
-        screen.getAllByRole("button", { name: "Plus d'actions" })
+        screen.getAllByRole("button", { name: /^Plus d'actions pour / })
       ).toHaveLength(150)
     })
 
@@ -366,7 +371,7 @@ describe("SessionList", () => {
         )
       )
       expect(
-        screen.getAllByRole("button", { name: "Plus d'actions" })
+        screen.getAllByRole("button", { name: /^Plus d'actions pour / })
       ).toHaveLength(100)
     })
 
@@ -378,7 +383,7 @@ describe("SessionList", () => {
     it("en mode groupé aussi", () => {
       mount(many(150))
       expect(
-        screen.getAllByRole("button", { name: "Plus d'actions" })
+        screen.getAllByRole("button", { name: /^Plus d'actions pour / })
       ).toHaveLength(100)
       act(() =>
         observerCallbacks.forEach((callback) =>
@@ -386,7 +391,7 @@ describe("SessionList", () => {
         )
       )
       expect(
-        screen.getAllByRole("button", { name: "Plus d'actions" })
+        screen.getAllByRole("button", { name: /^Plus d'actions pour / })
       ).toHaveLength(150)
     })
   })

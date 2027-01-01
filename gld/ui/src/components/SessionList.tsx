@@ -172,7 +172,7 @@ const Row = memo(function Row({
             checked={picked}
             onClick={(event) => actions.pick(session.id, event.shiftKey)}
             onMouseDown={(event) => event.shiftKey && event.preventDefault()}
-            aria-label={t("shell.list.select")}
+            aria-label={t("shell.list.selectNamed", { name: session.title })}
             className={cn(
               "relative z-10 transition-opacity",
               !picked &&
@@ -306,7 +306,9 @@ const Row = memo(function Row({
                     onClick={() =>
                       actions.open({ dir: session.dir, id: session.id })
                     }
-                    aria-label={t("shell.list.resume")}
+                    aria-label={t("shell.list.resumeNamed", {
+                      name: session.title,
+                    })}
                   >
                     <SquareTerminal />
                   </Button>
@@ -320,7 +322,9 @@ const Row = memo(function Row({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={t("shell.list.moreActions")}
+                aria-label={t("shell.list.moreActionsNamed", {
+                  name: session.title,
+                })}
               >
                 <MoreHorizontal />
               </Button>
