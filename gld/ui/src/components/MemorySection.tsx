@@ -116,7 +116,7 @@ export function Section({
           >
             <button
               type="button"
-              className="flex min-w-0 flex-1 items-center gap-1.5 text-left pointer-coarse:min-h-8"
+              className="relative flex min-w-0 flex-1 items-center gap-1.5 text-left after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:min-h-9"
               aria-expanded={open}
               onClick={() => setPref(open ? "0" : "1")}
             >

@@ -39,7 +39,7 @@ export function ToolAnchor({
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full min-w-0 cursor-pointer items-center gap-2 border-l-2 border-primary/30 py-0.5 pl-3 text-left text-xs text-muted-foreground hover:text-foreground"
+        className="flex min-h-6 w-full min-w-0 cursor-pointer items-center gap-2 border-l-2 border-primary/30 py-0.5 pl-3 text-left text-xs text-muted-foreground hover:text-foreground"
       >
         <Wrench className="size-3.5 shrink-0" aria-hidden />
         {t("conversation.view.toolAnchor", { count: toolGroup.count })}
