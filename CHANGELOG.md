@@ -5,12 +5,19 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Modifié
+- Téléphone : l'historique des notifications s'ouvre depuis l'en-tête de page et de session (horloge à pastille) ; la bulle flottante, qui couvrait les boutons des listes, ne reste que sur les écrans sans en-tête.
+- Téléphone, session ouverte : « Mode terminal » rejoint la rangée d'envoi, en icône ; sa rangée au-dessus de la saisie disparaît.
+- Téléphone, clavier ouvert dans une session fermée : le bandeau de cache expiré et la liste du mode de permission se replient le temps de la frappe ; la conversation garde 266 px au lieu de 112 sur un écran de 956 px.
 - L'écran « Nouvelle version disponible » peut être remis à plus tard : le bouton « Plus tard » le ferme jusqu'au prochain rechargement de la page.
 - Les scripts et feuilles de style de l'interface sont servis compressés (gzip) aux navigateurs qui l'acceptent : environ 600 ko transférés au lieu de 1 750 ko à la première ouverture d'une session. Les variantes sont produites au build (`npm run build`) et embarquées dans le binaire, qui grossit d'environ 4 Mo.
 - Configuration › Interface : sur grand écran, raccourcis et apparence s'affichent côte à côte et les palettes occupent la largeur ; à 1920 px la page ne défile plus.
 - Couleurs d'état (attente, réussite, information, favori, surlignage de recherche) : elles utilisent les couleurs d'état du thème au lieu de teintes fixes ; « cache froid » gagne en contraste en thème clair.
 
 ### Corrigé
+- Écran tactile : les lignes des menus, des listes déroulantes et de la barre latérale passent de 28 ou 32 px à 44 px de haut ; « Supprimer » et « Fermer la session » ne se touchent plus par erreur.
+- iPhone : un menu long s'arrête au-dessus de l'indicateur d'accueil et défile à l'intérieur ; sa dernière ligne passait dessous.
+- Téléphone, en-tête de session : le dossier, le modèle et la branche occupent toute la largeur sous le titre ; la rangée était coupée à mi-écran.
+- Téléphone, session fermée : le bouton « Écran brut » désactivé n'occupe plus une rangée au-dessus de la saisie.
 - Question à cases : une réponse contenant une virgule ou un guillemet n'est plus signalée à tort comme différente de celle choisie.
 - Ménage des dossiers de projets vides : un transcript écrit pendant le ménage n'est plus supprimé.
 - Notification : un clic n'ouvre plus jamais une adresse hors de gld, même si l'adresse reçue est malformée.
