@@ -76,7 +76,7 @@ function NavItem({
   to?: Route
 }) {
   const itemClassName = cn(
-    "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm transition-colors",
+    "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm transition-colors pointer-coarse:h-11",
     active
       ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground [&>svg]:text-primary"
       : "text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
@@ -265,7 +265,7 @@ function Hot({
                     ? `${cacheTitle}\n${t("shell.sidebar.middleClose")}`
                     : cacheTitle
                 }
-                className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground pointer-coarse:h-11"
               >
                 <SessionStatusIcon session={session} now={now} ttl={ttl} />
                 <span className="flex-1 truncate text-left">
