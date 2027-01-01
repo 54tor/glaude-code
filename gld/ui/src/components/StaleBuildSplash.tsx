@@ -1,4 +1,5 @@
 import { RefreshCw } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useStaleBuild } from "@/lib/staleBuild"
@@ -6,7 +7,8 @@ import { useStaleBuild } from "@/lib/staleBuild"
 export function StaleBuildSplash() {
   const { t } = useTranslation()
   const isStale = useStaleBuild()
-  if (!isStale) return null
+  const [isPostponed, setIsPostponed] = useState(false)
+  if (!isStale || isPostponed) return null
   return (
     <div
       role="alertdialog"
@@ -18,9 +20,14 @@ export function StaleBuildSplash() {
       <p className="max-w-prose text-muted-foreground">
         {t("common.newVersionDescription")}
       </p>
-      <Button onClick={() => window.location.reload()}>
-        {t("common.newVersionReload")}
-      </Button>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button variant="outline" onClick={() => setIsPostponed(true)}>
+          {t("common.newVersionLater")}
+        </Button>
+        <Button onClick={() => window.location.reload()}>
+          {t("common.newVersionReload")}
+        </Button>
+      </div>
     </div>
   )
 }

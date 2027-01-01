@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Modifié
+- L'écran « Nouvelle version disponible » peut être remis à plus tard : le bouton « Plus tard » le ferme jusqu'au prochain rechargement de la page.
 - Les scripts et feuilles de style de l'interface sont servis compressés (gzip) aux navigateurs qui l'acceptent : environ 600 ko transférés au lieu de 1 750 ko à la première ouverture d'une session. Les variantes sont produites au build (`npm run build`) et embarquées dans le binaire, qui grossit d'environ 4 Mo.
 - Configuration › Interface : sur grand écran, raccourcis et apparence s'affichent côte à côte et les palettes occupent la largeur ; à 1920 px la page ne défile plus.
 - Couleurs d'état (attente, réussite, information, favori, surlignage de recherche) : elles utilisent les couleurs d'état du thème au lieu de teintes fixes ; « cache froid » gagne en contraste en thème clair.

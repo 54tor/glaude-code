@@ -17,6 +17,7 @@
     "ok": "ok",
     "newVersionTitle": "New version available",
     "newVersionDescription": "gld has been updated. Reload to use the latest version.",
-    "newVersionReload": "Reload"
+    "newVersionReload": "Reload",
+    "newVersionLater": "Later"
   }
 }
