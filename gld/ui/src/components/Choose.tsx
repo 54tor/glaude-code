@@ -40,7 +40,7 @@ export function Choose({
         disabled={disabled}
         aria-label={label}
         className={cn(
-          "h-11 w-fit rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/80 disabled:opacity-70 dark:bg-input/30",
+          "h-11 w-fit rounded-lg border border-input bg-transparent px-2.5 text-sm text-ellipsis outline-none focus-visible:ring-3 focus-visible:ring-ring/80 disabled:opacity-70 dark:bg-input/30",
           className
         )}
       >

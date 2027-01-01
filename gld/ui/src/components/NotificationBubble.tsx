@@ -23,7 +23,11 @@ const clampY = (y: number) =>
   )
 
 function readAnchor(): Anchor {
-  const fallback: Anchor = { side: "right", y: window.innerHeight - 180 }
+  // Mi-hauteur : plus bas, la bulle couvrait les contrôles de la zone de saisie d'une session.
+  const fallback: Anchor = {
+    side: "right",
+    y: (window.innerHeight - BUBBLE_SIZE) / 2,
+  }
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")
     const isValid =
