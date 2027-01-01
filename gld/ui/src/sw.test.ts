@@ -200,6 +200,26 @@ describe("notificationclick", () => {
 
     expect(worker.fauxSelf.clients.openWindow).toHaveBeenCalledWith("/?s=s1")
   })
+
+  it.each(["/.//evil.example/x", `${ORIGIN}//evil.example/x`])(
+    "n'ouvre jamais une autre origine pour l'adresse %s",
+    async (adresseDeLaNotification) => {
+      const worker = lancerServiceWorker()
+      const valeurAttendue = "/"
+
+      await worker.emettre("notificationclick", {
+        action: "open",
+        notification: {
+          close: vi.fn(),
+          data: { url: adresseDeLaNotification },
+        },
+      })
+
+      expect(worker.fauxSelf.clients.openWindow).toHaveBeenCalledWith(
+        valeurAttendue
+      )
+    }
+  )
 })
 
 describe("navigation", () => {

@@ -95,9 +95,10 @@ async function showPush({ title = "gld", body = "", tag, url, actions = [] }) {
 
 function sameOriginPath(rawUrl) {
   const target = new URL(rawUrl || "/", self.location.origin)
-  return target.origin === self.location.origin
-    ? target.pathname + target.search + target.hash
-    : "/"
+  const path = target.pathname + target.search + target.hash
+  const isSameOrigin = target.origin === self.location.origin
+  const isReadAsAnotherHost = path.startsWith("//")
+  return isSameOrigin && !isReadAsAnotherHost ? path : "/"
 }
 
 async function openSession(rawUrl) {
