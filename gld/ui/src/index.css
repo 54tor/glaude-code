@@ -17,6 +17,8 @@
 /* Téléphone en paysage (plus de 767 px de large, moins de 500 px de haut) : mise en page mobile, comme en portrait. */
 @custom-variant md (@media (min-width: 48rem) and (not ((pointer: coarse) and (max-height: 31.25rem))));
 @custom-variant max-md (@media (not ((min-width: 48rem) and (not ((pointer: coarse) and (max-height: 31.25rem))))));
+/* Téléphone en paysage : 440 px de haut, ce qui ne sert pas à lire ou écrire s'efface (comme clavier ouvert, data-kb). */
+@custom-variant phone-landscape (@media (pointer: coarse) and (max-height: 31.25rem));
 
 @theme inline {
     --container-page: none;
@@ -234,8 +236,9 @@
 
 /* Barre d'état fixe en bas : --app-h et --vvh (main.tsx) en retranchent la hauteur ; masquée clavier ouvert. */
 :root { --bar-h: calc(1.75rem + env(safe-area-inset-bottom)); }
-/* Mobile : plus de barre, les notifications sont dans la bulle ; les surfaces vont jusqu'au bord et se garnissent de .safe-b. */
-@media (max-width: 767.98px) {
+/* Mobile (téléphone en paysage compris, comme max-md) : plus de barre, les notifications sont dans l'en-tête ; les surfaces vont
+   jusqu'au bord et se garnissent de .safe-b. */
+@media (max-width: 767.98px), (pointer: coarse) and (max-height: 31.25rem) {
   :root { --bar-h: 0px; }
   .status-bar { display: none; }
 }
@@ -249,6 +252,8 @@
 .safe-b { padding-bottom: env(safe-area-inset-bottom); }
 [data-kb] .safe-b { padding-bottom: 0; }
 .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+/* Tiroir ancré à gauche : en paysage, seul son bord gauche passe sous la Dynamic Island. */
+.safe-l { padding-left: env(safe-area-inset-left); }
 /* Pas de rebond élastique (iOS) : il tirait la page sous la barre d'état et son flou. Le « tirer pour rafraîchir » des listes
    reste actif : il lit touchmove, pas le défilement. */
 html, body, [data-slot="scroll-area-viewport"] { overscroll-behavior: none; }

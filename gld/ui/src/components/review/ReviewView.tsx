@@ -99,7 +99,7 @@ export function ReviewView({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         sheet={false}
-        className="safe-t safe-b flex h-[calc(var(--vvh,100dvh)*0.94)] w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none max-md:top-[var(--vvt,0px)] max-md:left-0 max-md:h-[var(--vvh,100dvh)] max-md:w-screen max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0"
+        className="safe-t safe-b safe-x flex h-[calc(var(--vvh,100dvh)*0.94)] w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none max-md:top-[var(--vvt,0px)] max-md:left-0 max-md:h-[var(--vvh,100dvh)] max-md:w-screen max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 max-md:[&>[data-slot=dialog-close]]:top-[calc(env(safe-area-inset-top)+0.625rem)] max-md:[&>[data-slot=dialog-close]]:right-[calc(env(safe-area-inset-right)+0.625rem)]"
       >
         <DialogHeader className="gap-2 border-b px-4 pt-3 pr-12 pb-3 text-left">
           <DialogTitle>{t("conversation.review.title")}</DialogTitle>

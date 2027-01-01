@@ -472,7 +472,7 @@ export function Composer({
             label={t("conversation.composer.permissions")}
             disabled={running}
             size="sm"
-            className="max-w-full min-w-0 in-data-[kb]:hidden"
+            className="max-w-full min-w-0 in-data-[kb]:hidden phone-landscape:hidden"
           />
           <ModelPicker
             value={choice}
@@ -516,7 +516,7 @@ function ColdHint({ text, onNew }: ColdHintProps) {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 rounded-md bg-info/10 px-3 py-1 text-xs text-info in-data-[kb]:hidden"
+      className="flex items-center gap-2 rounded-md bg-info/10 px-3 py-1 text-xs text-info in-data-[kb]:hidden phone-landscape:hidden"
     >
       <Snowflake className="size-3.5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1 max-md:line-clamp-2" title={text}>

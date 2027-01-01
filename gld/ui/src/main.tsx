@@ -11,6 +11,7 @@ import { TrustDialog } from "@/components/TrustDialog"
 import { NotificationHost } from "@/components/NotificationHost"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { EDGE } from "@/lib/swipe"
+import { isKeyboardCoveringScreen } from "@/lib/keyboard"
 import { MD } from "@/components/Sidebar"
 import {
   isAppleTouchDevice,
@@ -18,7 +19,6 @@ import {
   watchInstallPrompt,
 } from "@/lib/install"
 
-const KEYBOARD_OPEN_SCREEN_RATIO = 0.6
 const TOUCH_CONTROLS_SELECTOR =
   "button,a,input,textarea,select,label,[role=button]"
 
@@ -34,13 +34,17 @@ if (visualViewport) {
       `calc(${visualViewport.height}px - var(--bar-h))`
     )
     rootElement.style.setProperty("--vvt", `${visualViewport.offsetTop}px`)
-    const isKeyboardCoveringScreen =
-      visualViewport.height < window.screen.height * KEYBOARD_OPEN_SCREEN_RATIO
+    const isLandscape = window.matchMedia("(orientation: landscape)").matches
+    const isKeyboardOpen = isKeyboardCoveringScreen(
+      visualViewport.height,
+      window.screen,
+      isLandscape
+    )
     const isInstalledPortrait = window.matchMedia(
       "(display-mode: standalone) and (orientation: portrait)"
     ).matches
     const appHeight =
-      isInstalledPortrait && !isKeyboardCoveringScreen
+      isInstalledPortrait && !isKeyboardOpen
         ? Math.max(visualViewport.height, window.screen.height)
         : visualViewport.height
     rootElement.style.setProperty(
@@ -48,10 +52,7 @@ if (visualViewport) {
       `calc(${appHeight}px - var(--bar-h))`
     )
     const isMobileWidth = !window.matchMedia(MD).matches
-    rootElement.toggleAttribute(
-      "data-kb",
-      isKeyboardCoveringScreen && isMobileWidth
-    )
+    rootElement.toggleAttribute("data-kb", isKeyboardOpen && isMobileWidth)
   }
   visualViewport.addEventListener("resize", fitToVisualViewport)
   visualViewport.addEventListener("scroll", fitToVisualViewport)
