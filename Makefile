@@ -57,7 +57,10 @@ FUZZTIME ?= 60s
 fuzz:
 	cd gld && for f in $$(go test -list '^Fuzz' . | grep '^Fuzz'); do go test -run '^$$' -fuzz "^$$f$$" -fuzztime $(FUZZTIME) -parallel 4 . || exit 1; done
 
-check: ui check-ui test-deb
+gosec:
+	cd gld && go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -severity high -confidence medium ./...
+
+check: ui check-ui test-deb gosec
 	cd gld && go vet ./... && test -z "$$(go run golang.org/x/tools/cmd/goimports@v0.54.0 -l .)" && go test -race -count=1 .
 
 # La partie interface de check (la CI la lance seule : les tests Go y passent déjà sous -race dans cover).
@@ -72,4 +75,4 @@ check-commonpw:
 hooks:
 	ln -sf ../../.githooks/pre-push "$$(git rev-parse --git-common-dir)/hooks/pre-push"
 
-.PHONY: deb test-deb test-docker hooks ui commonpw check-commonpw install windows macos test check check-ui fuzz cover
+.PHONY: deb test-deb test-docker hooks ui commonpw check-commonpw install windows macos test check check-ui gosec fuzz cover

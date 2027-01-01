@@ -43,8 +43,7 @@ jobs:
         working-directory: gld
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: gosec (gravité haute, confiance moyenne ou plus)
-        working-directory: gld
-        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -severity high -confidence medium ./...
+        run: make gosec
       - name: osv-scanner
         env:
           GOTOOLCHAIN: auto # setup-go 7 fixe local ; osv-scanner exige un go plus récent que celui de gld
