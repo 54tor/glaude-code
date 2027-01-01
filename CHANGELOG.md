@@ -4,7 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Ajouté
+- Écran tactile, vue terminal d'une session : une barre de touches sous le terminal (Échap, Tab, Ctrl+C, les quatre flèches, Entrée) quand la saisie est active. Elles partent telles quelles dans le terminal et ne ferment pas le clavier.
+
 ### Modifié
+- Téléphone : la vue terminal d'une session occupe toute la page ; la conversation et la rangée dossier, modèle, branche s'effacent tant qu'elle est affichée.
+- Vue terminal : « Mode visuel » rejoint la barre « Saisie active », une seule barre au-dessus du terminal.
 - Nouvelle session : le message en cours de saisie est gardé dans le navigateur ; fermer la fenêtre ou recharger la page ne le perd plus, et il est effacé une fois la session lancée. Les images jointes et les textes préremplis ne sont pas gardés.
 - Téléphone : l'historique des notifications s'ouvre depuis l'en-tête de page et de session (horloge à pastille) ; la bulle flottante, qui couvrait les boutons des listes, ne reste que sur les écrans sans en-tête.
 - Téléphone, session ouverte : « Mode terminal » rejoint la rangée d'envoi, en icône ; sa rangée au-dessus de la saisie disparaît.
@@ -15,6 +20,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Couleurs d'état (attente, réussite, information, favori, surlignage de recherche) : elles utilisent les couleurs d'état du thème au lieu de teintes fixes ; « cache froid » gagne en contraste en thème clair.
 
 ### Corrigé
+- iPhone en paysage, clavier ouvert dans une session : l'en-tête et la conversation se replient et le bouton Envoyer reste visible ; il sortait de l'écran (148 px visibles).
 - iPhone en paysage : la vue session, le tiroir de navigation et le bouton Fermer s'écartent de la Dynamic Island et des coins arrondis ; ils passaient dessous.
 - iPhone en paysage : l'écran n'est plus pris pour un clavier ouvert. La barre d'état de bureau ne s'affiche plus sous la vue session et l'indicateur d'accueil garde sa marge ; dossier, modèle, bandeau de cache et mode de permission restent repliés faute de hauteur.
 - Écran tactile : les lignes des menus, des listes déroulantes et de la barre latérale passent de 28 ou 32 px à 44 px de haut ; « Supprimer » et « Fermer la session » ne se touchent plus par erreur.
