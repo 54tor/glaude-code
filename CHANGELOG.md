@@ -25,6 +25,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Teams : la page défile dans sa propre zone ; la barre latérale et l'en-tête ne sortent plus de l'écran.
 - En-tête de page : sur une fenêtre de 768 à 1 000 px de large, le titre n'est plus réduit à deux lettres ; le champ de recherche passe à la ligne.
 - Conversation : le bouton « Outils » inactif reste lisible ; il était plus pâle qu'un bouton désactivé.
+- Conversation : « Nouvelle session » n'apparaît plus deux fois quand le bandeau de cache expiré le propose déjà ; le bouton de l'en-tête s'efface tant que ce bandeau est affiché.
 - Mobile : la bulle des notifications ne couvre plus « Joindre une image » à sa place par défaut, et les listes sous la zone de saisie coupent leur texte par « … ».
 - Extensions : les plugins disponibles s'affichent par 100 par marketplace, la suite à la demande ; avec un catalogue de plusieurs milliers de plugins, la page se figeait plusieurs secondes et chaque frappe dans la recherche mettait près d'une seconde à s'afficher.
 - Listes de sessions : pour les lecteurs d'écran, « Sélectionner », « Reprendre dans un terminal » et « Plus d'actions » nomment la session concernée.

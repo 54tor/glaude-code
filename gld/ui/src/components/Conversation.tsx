@@ -608,6 +608,8 @@ export function Conversation({
         onNew: () => row && actions.newSession(row.g.project),
       }
     : null
+  // Le bandeau de cache expiré du Composer propose déjà « Nouvelle session » : l'en-tête ne le répète pas.
+  const coldHintOffersNewSession = !!cold && !inTerm
   const metaExtra = session && (
     <>
       {(live.st?.model || detail?.models.at(-1)) && (
@@ -768,7 +770,7 @@ export function Conversation({
                       {t("conversation.documents.button")}
                     </span>
                   </Button>
-                  {row && !row.g.missing && (
+                  {row && !row.g.missing && !coldHintOffersNewSession && (
                     <Button
                       variant="outline"
                       size="xs"
