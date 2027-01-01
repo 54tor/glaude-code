@@ -9,6 +9,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Ménage des dossiers de projets vides : un transcript écrit pendant le ménage n'est plus supprimé.
 - Notification : un clic n'ouvre plus jamais une adresse hors de gld, même si l'adresse reçue est malformée.
 - Notification : le clic ouvre la session dans une nouvelle fenêtre quand la fenêtre déjà ouverte ne peut pas y être amenée (après un rechargement forcé).
+- Teams : la page défile dans sa propre zone ; la barre latérale et l'en-tête ne sortent plus de l'écran.
+- En-tête de page : sur une fenêtre de 768 à 1 000 px de large, le titre n'est plus réduit à deux lettres ; le champ de recherche passe à la ligne.
+- Conversation : le bouton « Outils » inactif reste lisible ; il était plus pâle qu'un bouton désactivé.
+- Mobile : la bulle des notifications ne couvre plus « Joindre une image » à sa place par défaut, et les listes sous la zone de saisie coupent leur texte par « … ».
+- Extensions : les plugins disponibles s'affichent par 100 par marketplace, la suite à la demande ; avec un catalogue de plusieurs milliers de plugins, la page se figeait plusieurs secondes et chaque frappe dans la recherche mettait près d'une seconde à s'afficher.
 
 ## [0.27.0] - 2026-12-26
 
