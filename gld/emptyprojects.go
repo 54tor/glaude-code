@@ -31,10 +31,13 @@ func hasNoFile(dirPath string) bool {
 }
 
 // removeEmptyTree supprime les dossiers de bas en haut ; os.Root.Remove refuse un dossier qui contient quelque chose.
+// Un fichier arrivé depuis hasNoFile (session ouverte entre-temps) n'est jamais retiré : son dossier reste donc en place.
 func removeEmptyTree(dirPath string) {
 	entries, _ := readDirTrusted(dirPath)
 	for _, entry := range entries {
-		removeEmptyTree(filepath.Join(dirPath, entry.Name()))
+		if entry.IsDir() {
+			removeEmptyTree(filepath.Join(dirPath, entry.Name()))
+		}
 	}
 	_ = rRemove(cfgDir(), dirPath)
 }

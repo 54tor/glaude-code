@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ### Corrigé
 - Question à cases : une réponse contenant une virgule ou un guillemet n'est plus signalée à tort comme différente de celle choisie.
+- Ménage des dossiers de projets vides : un transcript écrit pendant le ménage n'est plus supprimé.
 
 ## [0.27.0] - 2026-12-26
 

@@ -33,3 +33,19 @@ func TestSweepEmptyProjectDirsKeepsDirsWithFilesAndRecentOnes(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveEmptyTreeKeepsAFileThatAppearedAfterTheCheck(t *testing.T) {
+	previousRoot := root
+	root = filepath.Join(t.TempDir(), "projects")
+	t.Cleanup(func() { root = previousRoot })
+	projectDir := filepath.Join(root, "-tmp-busy")
+	os.MkdirAll(filepath.Join(projectDir, "memory"), 0o755)
+	lateTranscript := filepath.Join(projectDir, "late.jsonl")
+	os.WriteFile(lateTranscript, []byte("{}"), 0o600)
+
+	removeEmptyTree(projectDir)
+
+	if _, statErr := os.Stat(lateTranscript); statErr != nil {
+		t.Fatalf("valeurAttendue transcript conservé, valeurObtenue %v", statErr)
+	}
+}
