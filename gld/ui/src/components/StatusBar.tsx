@@ -103,23 +103,31 @@ function VersionLabel() {
   )
 }
 
+// Libellé et compteur du bouton d'historique, communs à la barre, à la bulle et à la cloche d'en-tête.
+export function useHistoryButton() {
+  const { t } = useTranslation()
+  const { history } = useNotifications()
+  const unreadCount = history.filter((entry) => !entry.read).length
+  const label =
+    unreadCount > 0
+      ? `${t("shell.statusBar.history")}, ${t("shell.statusBar.unread", { count: unreadCount })}`
+      : t("shell.statusBar.history")
+  return { unreadCount, label }
+}
+
 export function StatusBar({
   onOpen,
 }: {
   onOpen: (notificationId: string | null) => void
 }) {
   const { t } = useTranslation()
-  const { visible, history } = useNotifications()
+  const { visible } = useNotifications()
   const runningPushes = useGitPushRuns().filter(
     (run) => run.status === "running"
   )
   const shown = visible.slice(-MAX_VISIBLE_CHIPS)
   const hiddenCount = visible.length - shown.length
-  const unreadCount = history.filter((entry) => !entry.read).length
-  const historyLabel =
-    unreadCount > 0
-      ? `${t("shell.statusBar.history")}, ${t("shell.statusBar.unread", { count: unreadCount })}`
-      : t("shell.statusBar.history")
+  const { unreadCount, label: historyLabel } = useHistoryButton()
   return (
     <div
       role="region"

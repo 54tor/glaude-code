@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Actions, GroupActions } from "./actions"
 import { AccountButton } from "./AccountDialog"
+import { NotificationBell } from "./NotificationBell"
 import { UserMenu } from "./auth/Profile"
 import { useCan } from "@/lib/auth"
 import { DD, GroupItems } from "./SessionMenu"
@@ -97,6 +98,7 @@ export function PageHeader({
           </div>
           {/* Petit écran : avec le titre sur la première ligne ; grand écran : en fin de ligne. */}
           <div className="flex items-center gap-1 md:order-last">
+            <NotificationBell />
             <AccountButton />
             <UserMenu />
           </div>

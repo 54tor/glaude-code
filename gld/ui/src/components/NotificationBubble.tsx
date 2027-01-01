@@ -1,9 +1,8 @@
 import { useRef, useState, type PointerEvent } from "react"
-import { useTranslation } from "react-i18next"
 import { History, Loader2 } from "lucide-react"
-import { useNotifications } from "@/lib/notify"
+import { useHasBell } from "@/lib/notify"
 import { useGitPushRuns } from "@/hooks/useGitPush"
-import { keepDialogsOpen } from "./StatusBar"
+import { keepDialogsOpen, useHistoryButton } from "./StatusBar"
 
 const STORAGE_KEY = "gld.notificationBubble"
 const BUBBLE_SIZE = 48
@@ -49,15 +48,15 @@ function saveAnchor(anchor: Anchor) {
 }
 
 // Bulle flottante des notifications (mobile) : glisser la déplace et l'aimante au bord, toucher ouvre l'historique.
+// Elle s'efface dès qu'un en-tête affiche la cloche (NotificationBell) : elle ne reste que sur les écrans sans en-tête.
 export function NotificationBubble({
   onOpen,
 }: {
   onOpen: (notificationId: string | null) => void
 }) {
-  const { t } = useTranslation()
-  const { history } = useNotifications()
+  const { unreadCount, label } = useHistoryButton()
+  const hasBell = useHasBell()
   const isPushRunning = useGitPushRuns().some((run) => run.status === "running")
-  const unreadCount = history.filter((entry) => !entry.read).length
   const [anchor, setAnchor] = useState(readAnchor)
   const [dragging, setDragging] = useState<Dragging | null>(null)
   const gesture = useRef<{
@@ -67,11 +66,6 @@ export function NotificationBubble({
     offsetY: number
     moved: boolean
   } | null>(null)
-
-  const label =
-    unreadCount > 0
-      ? `${t("shell.statusBar.history")}, ${t("shell.statusBar.unread", { count: unreadCount })}`
-      : t("shell.statusBar.history")
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -111,6 +105,7 @@ export function NotificationBubble({
     setDragging(null)
   }
 
+  if (hasBell) return null
   const position = dragging
     ? { left: dragging.x, top: dragging.y }
     : {

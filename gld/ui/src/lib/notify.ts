@@ -168,6 +168,37 @@ export function useNotifications() {
   return useSyncExternalStore(subscribe, getNotifications)
 }
 
+// Téléphone : une cloche d'en-tête remplace la bulle flottante. Tant qu'une cloche est montée, la bulle s'efface ;
+// la cloche demande l'ouverture de l'historique à NotificationHost, qui tient le dialogue.
+let mountedBellCount = 0
+let historyOpener: (() => void) | null = null
+const hasMountedBell = () => mountedBellCount > 0
+const notifyListeners = () => listeners.forEach((listener) => listener())
+
+export function mountBell() {
+  mountedBellCount += 1
+  notifyListeners()
+  return () => {
+    mountedBellCount -= 1
+    notifyListeners()
+  }
+}
+
+export function useHasBell() {
+  return useSyncExternalStore(subscribe, hasMountedBell)
+}
+
+export function onHistoryRequest(opener: () => void) {
+  historyOpener = opener
+  return () => {
+    if (historyOpener === opener) historyOpener = null
+  }
+}
+
+export function requestHistory() {
+  historyOpener?.()
+}
+
 export function markAllRead() {
   if (entries.every((entry) => entry.notification.read)) return
   entries.forEach((entry) => {

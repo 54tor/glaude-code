@@ -80,6 +80,7 @@ import {
 import { LoadedDialog } from "./LoadedDialog"
 import { DocumentsDialog } from "./DocumentsDialog"
 import { CacheState, KeepWarmBanner, KeepWarmItem } from "./KeepWarm"
+import { NotificationBell } from "./NotificationBell"
 import { useLocal } from "@/hooks/useLocal"
 import { revealPendingAnswer } from "@/lib/pendingAnswer"
 import { useGit } from "@/hooks/useGit"
@@ -778,6 +779,7 @@ export function Conversation({
                     </Button>
                   )}
                   {moreMenu}
+                  <NotificationBell />
                 </div>
               </div>
             )}
