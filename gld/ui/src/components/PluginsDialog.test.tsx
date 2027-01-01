@@ -72,6 +72,38 @@ describe("PluginsCatalog", () => {
     expect(screen.queryByText("pris")).toBeNull()
   })
 
+  it("n'affiche que les 100 premiers plugins d'un marketplace, puis la suite à la demande", async () => {
+    const nombreDePlugins = 250
+    vi.spyOn(api, "marketplaces").mockResolvedValue({ marketplaces: [] })
+    vi.spyOn(api, "plugins").mockResolvedValue({
+      installed: [],
+      available: Array.from({ length: nombreDePlugins }, (_, indexDuPlugin) =>
+        avail("plugin-" + indexDuPlugin)
+      ),
+    })
+    await act(
+      async () =>
+        void render(
+          <PluginsCatalog
+            projects={[]}
+            home=""
+            scope="user"
+            onChange={() => {}}
+          />
+        )
+    )
+    await screen.findByText("plugin-0")
+    const lignesAffichees = () => screen.getAllByRole("checkbox").length
+
+    expect(lignesAffichees()).toBe(100)
+    expect(screen.getByText("(250)")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: /150 restants/ }))
+
+    expect(lignesAffichees()).toBe(200)
+    expect(screen.getByRole("button", { name: /50 restants/ })).toBeTruthy()
+  })
+
   it("installe en une fois tous les plugins cochés", async () => {
     vi.spyOn(api, "marketplaces").mockResolvedValue({ marketplaces: [] })
     vi.spyOn(api, "plugins").mockResolvedValue({

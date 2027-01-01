@@ -25,6 +25,7 @@
       "enable": "Enable",
       "disable": "Disable",
       "installs": "Installs",
+      "showMore": "Show more · {{count}} left",
       "none": "No plugin found",
       "button": "Plugins"
     },

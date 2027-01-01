@@ -37,6 +37,8 @@ const SOURCE_OK = /^([\w.-]+\/[\w.-]+|https:\/\/\S+)$/
 type Project = { dir: string; project: string }
 
 const SEARCH_DEBOUNCE_MS = 300
+// Un marketplace public compte des milliers de plugins : tout rendre figeait la page plusieurs secondes.
+const MARKET_PAGE_SIZE = 100
 const MARKET_KEY_PREFIX = "mk:"
 const UPDATE_ALL_MARKETS_KEY = "mk:*"
 const ADD_MARKET_KEY = "mk:add"
@@ -282,6 +284,7 @@ export function PluginsCatalog({
   }, [searchQuery, load])
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [shownByMarket, setShownByMarket] = useState<Record<string, number>>({})
   const installIds = async (pluginIds: string[]) => {
     setBusy(pluginIds.join(","))
     const [targetScope, targetProject] =
@@ -335,10 +338,9 @@ export function PluginsCatalog({
     for (const plugin of data?.available ?? []) {
       const isInstalled = ids ? ids.has(plugin.id) : plugin.installed
       if (isInstalled) continue
-      pluginsByMarket.set(plugin.marketplace, [
-        ...(pluginsByMarket.get(plugin.marketplace) ?? []),
-        plugin,
-      ])
+      const marketPlugins = pluginsByMarket.get(plugin.marketplace)
+      if (marketPlugins) marketPlugins.push(plugin)
+      else pluginsByMarket.set(plugin.marketplace, [plugin])
     }
     return [...pluginsByMarket.entries()]
   }, [data, ids])
@@ -425,62 +427,83 @@ export function PluginsCatalog({
       {data?.error && <p className="text-sm text-destructive">{data.error}</p>}
       {data && !data.error && (
         <div className="space-y-2">
-          {byMarket.map(([marketName, marketPlugins], marketIndex) => (
-            <details
-              key={marketName}
-              open={marketIndex === 0 || !!searchQuery}
-              className="group rounded-md border"
-            >
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
-                <span className="truncate font-medium">{marketName}</span>
-                <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                  {marketPlugins.length}
-                </span>
-              </summary>
-              <ul className="divide-y border-t">
-                {marketPlugins.map((plugin) => (
-                  <li
-                    key={plugin.id}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm"
-                  >
-                    <Checkbox
-                      checked={selectedIds.has(plugin.id)}
-                      onCheckedChange={() => toggleSelected(plugin.id)}
-                      aria-label={t("skills.plugins.select", {
-                        name: plugin.name,
-                      })}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{plugin.name}</div>
-                      <div className="line-clamp-2 text-xs text-muted-foreground">
-                        {plugin.description}
+          {byMarket.map(([marketName, marketPlugins], marketIndex) => {
+            const shownCount = shownByMarket[marketName] ?? MARKET_PAGE_SIZE
+            const hiddenCount = marketPlugins.length - shownCount
+            return (
+              <details
+                key={marketName}
+                open={marketIndex === 0 || !!searchQuery}
+                className="group rounded-md border"
+              >
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                  <span className="truncate font-medium">{marketName}</span>
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                    {marketPlugins.length}
+                  </span>
+                </summary>
+                <ul className="divide-y border-t">
+                  {marketPlugins.slice(0, shownCount).map((plugin) => (
+                    <li
+                      key={plugin.id}
+                      className="flex items-center gap-2 px-3 py-1.5 text-sm"
+                    >
+                      <Checkbox
+                        checked={selectedIds.has(plugin.id)}
+                        onCheckedChange={() => toggleSelected(plugin.id)}
+                        aria-label={t("skills.plugins.select", {
+                          name: plugin.name,
+                        })}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">
+                          {plugin.name}
+                        </div>
+                        <div className="line-clamp-2 text-xs text-muted-foreground">
+                          {plugin.description}
+                        </div>
                       </div>
-                    </div>
-                    <span
-                      className="shrink-0 text-2xs text-muted-foreground tabular-nums"
-                      title={t("skills.plugins.installs")}
-                    >
-                      {plugin.installs.toLocaleString()}
-                    </span>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={busy !== ""}
-                      onClick={() => installIds([plugin.id])}
-                    >
-                      {busy === plugin.id ? (
-                        <Fan className="animate-spin" />
-                      ) : (
-                        <Download />
-                      )}{" "}
-                      {t("skills.plugins.install")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))}
+                      <span
+                        className="shrink-0 text-2xs text-muted-foreground tabular-nums"
+                        title={t("skills.plugins.installs")}
+                      >
+                        {plugin.installs.toLocaleString()}
+                      </span>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={busy !== ""}
+                        onClick={() => installIds([plugin.id])}
+                      >
+                        {busy === plugin.id ? (
+                          <Fan className="animate-spin" />
+                        ) : (
+                          <Download />
+                        )}{" "}
+                        {t("skills.plugins.install")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+                {hiddenCount > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="w-full rounded-t-none border-t"
+                    onClick={() =>
+                      setShownByMarket((previous) => ({
+                        ...previous,
+                        [marketName]: shownCount + MARKET_PAGE_SIZE,
+                      }))
+                    }
+                  >
+                    {t("skills.plugins.showMore", { count: hiddenCount })}
+                  </Button>
+                )}
+              </details>
+            )
+          })}
           {count === 0 && (
             <p className="rounded-md border px-3 py-6 text-center text-sm text-muted-foreground">
               {t("skills.plugins.none")}

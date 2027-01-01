@@ -25,6 +25,7 @@
       "enable": "Activer",
       "disable": "Désactiver",
       "installs": "Installations",
+      "showMore": "Afficher la suite · {{count}} restants",
       "none": "Aucun plugin trouvé",
       "button": "Plugins"
     },
