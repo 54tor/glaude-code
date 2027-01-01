@@ -706,9 +706,7 @@ function SubView({
             <Button
               size="sm"
               variant="ghost"
-              className={
-                tools ? "text-primary" : "text-muted-foreground opacity-50"
-              }
+              className={tools ? "text-primary" : "text-muted-foreground"}
               onClick={() => setTools(!tools)}
               aria-pressed={tools}
             >

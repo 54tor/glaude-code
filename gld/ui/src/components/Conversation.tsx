@@ -1057,7 +1057,7 @@ export function Conversation({
                   size="xs"
                   className={cn(
                     "max-md:hidden",
-                    tools ? "text-primary" : "text-muted-foreground opacity-50"
+                    tools ? "text-primary" : "text-muted-foreground"
                   )}
                   onClick={() => setTools(!tools)}
                   aria-pressed={tools}
