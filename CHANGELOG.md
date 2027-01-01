@@ -6,6 +6,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ### Modifié
 - Les scripts et feuilles de style de l'interface sont servis compressés (gzip) aux navigateurs qui l'acceptent : environ 600 ko transférés au lieu de 1 750 ko à la première ouverture d'une session. Les variantes sont produites au build (`npm run build`) et embarquées dans le binaire, qui grossit d'environ 4 Mo.
+- Configuration › Interface : sur grand écran, raccourcis et apparence s'affichent côte à côte et les palettes occupent la largeur ; à 1920 px la page ne défile plus.
+- Couleurs d'état (attente, réussite, information, favori, surlignage de recherche) : elles utilisent les couleurs d'état du thème au lieu de teintes fixes ; « cache froid » gagne en contraste en thème clair.
 
 ### Corrigé
 - Question à cases : une réponse contenant une virgule ou un guillemet n'est plus signalée à tort comme différente de celle choisie.
@@ -17,6 +19,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Conversation : le bouton « Outils » inactif reste lisible ; il était plus pâle qu'un bouton désactivé.
 - Mobile : la bulle des notifications ne couvre plus « Joindre une image » à sa place par défaut, et les listes sous la zone de saisie coupent leur texte par « … ».
 - Extensions : les plugins disponibles s'affichent par 100 par marketplace, la suite à la demande ; avec un catalogue de plusieurs milliers de plugins, la page se figeait plusieurs secondes et chaque frappe dans la recherche mettait près d'une seconde à s'afficher.
+- Listes de sessions : pour les lecteurs d'écran, « Sélectionner », « Reprendre dans un terminal » et « Plus d'actions » nomment la session concernée.
+- Souris : zone de clic portée à 24 px pour les en-têtes de Mémoire, les groupes d'outils d'une conversation et le lien de dossier des sessions récentes.
 
 ## [0.27.0] - 2026-12-26
 
