@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // Chaque chemin que le routeur de l'interface reconnaît (ui/src/lib/route.ts) doit renvoyer la page : sinon un rechargement ou un
@@ -65,5 +66,64 @@ func TestPageInterfaceCSPInterditObjetsEtFormulairesExternes(t *testing.T) {
 	politiqueObtenue := enregistreur.Header().Get("Content-Security-Policy")
 	if !strings.Contains(politiqueObtenue, "object-src 'none'") || !strings.Contains(politiqueObtenue, "form-action 'self'") {
 		t.Fatalf("CSP incomplète : %q", politiqueObtenue)
+	}
+}
+
+func servePrecompressed(t *testing.T, acceptEncoding, requestPath string) *httptest.ResponseRecorder {
+	t.Helper()
+	dist := fstest.MapFS{
+		"assets/app-1.js":    {Data: []byte("contenu brut")},
+		"assets/app-1.js.gz": {Data: []byte("contenu gzip")},
+		"assets/petit-2.js":  {Data: []byte("sans variante")},
+	}
+	request := httptest.NewRequest("GET", requestPath, nil)
+	if acceptEncoding != "" {
+		request.Header.Set("Accept-Encoding", acceptEncoding)
+	}
+	responseRecorder := httptest.NewRecorder()
+	precompressed(dist, http.FileServerFS(dist)).ServeHTTP(responseRecorder, request)
+	return responseRecorder
+}
+
+func TestPrecompressedSertLaVarianteGzipAuNavigateurQuiLAccepte(t *testing.T) {
+	responseRecorder := servePrecompressed(t, "gzip, deflate, br", "/assets/app-1.js")
+
+	valeursAttendues := map[string]string{
+		"Content-Encoding": "gzip",
+		"Content-Type":     "text/javascript; charset=utf-8",
+		"Vary":             "Accept-Encoding",
+	}
+	for headerName, valeurAttendue := range valeursAttendues {
+		if valeurObtenue := responseRecorder.Header().Get(headerName); valeurObtenue != valeurAttendue {
+			t.Errorf("%s = %q, attendu %q", headerName, valeurObtenue, valeurAttendue)
+		}
+	}
+	if valeurObtenue := responseRecorder.Body.String(); valeurObtenue != "contenu gzip" {
+		t.Errorf("corps = %q, attendu la variante gzip", valeurObtenue)
+	}
+}
+
+func TestPrecompressedSertLeFichierBrutSansAcceptEncoding(t *testing.T) {
+	responseRecorder := servePrecompressed(t, "", "/assets/app-1.js")
+
+	if valeurObtenue := responseRecorder.Header().Get("Content-Encoding"); valeurObtenue != "" {
+		t.Errorf("Content-Encoding = %q, attendu aucun", valeurObtenue)
+	}
+	if valeurObtenue := responseRecorder.Body.String(); valeurObtenue != "contenu brut" {
+		t.Errorf("corps = %q, attendu le fichier brut", valeurObtenue)
+	}
+	if valeurObtenue := responseRecorder.Header().Get("Vary"); valeurObtenue != "Accept-Encoding" {
+		t.Errorf("Vary = %q : un cache partagé resservirait la mauvaise variante", valeurObtenue)
+	}
+}
+
+func TestPrecompressedSertLeFichierBrutQuandLaVarianteManque(t *testing.T) {
+	responseRecorder := servePrecompressed(t, "gzip", "/assets/petit-2.js")
+
+	if valeurObtenue := responseRecorder.Header().Get("Content-Encoding"); valeurObtenue != "" {
+		t.Errorf("Content-Encoding = %q, attendu aucun", valeurObtenue)
+	}
+	if valeurObtenue := responseRecorder.Body.String(); valeurObtenue != "sans variante" {
+		t.Errorf("corps = %q, attendu le fichier brut", valeurObtenue)
 	}
 }

@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Modifié
+- Les scripts et feuilles de style de l'interface sont servis compressés (gzip) aux navigateurs qui l'acceptent : environ 600 ko transférés au lieu de 1 750 ko à la première ouverture d'une session. Les variantes sont produites au build (`npm run build`) et embarquées dans le binaire, qui grossit d'environ 4 Mo.
+
 ### Corrigé
 - Question à cases : une réponse contenant une virgule ou un guillemet n'est plus signalée à tort comme différente de celle choisie.
 - Ménage des dossiers de projets vides : un transcript écrit pendant le ménage n'est plus supprimé.

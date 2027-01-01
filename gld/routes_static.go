@@ -6,8 +6,30 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"path"
 	"strings"
 )
+
+// precompressed sert <fichier>.gz, produit par le build de l'interface, quand il existe et que le navigateur accepte gzip.
+func precompressed(dist fs.FS, uncompressed http.Handler) http.Handler {
+	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+		compressedName := strings.TrimPrefix(request.URL.Path, "/") + ".gz"
+		contentType := mime.TypeByExtension(path.Ext(request.URL.Path))
+		if _, statError := fs.Stat(dist, compressedName); statError != nil || contentType == "" {
+			uncompressed.ServeHTTP(responseWriter, request)
+			return
+		}
+		responseWriter.Header().Add("Vary", "Accept-Encoding")
+		// shortcut: « gzip;q=0 » (refus explicite, qu'aucun navigateur n'envoie) reçoit quand même du gzip ; lire les poids q si un client s'en plaint.
+		if !strings.Contains(request.Header.Get("Accept-Encoding"), "gzip") {
+			uncompressed.ServeHTTP(responseWriter, request)
+			return
+		}
+		responseWriter.Header().Set("Content-Encoding", "gzip")
+		responseWriter.Header().Set("Content-Type", contentType)
+		http.ServeFileFS(responseWriter, request, dist, compressedName)
+	})
+}
 
 // routesStatic : la page de l'interface, ses ressources (embarquées dans le binaire) et leurs types MIME.
 func routesStatic(mux *http.ServeMux) {
@@ -56,9 +78,10 @@ func routesStatic(mux *http.ServeMux) {
 		mux.HandleFunc(pattern, page)
 	}
 	// Noms hachés par le build : un fichier de /assets/ ne change jamais, navigateur et CDN le gardent un an.
+	assets := precompressed(dist, files)
 	mux.Handle("GET /assets/", http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
 		responseWriter.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		files.ServeHTTP(responseWriter, request)
+		assets.ServeHTTP(responseWriter, request)
 	}))
 	// Icônes et manifeste (ui/public) : favicon, icônes d'application.
 	mux.Handle("GET /icons/", files)
