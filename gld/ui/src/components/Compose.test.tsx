@@ -65,3 +65,47 @@ describe("Compose, pièces jointes", () => {
     expect(run.mock.calls[0][0]).toMatch(/^@.*\/gld-web-images\/p\.png$/)
   })
 })
+
+describe("Compose, brouillon", () => {
+  const draftAsk = (run: ComposeAsk["run"], initial?: string) =>
+    ({
+      id: "new:/p",
+      title: "T",
+      subtitle: "s",
+      project: "/p",
+      send: "Go",
+      choice: { model: "", effort: "" },
+      initial,
+      run,
+    }) as ComposeAsk
+  const openCompose = (ask: ComposeAsk) => {
+    render(<Compose ask={ask} onClose={() => {}} />)
+    return screen.getByRole("textbox") as HTMLTextAreaElement
+  }
+
+  it("le texte saisi revient à la réouverture et part avec l'envoi réussi", async () => {
+    vi.spyOn(api, "memory").mockResolvedValue({
+      global: [],
+      projects: [],
+    } as never)
+    const run = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    const valeurAttendue = "à ne pas perdre"
+
+    fireEvent.change(openCompose(draftAsk(run)), {
+      target: { value: valeurAttendue },
+    })
+    cleanup()
+    expect(openCompose(draftAsk(run, "prérempli")).value).toBe("prérempli")
+    cleanup()
+    expect(openCompose(draftAsk(run)).value).toBe(valeurAttendue)
+    fireEvent.click(screen.getByRole("button", { name: /go/i }))
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1))
+    cleanup()
+    expect(openCompose(draftAsk(run)).value).toBe(valeurAttendue)
+    fireEvent.click(screen.getByRole("button", { name: /go/i }))
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(2))
+    cleanup()
+    const valeurObtenue = openCompose(draftAsk(run)).value
+    expect(valeurObtenue).toBe("")
+  })
+})

@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 ## [Non publié]
 
 ### Modifié
+- Nouvelle session : le message en cours de saisie est gardé dans le navigateur ; fermer la fenêtre ou recharger la page ne le perd plus, et il est effacé une fois la session lancée. Les images jointes et les textes préremplis ne sont pas gardés.
 - Téléphone : l'historique des notifications s'ouvre depuis l'en-tête de page et de session (horloge à pastille) ; la bulle flottante, qui couvrait les boutons des listes, ne reste que sur les écrans sans en-tête.
 - Téléphone, session ouverte : « Mode terminal » rejoint la rangée d'envoi, en icône ; sa rangée au-dessus de la saisie disparaît.
 - Téléphone, clavier ouvert dans une session fermée : le bandeau de cache expiré et la liste du mode de permission se replient le temps de la frappe ; la conversation garde 266 px au lieu de 112 sur un écran de 956 px.

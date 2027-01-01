@@ -30,6 +30,7 @@ import { useMention } from "./Mention"
 import { Choose } from "./Choose"
 import { SnippetMenu } from "./SnippetMenu"
 import { AttachButton, ImageChips, useImages } from "@/hooks/useImages"
+import { draftOf, setDraft } from "@/hooks/useDraft"
 
 const MAX_MESSAGE_LENGTH = 32000
 const CUSTOM_TARGET_VALUE = "custom"
@@ -87,7 +88,14 @@ export function Compose({
 function Form({ ask, onClose }: { ask: ComposeAsk; onClose: () => void }) {
   const { t } = useTranslation()
   const actions = useActions()
-  const [text, setText] = useState(ask.initial ?? "")
+  // Un texte prérempli n'est ni enregistré ni remplacé : il écraserait la saisie gardée sous la même clé.
+  const draftKey = ask.initial ? null : "compose:" + ask.id
+  const [text, setText] = useState(
+    () => ask.initial ?? draftOf("compose:" + ask.id).text
+  )
+  useEffect(() => {
+    if (draftKey) setDraft(draftKey, { text })
+  }, [draftKey, text])
   const mention = useMention(text, setText)
   const [choice, setChoice] = useState(ask.choice)
   const [target, setTarget] = useState(0)
@@ -129,7 +137,9 @@ function Form({ ask, onClose }: { ask: ComposeAsk; onClose: () => void }) {
       .join("\n\n")
     const sent = await ask.run(message, choice, selectedTarget, output)
     setBusy(false)
-    if (sent) onClose()
+    if (!sent) return
+    if (draftKey) setDraft(draftKey, { text: "" })
+    onClose()
   }
   // Insère à la position du curseur (ou à la place de la sélection), puis y replace le curseur.
   const put = (insertedText: string) => {
