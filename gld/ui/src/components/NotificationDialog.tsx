@@ -97,7 +97,7 @@ function HistoryList({
             <button
               type="button"
               onClick={() => onPick(notification.id)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted pointer-coarse:min-h-11"
             >
               <KindIcon kind={notification.kind} />
               <span className="min-w-0 flex-1 truncate">
