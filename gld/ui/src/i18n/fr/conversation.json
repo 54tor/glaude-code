@@ -552,7 +552,18 @@
       "active": "Saisie active · repasser en lecture seule",
       "readOnly": "Lecture seule · prendre la main",
       "connecting": "Connexion…",
-      "closed": "Connexion fermée"
+      "closed": "Connexion fermée",
+      "keys": {
+        "toolbar": "Touches du terminal",
+        "escape": "Échap",
+        "tab": "Tab",
+        "interrupt": "Ctrl+C",
+        "left": "Flèche gauche",
+        "up": "Flèche haut",
+        "down": "Flèche bas",
+        "right": "Flèche droite",
+        "enter": "Entrée"
+      }
     },
     "keepWarm": {
       "stopTitle": "Arrêter le maintien au chaud",

@@ -134,16 +134,23 @@ function Meta({
   session,
   onFolder,
   extra,
+  hiddenOnPhone,
 }: {
   session: Session
   onFolder?: () => void
   extra?: React.ReactNode
+  hiddenOnPhone?: boolean // terminal pleine page : la rangée cède sa hauteur
 }) {
   const { t } = useTranslation()
   const actions = useActions()
   const bits = [tilde(session.cwd, actions.home), brief(session.mtime)]
   return (
-    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:col-span-2 max-md:row-start-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain phone-landscape:hidden max-md:pointer-coarse:[&_button]:h-9 max-md:[&>*]:shrink-0">
+    <div
+      className={cn(
+        "@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:col-span-2 max-md:row-start-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain phone-landscape:hidden max-md:pointer-coarse:[&_button]:h-9 max-md:[&>*]:shrink-0",
+        hiddenOnPhone && "max-md:hidden"
+      )}
+    >
       {bits.map((bit, bitIndex) => (
         <span
           key={bitIndex}
@@ -731,7 +738,12 @@ export function Conversation({
                 {t("conversation.view.description")}
               </DialogDescription>
               {session && (
-                <Meta session={session} onFolder={onFolder} extra={metaExtra} />
+                <Meta
+                  session={session}
+                  onFolder={onFolder}
+                  extra={metaExtra}
+                  hiddenOnPhone={inTerm}
+                />
               )}
             </div>
             {session && (
@@ -828,7 +840,13 @@ export function Conversation({
           />
         )}
         {/* Paysage, clavier ouvert : 148 px visibles, tout va à la saisie et à son bouton d'envoi. Invisible et non masqué, pour garder la position de défilement. */}
-        <div className="relative flex min-h-0 flex-1 flex-col phone-landscape:in-data-[kb]:invisible">
+        <div
+          className={cn(
+            "relative flex min-h-0 flex-1 flex-col phone-landscape:in-data-[kb]:invisible",
+            // Téléphone : le terminal prend toute la page. Hauteur nulle plutôt que masqué, pour garder la position de défilement.
+            inTerm && "max-md:invisible max-md:h-0 max-md:flex-none"
+          )}
+        >
           {fromTop && (
             <Button
               size="sm"
@@ -998,19 +1016,22 @@ export function Conversation({
           )}
         </div>
         {inTerm && (
-          <div className="flex h-1/2 min-h-48 shrink-0 flex-col border-t">
-            <div className="flex items-center border-b bg-muted/40 px-2 py-1">
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={() => setView("visuel")}
-                title={t("conversation.view.modeTitle")}
-              >
-                <MessagesSquare /> {t("conversation.view.modeVisual")}
-              </Button>
-            </div>
+          <div className="flex h-1/2 min-h-48 shrink-0 flex-col border-t max-md:h-auto max-md:min-h-0 max-md:flex-1 max-md:shrink max-md:border-t-0">
             <Suspense fallback={null}>
-              <FullTerminal key={id} id={id} />
+              <FullTerminal
+                key={id}
+                id={id}
+                leading={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setView("visuel")}
+                    title={t("conversation.view.modeTitle")}
+                  >
+                    <MessagesSquare /> {t("conversation.view.modeVisual")}
+                  </Button>
+                }
+              />
             </Suspense>
           </div>
         )}

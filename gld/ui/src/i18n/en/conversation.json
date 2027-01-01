@@ -552,7 +552,18 @@
       "active": "Typing on · switch back to read-only",
       "readOnly": "Read-only · take control",
       "connecting": "Connecting…",
-      "closed": "Connection closed"
+      "closed": "Connection closed",
+      "keys": {
+        "toolbar": "Terminal keys",
+        "escape": "Esc",
+        "tab": "Tab",
+        "interrupt": "Ctrl+C",
+        "left": "Left arrow",
+        "up": "Up arrow",
+        "down": "Down arrow",
+        "right": "Right arrow",
+        "enter": "Enter"
+      }
     },
     "keepWarm": {
       "stopTitle": "Stop keeping warm",

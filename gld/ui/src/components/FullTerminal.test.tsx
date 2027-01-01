@@ -77,6 +77,26 @@ const opened = async () => {
 }
 
 describe("FullTerminal", () => {
+  it("barre de touches : Échap, Ctrl+C et flèche haut partent en octets bruts", async () => {
+    render(<FullTerminal id="session-1" />)
+    const socket = await opened()
+    socket.sent.length = 0
+    for (const keyName of ["Échap", "Ctrl+C", "Flèche haut"])
+      fireEvent.click(screen.getByRole("button", { name: keyName }))
+    const valeurAttendue = [[27], [3], [27, 91, 65]]
+    const valeurObtenue = socket.sent.map((sentBytes) =>
+      Array.from(sentBytes as unknown as Uint8Array)
+    )
+    expect(valeurObtenue).toEqual(valeurAttendue)
+  })
+
+  it("barre de touches absente en lecture seule", async () => {
+    render(<FullTerminal id="session-1" />)
+    await opened()
+    fireEvent.click(screen.getByRole("button", { name: /Saisie active/ }))
+    expect(screen.queryByRole("toolbar")).toBeNull()
+  })
+
   it("par défaut : prend la main dès l'ouverture, focus et taille envoyée", async () => {
     render(<FullTerminal id="s1" />)
     const ws = await opened()
