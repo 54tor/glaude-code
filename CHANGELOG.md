@@ -15,6 +15,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 - Couleurs d'état (attente, réussite, information, favori, surlignage de recherche) : elles utilisent les couleurs d'état du thème au lieu de teintes fixes ; « cache froid » gagne en contraste en thème clair.
 
 ### Corrigé
+- iPhone en paysage : la vue session, le tiroir de navigation et le bouton Fermer s'écartent de la Dynamic Island et des coins arrondis ; ils passaient dessous.
+- iPhone en paysage : l'écran n'est plus pris pour un clavier ouvert. La barre d'état de bureau ne s'affiche plus sous la vue session et l'indicateur d'accueil garde sa marge ; dossier, modèle, bandeau de cache et mode de permission restent repliés faute de hauteur.
 - Écran tactile : les lignes des menus, des listes déroulantes et de la barre latérale passent de 28 ou 32 px à 44 px de haut ; « Supprimer » et « Fermer la session » ne se touchent plus par erreur.
 - iPhone : un menu long s'arrête au-dessus de l'indicateur d'accueil et défile à l'intérieur ; sa dernière ligne passait dessous.
 - Téléphone, en-tête de session : le dossier, le modèle et la branche occupent toute la largeur sous le titre ; la rangée était coupée à mi-écran.
