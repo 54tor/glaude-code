@@ -143,7 +143,7 @@ function Meta({
   const actions = useActions()
   const bits = [tilde(session.cwd, actions.home), brief(session.mtime)]
   return (
-    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pointer-coarse:[&_button]:h-9 max-md:[&>*]:shrink-0">
+    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground in-data-[kb]:hidden max-md:col-span-2 max-md:row-start-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pointer-coarse:[&_button]:h-9 max-md:[&>*]:shrink-0">
       {bits.map((bit, bitIndex) => (
         <span
           key={bitIndex}
@@ -719,8 +719,9 @@ export function Conversation({
         }
       >
         <DialogHeader className="gap-1 border-b px-4 pt-2.5 pr-12 pb-3 md:px-6 md:pr-12 md:pb-4 max-md:pr-[3.75rem]">
-          <div className="flex items-start gap-4">
-            <div className="min-w-0 flex-1 space-y-1">
+          {/* Téléphone : titre et boutons sur la première ligne, pastilles sur toute la largeur en dessous. */}
+          <div className="flex items-start gap-4 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-2 max-md:gap-y-1">
+            <div className="min-w-0 flex-1 space-y-1 max-md:contents">
               <DialogTitle className="truncate text-lg tracking-tight">
                 {session?.title}
               </DialogTitle>
@@ -732,7 +733,7 @@ export function Conversation({
               )}
             </div>
             {session && (
-              <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground">
+              <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground max-md:col-start-2 max-md:row-start-1">
                 <div className="flex min-h-7 items-center gap-2 max-md:hidden">
                   <CacheState s={session} />
                   {actions.background.has(id) ? (
@@ -778,8 +779,8 @@ export function Conversation({
                       <MessageSquarePlus /> {t("conversation.view.newSession")}
                     </Button>
                   )}
-                  {moreMenu}
                   <NotificationBell />
+                  {moreMenu}
                 </div>
               </div>
             )}
@@ -1036,11 +1037,14 @@ export function Conversation({
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="text-muted-foreground max-md:[&>svg]:hidden"
+                    className="text-muted-foreground max-md:pointer-coarse:w-11"
                     onClick={() => setView("terminal")}
                     title={t("conversation.view.modeTitle")}
                   >
-                    <SquareTerminal /> {t("conversation.view.modeTerminal")}
+                    <SquareTerminal />{" "}
+                    <span className="max-md:pointer-coarse:sr-only">
+                      {t("conversation.view.modeTerminal")}
+                    </span>
                   </Button>
                 )}
                 {!actions.live.has(id) && (
@@ -1048,7 +1052,7 @@ export function Conversation({
                     size="xs"
                     variant="ghost"
                     disabled
-                    className="text-muted-foreground max-md:[&>svg]:hidden"
+                    className="text-muted-foreground max-md:pointer-coarse:hidden"
                     title={t("conversation.composer.rawScreenTitle")}
                   >
                     <Bug /> {t("conversation.composer.rawScreen")}

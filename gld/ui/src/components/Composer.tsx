@@ -472,7 +472,7 @@ export function Composer({
             label={t("conversation.composer.permissions")}
             disabled={running}
             size="sm"
-            className="max-w-full min-w-0"
+            className="max-w-full min-w-0 in-data-[kb]:hidden"
           />
           <ModelPicker
             value={choice}
@@ -516,7 +516,7 @@ function ColdHint({ text, onNew }: ColdHintProps) {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 rounded-md bg-info/10 px-3 py-1 text-xs text-info"
+      className="flex items-center gap-2 rounded-md bg-info/10 px-3 py-1 text-xs text-info in-data-[kb]:hidden"
     >
       <Snowflake className="size-3.5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1 max-md:line-clamp-2" title={text}>
@@ -981,6 +981,7 @@ function LiveSend({
               />
               {t("conversation.composer.waitIdle")}
             </label>
+            <div className="hidden max-md:pointer-coarse:contents">{bar}</div>
             <div className="flex">
               <Button
                 size="sm"
@@ -1615,12 +1616,13 @@ function TerminalPanel({
           </Button>
         </div>
       )}
-      <div className="flex items-center justify-end gap-1">
+      {/* Téléphone : cette rangée ne porterait que « Mode terminal », rendu dans la rangée d'envoi pour rendre sa hauteur à la conversation. */}
+      <div className="flex items-center justify-end gap-1 max-md:pointer-coarse:hidden">
         {extra}
         <Button
           size="xs"
           variant="ghost"
-          className="text-muted-foreground max-md:pointer-coarse:hidden max-md:[&>svg]:hidden"
+          className="text-muted-foreground max-md:[&>svg]:hidden"
           onClick={() => setDebug(!debug)}
           aria-pressed={debug}
           title={t("conversation.composer.rawScreenTitle")}
