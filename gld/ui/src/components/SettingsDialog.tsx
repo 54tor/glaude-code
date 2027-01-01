@@ -268,7 +268,7 @@ export function SettingsPanel(fonts: Fonts) {
     }
   }
   return (
-    <div className="space-y-8">
+    <div className="grid items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <section className="space-y-3">
         <h3 className="border-b pb-1 text-md font-semibold">
           {t("config.dialog.tabKeys")}
@@ -338,7 +338,7 @@ export function SettingsPanel(fonts: Fonts) {
           t("config.dialog.palette"),
           "",
           <div
-            className="grid max-w-md grid-cols-2 gap-1.5"
+            className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-1.5"
             role="radiogroup"
             aria-label={t("config.dialog.palette")}
           >
