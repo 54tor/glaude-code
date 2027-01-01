@@ -27,7 +27,7 @@ func precompressed(dist fs.FS, uncompressed http.Handler) http.Handler {
 		}
 		responseWriter.Header().Set("Content-Encoding", "gzip")
 		responseWriter.Header().Set("Content-Type", contentType)
-		http.ServeFileFS(responseWriter, request, dist, compressedName)
+		http.ServeFileFS(responseWriter, request, dist, compressedName) // #nosec G703 -- dist est embarqué dans le binaire (embed.FS), fs.Stat refuse tout « .. »
 	})
 }
 
