@@ -193,6 +193,22 @@ describe("notificationclick", () => {
     expect(fenetreOuverte.navigate).toHaveBeenCalledWith("/?s=s1")
   })
 
+  it("ouvre une fenêtre quand la fenêtre existante refuse la navigation", async () => {
+    const fenetreNonControlee = fenetre("hidden")
+    fenetreNonControlee.navigate.mockRejectedValue(
+      new TypeError("non contrôlée")
+    )
+    const worker = lancerServiceWorker({ fenetres: [fenetreNonControlee] })
+    const valeurAttendue = "/?s=s1"
+
+    await worker.emettre("notificationclick", clicSur(""))
+
+    expect(worker.fauxSelf.clients.openWindow).toHaveBeenCalledWith(
+      valeurAttendue
+    )
+    expect(worker.fauxNavigator.clearAppBadge).toHaveBeenCalled()
+  })
+
   it("ouvre une fenêtre quand aucune n'existe", async () => {
     const worker = lancerServiceWorker()
 

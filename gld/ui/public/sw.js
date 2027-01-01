@@ -106,7 +106,9 @@ async function openSession(rawUrl) {
   const [existingWindow] = await appWindows()
   if (!existingWindow) return self.clients.openWindow(path)
   await existingWindow.focus()
-  return existingWindow.navigate(path)
+  return existingWindow
+    .navigate(path)
+    .catch(() => self.clients.openWindow(path))
 }
 
 async function csrfToken() {
